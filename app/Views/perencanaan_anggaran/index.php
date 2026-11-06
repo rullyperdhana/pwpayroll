@@ -794,13 +794,16 @@
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <div style="position:relative;">
           <i class="bi bi-search" style="position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:0.75rem; color:var(--text-3);"></i>
-          <input type="text" id="treeSearchInput" placeholder="Cari SKPD / UPTD / Biro / Samsat..." onkeyup="filterSkpdTree()" style="padding:4px 10px 4px 28px; font-size:0.8rem; border-radius:6px; border:1px solid var(--border); background:var(--field); color:var(--text); width:240px;">
+          <input type="text" id="treeSearchInput" placeholder="Cari SKPD / UPTD / Jabatan..." onkeyup="filterSkpdTree()" style="padding:4px 10px 4px 28px; font-size:0.8rem; border-radius:6px; border:1px solid var(--border); background:var(--field); color:var(--text); width:240px;">
         </div>
         <button type="button" class="btn btn-xs btn-secondary" onclick="expandAllBranches()" title="Buka seluruh rincian unit turunan">
           <i class="bi bi-arrows-expand"></i> Buka Semua
         </button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="collapseAllBranches()" title="Tutup seluruh rincian unit turunan">
           <i class="bi bi-arrows-collapse"></i> Tutup Semua
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" id="btnToggleJabatan" onclick="toggleJabatanVisibility()" title="Sembunyikan / Tampilkan Baris Rincian Jabatan">
+          <i class="bi bi-person-lines-fill" style="color:#059669;"></i> <span id="lblToggleJabatan">Sembunyikan Jabatan</span>
         </button>
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'gaji_skpd_tree']))) ?>" class="btn btn-xs btn-primary">
           <i class="bi bi-file-earmark-spreadsheet-fill"></i> Unduh CSV Pohon
@@ -813,8 +816,8 @@
           <tr style="background:var(--field);">
             <th style="width:40px;" class="text-center">No</th>
             <th style="width:170px;">Kode SKPD</th>
-            <th>Satuan Kerja Perangkat Daerah (SKPD) &amp; Unit Turunan</th>
-            <th style="width:115px;" class="text-center">Klasifikasi</th>
+            <th>Satuan Kerja Perangkat Daerah (SKPD) &amp; Rincian Jabatan</th>
+            <th style="width:125px;" class="text-center">Klasifikasi</th>
             <th class="text-center" style="width:70px;">Jiwa</th>
             <th class="text-right">Gaji 1 Bulan (Flat)</th>
             <th class="text-right" style="color:#166534;">Anggaran 12 Bln (Reguler)</th>
@@ -829,10 +832,25 @@
               $searchString = strtolower($branch['kode_skpd'] . ' ' . $branch['nama_skpd'] . ' ' . $branch['unit_label']);
               if (! empty($branch['induk_item'])) {
                   $searchString .= ' ' . strtolower($branch['induk_item']['nama_skpd']);
+                  if (! empty($branch['induk_item']['jabatan'])) {
+                      foreach ($branch['induk_item']['jabatan'] as $j) {
+                          $searchString .= ' ' . strtolower($j['nama_jabatan']);
+                      }
+                  }
               }
               if (! empty($branch['children'])) {
                   foreach ($branch['children'] as $ck) {
                       $searchString .= ' ' . strtolower($ck['kode_skpd'] . ' ' . $ck['nama_skpd'] . ' ' . $ck['unit_label']);
+                      if (! empty($ck['jabatan'])) {
+                          foreach ($ck['jabatan'] as $j) {
+                              $searchString .= ' ' . strtolower($j['nama_jabatan']);
+                          }
+                      }
+                  }
+              }
+              if (! empty($branch['rollup_jabatan'])) {
+                  foreach ($branch['rollup_jabatan'] as $j) {
+                      $searchString .= ' ' . strtolower($j['nama_jabatan']);
                   }
               }
             ?>
@@ -841,25 +859,24 @@
                 id="branch-row-<?= $bIdx ?>"
                 data-branch-id="<?= $bIdx ?>"
                 data-search="<?= esc($searchString) ?>"
-                style="<?= $hasKids ? 'cursor:pointer; background:rgba(37, 99, 235, 0.03);' : '' ?> border-top:1px solid var(--border);"
-                <?= $hasKids ? 'onclick="toggleBranch(' . $bIdx . ')"' : '' ?>>
+                style="cursor:pointer; background:rgba(37, 99, 235, 0.03); border-top:1px solid var(--border);"
+                onclick="toggleBranch(<?= $bIdx ?>)">
               <td class="text-center" style="font-weight:700; color:var(--text-3);"><?= $noTree++ ?></td>
               <td style="font-family:monospace; font-weight:700; color:var(--primary); white-space:nowrap;">
-                <?php if ($hasKids): ?>
-                  <i class="bi bi-chevron-down tree-chevron" id="chevron-<?= $bIdx ?>" style="font-size:0.75rem; color:#2563EB; margin-right:4px; display:inline-block; transition:transform 0.15s ease;"></i>
-                <?php else: ?>
-                  <i class="bi bi-dot" style="font-size:1.1rem; color:var(--text-3); margin-right:2px; vertical-align:middle;"></i>
-                <?php endif; ?>
+                <i class="bi bi-chevron-down tree-chevron" id="chevron-<?= $bIdx ?>" style="font-size:0.75rem; color:#2563EB; margin-right:4px; display:inline-block; transition:transform 0.15s ease;"></i>
                 <?= esc($branch['kode_skpd']) ?>
               </td>
               <td>
-                <div style="font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:6px;">
+                <div style="font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <span><?= esc($branch['nama_skpd']) ?></span>
                   <?php if ($hasKids): ?>
                     <span class="badge badge-primary" style="font-size:0.68rem; font-weight:700; border-radius:12px; padding:2px 8px;">
                       <?= $branch['child_count'] ?> Sub-Unit
                     </span>
                   <?php endif; ?>
+                  <span class="badge badge-secondary" style="font-size:0.68rem; font-weight:700; border-radius:12px; padding:2px 8px; background:rgba(0,0,0,0.06); color:var(--text-2);">
+                    <?= count($branch['rollup_jabatan']) ?> Jabatan
+                  </span>
                 </div>
               </td>
               <td class="text-center">
@@ -884,84 +901,224 @@
               </td>
             </tr>
 
-            <!-- Jika memiliki sub-unit dan Kantor Induk memiliki pegawai sendiri -->
-            <?php if ($hasKids && ! empty($branch['induk_item'])): ?>
-              <?php $ii = $branch['induk_item']; ?>
-              <tr class="tree-child-row tree-child-of-<?= $bIdx ?>"
-                  data-branch-id="<?= $bIdx ?>"
-                  data-search="<?= strtolower(esc($ii['kode_skpd'] . ' ' . $ii['nama_skpd'])) ?>"
-                  style="background:rgba(241, 245, 249, 0.45); border-bottom:1px solid #F1F5F9;">
-                <td></td>
-                <td style="font-family:monospace; font-size:0.78rem; color:var(--text-3); padding-left:14px; white-space:nowrap;">
-                  ↳ <?= esc($ii['kode_skpd']) ?>
-                </td>
-                <td style="padding-left:16px;">
-                  <span style="font-weight:600; color:var(--text);">
-                    <i class="bi bi-building" style="color:#64748B; margin-right:4px;"></i> Kantor Induk <?= esc($branch['nama_skpd']) ?>
-                  </span>
-                </td>
-                <td class="text-center">
-                  <span class="badge badge-secondary" style="font-size:0.65rem; background:#E2E8F0; color:#334155;">
-                    <?= esc($ii['unit_label']) ?>
-                  </span>
-                </td>
-                <td class="text-center" style="font-weight:600; color:var(--text-2);">
-                  <?= number_format($ii['count'], 0, ',', '.') ?>
-                </td>
-                <td class="text-right" style="font-family:monospace; color:var(--text-2);">
-                  <?= rupiah($ii['gaji_bln']) ?>
-                </td>
-                <td class="text-right" style="font-family:monospace; font-weight:600; color:#166534;">
-                  <?= rupiah($ii['gaji_12bln']) ?>
-                </td>
-                <td class="text-right" style="font-family:monospace; color:#1E40AF;">
-                  <?= rupiah($ii['gaji_13bln']) ?>
-                </td>
-                <td class="text-right" style="font-family:monospace; color:#5B21B6;">
-                  <?= rupiah($ii['gaji_14bln']) ?>
-                </td>
-              </tr>
-            <?php endif; ?>
-
-            <!-- Baris Sub-Unit / Turunan (UPTD, Balai, Biro, UPPD Samsat, dll.) -->
-            <?php if ($hasKids && ! empty($branch['children'])): ?>
-              <?php foreach ($branch['children'] as $child): ?>
+            <!-- KASUS A: SKPD Induk memiliki Sub-Unit Turunan -->
+            <?php if ($hasKids): ?>
+              
+              <!-- 1. Baris Kantor Induk (jika ada pegawai) -->
+              <?php if (! empty($branch['induk_item'])): ?>
+                <?php $ii = $branch['induk_item']; ?>
                 <tr class="tree-child-row tree-child-of-<?= $bIdx ?>"
                     data-branch-id="<?= $bIdx ?>"
-                    data-search="<?= strtolower(esc($child['kode_skpd'] . ' ' . $child['nama_skpd'] . ' ' . $child['unit_label'])) ?>"
-                    style="background:rgba(248, 250, 252, 0.65); border-bottom:1px solid #F1F5F9;">
+                    data-search="<?= strtolower(esc($ii['kode_skpd'] . ' ' . $ii['nama_skpd'])) ?>"
+                    style="background:rgba(241, 245, 249, 0.45); border-bottom:1px solid #E2E8F0; font-weight:700;">
                   <td></td>
-                  <td style="font-family:monospace; font-size:0.78rem; color:var(--text-3); padding-left:14px; white-space:nowrap;">
-                    ↳ <?= esc($child['kode_skpd']) ?>
+                  <td style="font-family:monospace; font-size:0.78rem; color:var(--text-2); padding-left:14px; white-space:nowrap;">
+                    ↳ <?= esc($ii['kode_skpd']) ?>
                   </td>
                   <td style="padding-left:16px;">
-                    <span style="font-weight:600; color:var(--text-2);">
-                      <?= esc($child['nama_skpd']) ?>
-                    </span>
+                    <div style="display:inline-flex; align-items:center; gap:6px;">
+                      <span style="font-weight:700; color:var(--text);">
+                        <i class="bi bi-building" style="color:#64748B; margin-right:4px;"></i> Kantor Induk <?= esc($branch['nama_skpd']) ?>
+                      </span>
+                      <?php if (! empty($ii['jabatan'])): ?>
+                        <span class="badge" style="font-size:0.62rem; background:#E2E8F0; color:#475569;">
+                          <?= count($ii['jabatan']) ?> Jabatan
+                        </span>
+                      <?php endif; ?>
+                    </div>
                   </td>
                   <td class="text-center">
-                    <span class="badge badge-info" style="font-size:0.65rem;">
-                      <?= esc($child['unit_label']) ?>
+                    <span class="badge badge-secondary" style="font-size:0.65rem; background:#E2E8F0; color:#334155;">
+                      <?= esc($ii['unit_label']) ?>
                     </span>
                   </td>
-                  <td class="text-center" style="font-weight:600; color:var(--text-2);">
-                    <?= number_format($child['count'], 0, ',', '.') ?>
+                  <td class="text-center" style="font-weight:700; color:var(--text);">
+                    <?= number_format($ii['count'], 0, ',', '.') ?>
                   </td>
-                  <td class="text-right" style="font-family:monospace; color:var(--text-2);">
-                    <?= rupiah($child['gaji_bln']) ?>
+                  <td class="text-right" style="font-family:monospace; font-weight:700; color:var(--text);">
+                    <?= rupiah($ii['gaji_bln']) ?>
                   </td>
-                  <td class="text-right" style="font-family:monospace; font-weight:600; color:#166534;">
-                    <?= rupiah($child['gaji_12bln']) ?>
+                  <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;">
+                    <?= rupiah($ii['gaji_12bln']) ?>
                   </td>
-                  <td class="text-right" style="font-family:monospace; color:#1E40AF;">
-                    <?= rupiah($child['gaji_13bln']) ?>
+                  <td class="text-right" style="font-family:monospace; font-weight:700; color:#1E40AF;">
+                    <?= rupiah($ii['gaji_13bln']) ?>
                   </td>
-                  <td class="text-right" style="font-family:monospace; color:#5B21B6;">
-                    <?= rupiah($child['gaji_14bln']) ?>
+                  <td class="text-right" style="font-family:monospace; font-weight:700; color:#5B21B6;">
+                    <?= rupiah($ii['gaji_14bln']) ?>
                   </td>
                 </tr>
-              <?php endforeach; ?>
+
+                <!-- 1.1 Rincian Jabatan di Kantor Induk -->
+                <?php if (! empty($ii['jabatan'])): ?>
+                  <?php foreach ($ii['jabatan'] as $j): ?>
+                    <tr class="tree-child-row tree-jabatan-row tree-child-of-<?= $bIdx ?>"
+                        data-branch-id="<?= $bIdx ?>"
+                        data-search="<?= strtolower(esc($ii['kode_skpd'] . ' ' . $j['nama_jabatan'])) ?>"
+                        style="background:rgba(255, 255, 255, 0.7); border-bottom:1px dashed #E2E8F0; font-size:0.79rem;">
+                      <td></td>
+                      <td style="font-family:monospace; font-size:0.72rem; color:var(--text-3); padding-left:28px; white-space:nowrap;">
+                        ↳ &bull;
+                      </td>
+                      <td style="padding-left:32px;">
+                        <span style="font-weight:600; color:var(--text-2);">
+                          <i class="bi bi-person-fill" style="color:#64748B; margin-right:4px; font-size:0.75rem;"></i> <?= esc($j['nama_jabatan']) ?>
+                        </span>
+                      </td>
+                      <td class="text-center">
+                        <span class="badge" style="font-size:0.62rem; background:#F1F5F9; color:#475569; border:1px solid #E2E8F0;">
+                          Jabatan Induk
+                        </span>
+                      </td>
+                      <td class="text-center" style="font-weight:700; color:var(--text-2);">
+                        <?= number_format($j['count'], 0, ',', '.') ?>
+                      </td>
+                      <td class="text-right" style="font-family:monospace; color:var(--text-2);">
+                        <?= rupiah($j['gaji_bln']) ?>
+                      </td>
+                      <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;">
+                        <?= rupiah($j['gaji_12bln']) ?>
+                      </td>
+                      <td class="text-right" style="font-family:monospace; color:#1E40AF;">
+                        <?= rupiah($j['gaji_13bln']) ?>
+                      </td>
+                      <td class="text-right" style="font-family:monospace; color:#5B21B6;">
+                        <?= rupiah($j['gaji_14bln']) ?>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                <?php endif; ?>
+              <?php endif; ?>
+
+              <!-- 2. Baris Sub-Unit / Turunan (UPTD, Balai, Biro, UPPD Samsat, dll.) -->
+              <?php if (! empty($branch['children'])): ?>
+                <?php foreach ($branch['children'] as $child): ?>
+                  <tr class="tree-child-row tree-child-of-<?= $bIdx ?>"
+                      data-branch-id="<?= $bIdx ?>"
+                      data-search="<?= strtolower(esc($child['kode_skpd'] . ' ' . $child['nama_skpd'] . ' ' . $child['unit_label'])) ?>"
+                      style="background:rgba(248, 250, 252, 0.7); border-bottom:1px solid #E2E8F0; font-weight:700;">
+                    <td></td>
+                    <td style="font-family:monospace; font-size:0.78rem; color:var(--text-2); padding-left:14px; white-space:nowrap;">
+                      ↳ <?= esc($child['kode_skpd']) ?>
+                    </td>
+                    <td style="padding-left:16px;">
+                      <div style="display:inline-flex; align-items:center; gap:6px;">
+                        <span style="font-weight:700; color:var(--text);">
+                          <i class="bi bi-building-gear" style="color:#0284C7; margin-right:4px;"></i> <?= esc($child['nama_skpd']) ?>
+                        </span>
+                        <?php if (! empty($child['jabatan'])): ?>
+                          <span class="badge" style="font-size:0.62rem; background:#DBEAFE; color:#1E40AF;">
+                            <?= count($child['jabatan']) ?> Jabatan
+                          </span>
+                        <?php endif; ?>
+                      </div>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge badge-info" style="font-size:0.65rem;">
+                        <?= esc($child['unit_label']) ?>
+                      </span>
+                    </td>
+                    <td class="text-center" style="font-weight:700; color:var(--text);">
+                      <?= number_format($child['count'], 0, ',', '.') ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; font-weight:700; color:var(--text);">
+                      <?= rupiah($child['gaji_bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;">
+                      <?= rupiah($child['gaji_12bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; font-weight:700; color:#1E40AF;">
+                      <?= rupiah($child['gaji_13bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; font-weight:700; color:#5B21B6;">
+                      <?= rupiah($child['gaji_14bln']) ?>
+                    </td>
+                  </tr>
+
+                  <!-- 2.1 Rincian Jabatan di Sub-Unit Tersebut -->
+                  <?php if (! empty($child['jabatan'])): ?>
+                    <?php foreach ($child['jabatan'] as $j): ?>
+                      <tr class="tree-child-row tree-jabatan-row tree-child-of-<?= $bIdx ?>"
+                          data-branch-id="<?= $bIdx ?>"
+                          data-search="<?= strtolower(esc($child['kode_skpd'] . ' ' . $child['nama_skpd'] . ' ' . $j['nama_jabatan'])) ?>"
+                          style="background:rgba(255, 255, 255, 0.7); border-bottom:1px dashed #E2E8F0; font-size:0.79rem;">
+                        <td></td>
+                        <td style="font-family:monospace; font-size:0.72rem; color:var(--text-3); padding-left:28px; white-space:nowrap;">
+                          ↳ &bull;
+                        </td>
+                        <td style="padding-left:32px;">
+                          <span style="font-weight:600; color:var(--text-2);">
+                            <i class="bi bi-person-fill" style="color:#0284C7; margin-right:4px; font-size:0.75rem;"></i> <?= esc($j['nama_jabatan']) ?>
+                          </span>
+                        </td>
+                        <td class="text-center">
+                          <span class="badge" style="font-size:0.62rem; background:#EFF6FF; color:#1D4ED8; border:1px solid #DBEAFE;">
+                            Jabatan Sub-Unit
+                          </span>
+                        </td>
+                        <td class="text-center" style="font-weight:700; color:var(--text-2);">
+                          <?= number_format($j['count'], 0, ',', '.') ?>
+                        </td>
+                        <td class="text-right" style="font-family:monospace; color:var(--text-2);">
+                          <?= rupiah($j['gaji_bln']) ?>
+                        </td>
+                        <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;">
+                          <?= rupiah($j['gaji_12bln']) ?>
+                        </td>
+                        <td class="text-right" style="font-family:monospace; color:#1E40AF;">
+                          <?= rupiah($j['gaji_13bln']) ?>
+                        </td>
+                        <td class="text-right" style="font-family:monospace; color:#5B21B6;">
+                          <?= rupiah($j['gaji_14bln']) ?>
+                        </td>
+                      </tr>
+                    <?php endforeach; ?>
+                  <?php endif; ?>
+                <?php endforeach; ?>
+              <?php endif; ?>
+
+            <!-- KASUS B: SKPD Tunggal (Tanpa Sub-Unit Turunan, misal RSUD Ulin / Dispar / Inspektorat) -->
+            <?php else: ?>
+              <?php if (! empty($branch['rollup_jabatan'])): ?>
+                <?php foreach ($branch['rollup_jabatan'] as $j): ?>
+                  <tr class="tree-child-row tree-jabatan-row tree-child-of-<?= $bIdx ?>"
+                      data-branch-id="<?= $bIdx ?>"
+                      data-search="<?= strtolower(esc($branch['kode_skpd'] . ' ' . $branch['nama_skpd'] . ' ' . $j['nama_jabatan'])) ?>"
+                      style="background:rgba(255, 255, 255, 0.7); border-bottom:1px dashed #E2E8F0; font-size:0.79rem;">
+                    <td></td>
+                    <td style="font-family:monospace; font-size:0.72rem; color:var(--text-3); padding-left:18px; white-space:nowrap;">
+                      ↳ &bull;
+                    </td>
+                    <td style="padding-left:22px;">
+                      <span style="font-weight:600; color:var(--text-2);">
+                        <i class="bi bi-person-fill" style="color:#059669; margin-right:4px; font-size:0.75rem;"></i> <?= esc($j['nama_jabatan']) ?>
+                      </span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge" style="font-size:0.62rem; background:#F0FDF4; color:#166534; border:1px solid #DCFCE7;">
+                        Jabatan SKPD
+                      </span>
+                    </td>
+                    <td class="text-center" style="font-weight:700; color:var(--text-2);">
+                      <?= number_format($j['count'], 0, ',', '.') ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; color:var(--text-2);">
+                      <?= rupiah($j['gaji_bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;">
+                      <?= rupiah($j['gaji_12bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; color:#1E40AF;">
+                      <?= rupiah($j['gaji_13bln']) ?>
+                    </td>
+                    <td class="text-right" style="font-family:monospace; color:#5B21B6;">
+                      <?= rupiah($j['gaji_14bln']) ?>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             <?php endif; ?>
+
           <?php endforeach; ?>
         </tbody>
         <tfoot>
@@ -1322,14 +1479,44 @@
     if (modal) modal.style.display = 'none';
   }
 
+  var showJabatan = true;
+
+  function toggleJabatanVisibility() {
+    showJabatan = !showJabatan;
+    var jRows = document.querySelectorAll('.tree-jabatan-row');
+    jRows.forEach(function(r) {
+      var bIdx = r.getAttribute('data-branch-id');
+      var chevron = document.getElementById('chevron-' + bIdx);
+      var isBranchOpen = chevron && chevron.classList.contains('bi-chevron-down');
+      if (isBranchOpen) {
+        r.style.display = showJabatan ? '' : 'none';
+      }
+    });
+
+    var lbl = document.getElementById('lblToggleJabatan');
+    var btn = document.getElementById('btnToggleJabatan');
+    if (lbl) {
+      lbl.innerText = showJabatan ? 'Sembunyikan Jabatan' : 'Tampilkan Jabatan';
+    }
+    if (btn) {
+      btn.title = showJabatan ? 'Klik untuk sembunyikan baris rincian jabatan' : 'Klik untuk tampilkan baris rincian jabatan';
+    }
+  }
+
   function toggleBranch(bIdx) {
     var rows = document.querySelectorAll('.tree-child-of-' + bIdx);
     var chevron = document.getElementById('chevron-' + bIdx);
     if (!rows || rows.length === 0) return;
     var isHidden = rows[0].style.display === 'none';
+
     rows.forEach(function(r) {
-      r.style.display = isHidden ? '' : 'none';
+      if (r.classList.contains('tree-jabatan-row') && !showJabatan) {
+        r.style.display = 'none';
+      } else {
+        r.style.display = isHidden ? '' : 'none';
+      }
     });
+
     if (chevron) {
       if (isHidden) {
         chevron.classList.remove('bi-chevron-right');
@@ -1344,7 +1531,11 @@
   function expandAllBranches() {
     var childRows = document.querySelectorAll('.tree-child-row');
     childRows.forEach(function(r) {
-      r.style.display = '';
+      if (r.classList.contains('tree-jabatan-row') && !showJabatan) {
+        r.style.display = 'none';
+      } else {
+        r.style.display = '';
+      }
     });
     var chevrons = document.querySelectorAll('.tree-chevron');
     chevrons.forEach(function(c) {
@@ -1379,7 +1570,11 @@
       if (q === '') {
         bRow.style.display = '';
         childRows.forEach(function(cr) {
-          cr.style.display = '';
+          if (cr.classList.contains('tree-jabatan-row') && !showJabatan) {
+            cr.style.display = 'none';
+          } else {
+            cr.style.display = '';
+          }
         });
         if (chevron) {
           chevron.classList.remove('bi-chevron-right');

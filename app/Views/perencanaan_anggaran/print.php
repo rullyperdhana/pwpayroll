@@ -563,7 +563,7 @@ $isDraft = ($status === 'draf');
           <td class="num"><?= rupiah($b['rollup_gaji_13'], false) ?></td>
         </tr>
         <?php if ($b['has_children'] && !empty($b['induk_item'])): ?>
-          <tr style="font-size:7.5pt; color:#374151;">
+          <tr style="font-size:7.5pt; color:#1F2937; background:#F8FAFC; font-weight:600;">
             <td></td>
             <td style="font-family:monospace; padding-left:10px;">↳ <?= esc($b['induk_item']['kode_skpd']) ?></td>
             <td style="padding-left:12px;">Kantor Induk <?= esc($b['nama_skpd']) ?></td>
@@ -573,10 +573,25 @@ $isDraft = ($status === 'draf');
             <td class="num"><?= rupiah($b['induk_item']['gaji_12bln'], false) ?></td>
             <td class="num"><?= rupiah($b['induk_item']['gaji_13bln'], false) ?></td>
           </tr>
+          <?php if (!empty($b['induk_item']['jabatan'])): ?>
+            <?php foreach ($b['induk_item']['jabatan'] as $j): ?>
+              <tr style="font-size:6.8pt; color:#4B5563;">
+                <td></td>
+                <td style="font-family:monospace; padding-left:18px; color:#9CA3AF;">↳ &bull;</td>
+                <td style="padding-left:20px;"><?= esc($j['nama_jabatan']) ?></td>
+                <td class="ctr" style="font-size:6.5pt; color:#6B7280;">Jabatan Induk</td>
+                <td class="ctr"><?= number_format($j['count'], 0, ',', '.') ?></td>
+                <td class="num"><?= rupiah($j['gaji_bln'], false) ?></td>
+                <td class="num"><?= rupiah($j['gaji_12bln'], false) ?></td>
+                <td class="num"><?= rupiah($j['gaji_13bln'], false) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
         <?php endif; ?>
+
         <?php if ($b['has_children'] && !empty($b['children'])): ?>
           <?php foreach ($b['children'] as $ck): ?>
-            <tr style="font-size:7.5pt; color:#374151;">
+            <tr style="font-size:7.5pt; color:#1F2937; background:#F8FAFC; font-weight:600;">
               <td></td>
               <td style="font-family:monospace; padding-left:10px;">↳ <?= esc($ck['kode_skpd']) ?></td>
               <td style="padding-left:12px;"><?= esc($ck['nama_skpd']) ?></td>
@@ -585,6 +600,35 @@ $isDraft = ($status === 'draf');
               <td class="num"><?= rupiah($ck['gaji_bln'], false) ?></td>
               <td class="num"><?= rupiah($ck['gaji_12bln'], false) ?></td>
               <td class="num"><?= rupiah($ck['gaji_13bln'], false) ?></td>
+            </tr>
+            <?php if (!empty($ck['jabatan'])): ?>
+              <?php foreach ($ck['jabatan'] as $j): ?>
+                <tr style="font-size:6.8pt; color:#4B5563;">
+                  <td></td>
+                  <td style="font-family:monospace; padding-left:18px; color:#9CA3AF;">↳ &bull;</td>
+                  <td style="padding-left:20px;"><?= esc($j['nama_jabatan']) ?></td>
+                  <td class="ctr" style="font-size:6.5pt; color:#6B7280;">Jabatan Unit</td>
+                  <td class="ctr"><?= number_format($j['count'], 0, ',', '.') ?></td>
+                  <td class="num"><?= rupiah($j['gaji_bln'], false) ?></td>
+                  <td class="num"><?= rupiah($j['gaji_12bln'], false) ?></td>
+                  <td class="num"><?= rupiah($j['gaji_13bln'], false) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        <?php endif; ?>
+
+        <?php if (!$b['has_children'] && !empty($b['rollup_jabatan'])): ?>
+          <?php foreach ($b['rollup_jabatan'] as $j): ?>
+            <tr style="font-size:6.8pt; color:#4B5563;">
+              <td></td>
+              <td style="font-family:monospace; padding-left:14px; color:#9CA3AF;">↳ &bull;</td>
+              <td style="padding-left:16px;"><?= esc($j['nama_jabatan']) ?></td>
+              <td class="ctr" style="font-size:6.5pt; color:#6B7280;">Jabatan SKPD</td>
+              <td class="ctr"><?= number_format($j['count'], 0, ',', '.') ?></td>
+              <td class="num"><?= rupiah($j['gaji_bln'], false) ?></td>
+              <td class="num"><?= rupiah($j['gaji_12bln'], false) ?></td>
+              <td class="num"><?= rupiah($j['gaji_13bln'], false) ?></td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>

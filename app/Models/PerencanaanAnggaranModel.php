@@ -518,23 +518,51 @@ class PerencanaanAnggaranModel extends Model
             ->get()
             ->getResultArray();
 
-        // Hitung total pegawai & gaji per id_skpd dari pegawaiList
+        // Hitung total pegawai, gaji, dan rincian jabatan per id_skpd dari pegawaiList
         $skpdStats = [];
         foreach ($pegawaiList as $p) {
             $sid = (int) ($p['idskpd'] ?? 0);
             if ($sid <= 0) {
                 continue;
             }
-            $br = (float) $p['gapok'] + (float) ($p['tunjangan'] ?? 0);
+            $rawJab = trim((string) ($p['jabatan'] ?: 'Petugas Layanan Operasional'));
+            $cKey   = $this->classifyJabatan($rawJab);
+            $br     = (float) $p['gapok'] + (float) ($p['tunjangan'] ?? 0);
+
             if (! isset($skpdStats[$sid])) {
                 $skpdStats[$sid] = [
                     'count'    => 0,
                     'gaji_bln' => 0.0,
+                    'jabatan'  => [],
                 ];
             }
             $skpdStats[$sid]['count']++;
             $skpdStats[$sid]['gaji_bln'] += $br;
+
+            if (! isset($skpdStats[$sid]['jabatan'][$rawJab])) {
+                $skpdStats[$sid]['jabatan'][$rawJab] = [
+                    'nama_jabatan' => $rawJab,
+                    'cluster_key'  => $cKey,
+                    'count'        => 0,
+                    'gaji_bln'     => 0.0,
+                    'gaji_12bln'   => 0.0,
+                    'gaji_13bln'   => 0.0,
+                    'gaji_14bln'   => 0.0,
+                ];
+            }
+            $skpdStats[$sid]['jabatan'][$rawJab]['count']++;
+            $skpdStats[$sid]['jabatan'][$rawJab]['gaji_bln']   += $br;
+            $skpdStats[$sid]['jabatan'][$rawJab]['gaji_12bln'] += $br * 12;
+            $skpdStats[$sid]['jabatan'][$rawJab]['gaji_13bln'] += $br * 13;
+            $skpdStats[$sid]['jabatan'][$rawJab]['gaji_14bln'] += $br * 14;
         }
+
+        // Urutkan jabatan per SKPD berdasarkan jumlah jiwa terbanyak
+        foreach ($skpdStats as &$ss) {
+            uasort($ss['jabatan'], fn ($a, $b) => $b['count'] <=> $a['count'] ?: strcmp($a['nama_jabatan'], $b['nama_jabatan']));
+            $ss['jabatan'] = array_values($ss['jabatan']);
+        }
+        unset($ss);
 
         // Kelompokkan SKPD berdasarkan prefix 7-segment induk
         $treeMap = [];
@@ -545,8 +573,9 @@ class PerencanaanAnggaranModel extends Model
             $suffix  = SkpdModel::extractUnitSuffix($kode);
             $isInduk = ((int) $s['is_skpd'] === 1 || $suffix === '0000');
 
-            $cnt  = $skpdStats[$sid]['count'] ?? 0;
-            $gaji = $skpdStats[$sid]['gaji_bln'] ?? 0.0;
+            $cnt     = $skpdStats[$sid]['count'] ?? 0;
+            $gaji    = $skpdStats[$sid]['gaji_bln'] ?? 0.0;
+            $jabatan = $skpdStats[$sid]['jabatan'] ?? [];
 
             $unitItem = [
                 'id_skpd'    => $sid,
@@ -561,6 +590,7 @@ class PerencanaanAnggaranModel extends Model
                 'gaji_14bln' => $gaji * 14,
                 'prefix'     => $prefix,
                 'suffix'     => $suffix,
+                'jabatan'    => $jabatan,
             ];
 
             if (! isset($treeMap[$prefix])) {
@@ -578,7 +608,7 @@ class PerencanaanAnggaranModel extends Model
             }
         }
 
-        // Susun daftar cabang SKPD dengan rollup pegawai dan gaji
+        // Susun daftar cabang SKPD dengan rollup pegawai, gaji, dan rincian jabatan
         $gajiSkpdTree       = [];
         $totActiveSkpdCount = 0;
 
@@ -614,6 +644,41 @@ class PerencanaanAnggaranModel extends Model
 
             $hasChildren = count($activeKids) > 0;
 
+            // Hitung agregasi rollup_jabatan untuk seluruh cabang (induk + semua sub-unit)
+            $rollupJabMap = [];
+            if ($induk && ! empty($induk['jabatan'])) {
+                foreach ($induk['jabatan'] as $j) {
+                    $nj = $j['nama_jabatan'];
+                    if (! isset($rollupJabMap[$nj])) {
+                        $rollupJabMap[$nj] = $j;
+                    } else {
+                        $rollupJabMap[$nj]['count']      += $j['count'];
+                        $rollupJabMap[$nj]['gaji_bln']   += $j['gaji_bln'];
+                        $rollupJabMap[$nj]['gaji_12bln'] += $j['gaji_12bln'];
+                        $rollupJabMap[$nj]['gaji_13bln'] += $j['gaji_13bln'];
+                        $rollupJabMap[$nj]['gaji_14bln'] += $j['gaji_14bln'];
+                    }
+                }
+            }
+            foreach ($activeKids as $k) {
+                if (! empty($k['jabatan'])) {
+                    foreach ($k['jabatan'] as $j) {
+                        $nj = $j['nama_jabatan'];
+                        if (! isset($rollupJabMap[$nj])) {
+                            $rollupJabMap[$nj] = $j;
+                        } else {
+                            $rollupJabMap[$nj]['count']      += $j['count'];
+                            $rollupJabMap[$nj]['gaji_bln']   += $j['gaji_bln'];
+                            $rollupJabMap[$nj]['gaji_12bln'] += $j['gaji_12bln'];
+                            $rollupJabMap[$nj]['gaji_13bln'] += $j['gaji_13bln'];
+                            $rollupJabMap[$nj]['gaji_14bln'] += $j['gaji_14bln'];
+                        }
+                    }
+                }
+            }
+            uasort($rollupJabMap, fn ($a, $b) => $b['count'] <=> $a['count'] ?: strcmp($a['nama_jabatan'], $b['nama_jabatan']));
+            $rollupJabatan = array_values($rollupJabMap);
+
             // Jika ada filter skpdId tertentu, saring hanya cabang / unit terkait
             if ($skpdId && $skpdId > 0) {
                 $isMatch = ($induk && $induk['id_skpd'] === $skpdId);
@@ -645,6 +710,7 @@ class PerencanaanAnggaranModel extends Model
                 'rollup_gaji_13'  => $rollupGaji * 13,
                 'rollup_gaji_14'  => $rollupGaji * 14,
                 'children'        => $activeKids,
+                'rollup_jabatan'  => $rollupJabatan,
             ];
         }
 

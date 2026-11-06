@@ -249,6 +249,24 @@ class PerencanaanAnggaranController extends BaseController
                         number_format($ii['gaji_13bln'], 2, ',', ''),
                         number_format($ii['gaji_14bln'], 2, ',', ''),
                     ], ';');
+
+                    if (! empty($ii['jabatan'])) {
+                        foreach ($ii['jabatan'] as $j) {
+                            fputcsv($out, [
+                                '',
+                                '    ↳ • RINCIAN JABATAN',
+                                '-',
+                                $j['nama_jabatan'],
+                                'Jabatan Induk',
+                                'Kantor Induk ' . $ii['nama_skpd'],
+                                $j['count'],
+                                number_format($j['gaji_bln'], 2, ',', ''),
+                                number_format($j['gaji_12bln'], 2, ',', ''),
+                                number_format($j['gaji_13bln'], 2, ',', ''),
+                                number_format($j['gaji_14bln'], 2, ',', ''),
+                            ], ';');
+                        }
+                    }
                 }
 
                 // Baris Sub-Unit / Turunan (UPTD, Balai, Biro, UPPD Samsat, dll.)
@@ -266,6 +284,43 @@ class PerencanaanAnggaranController extends BaseController
                             number_format($child['gaji_12bln'], 2, ',', ''),
                             number_format($child['gaji_13bln'], 2, ',', ''),
                             number_format($child['gaji_14bln'], 2, ',', ''),
+                        ], ';');
+
+                        if (! empty($child['jabatan'])) {
+                            foreach ($child['jabatan'] as $j) {
+                                fputcsv($out, [
+                                    '',
+                                    '    ↳ • RINCIAN JABATAN',
+                                    '-',
+                                    $j['nama_jabatan'],
+                                    'Jabatan Unit',
+                                    $child['nama_skpd'],
+                                    $j['count'],
+                                    number_format($j['gaji_bln'], 2, ',', ''),
+                                    number_format($j['gaji_12bln'], 2, ',', ''),
+                                    number_format($j['gaji_13bln'], 2, ',', ''),
+                                    number_format($j['gaji_14bln'], 2, ',', ''),
+                                ], ';');
+                            }
+                        }
+                    }
+                }
+
+                // Jika SKPD Tunggal tanpa sub-unit, tampilkan rincian jabatan langsung
+                if (! $branch['has_children'] && ! empty($branch['rollup_jabatan'])) {
+                    foreach ($branch['rollup_jabatan'] as $j) {
+                        fputcsv($out, [
+                            '',
+                            '  ↳ • RINCIAN JABATAN',
+                            '-',
+                            $j['nama_jabatan'],
+                            'Jabatan SKPD',
+                            $branch['nama_skpd'],
+                            $j['count'],
+                            number_format($j['gaji_bln'], 2, ',', ''),
+                            number_format($j['gaji_12bln'], 2, ',', ''),
+                            number_format($j['gaji_13bln'], 2, ',', ''),
+                            number_format($j['gaji_14bln'], 2, ',', ''),
                         ], ';');
                     }
                 }

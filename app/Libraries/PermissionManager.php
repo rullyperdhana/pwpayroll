@@ -97,6 +97,14 @@ class PermissionManager
             ],
 
             // 4. Perencanaan & Anggaran
+            'perencanaan-anggaran' => [
+                'category' => 'Perencanaan & Anggaran',
+                'name'     => 'Perencanaan Anggaran',
+                'desc'     => 'Perencanaan kebutuhan belanja upah PPPK-PW, iuran BPJS 4%, JKK 0,24%, dan JKM 0,72% per Jabatan & SKPD (Admin Only)',
+                'url'      => '/perencanaan-anggaran',
+                'icon'     => 'bi-calculator-fill',
+                'actions'  => ['view', 'create', 'edit', 'delete', 'export'],
+            ],
             'rka' => [
                 'category' => 'Perencanaan & Anggaran',
                 'name'     => 'RKA Sub-Kegiatan',
@@ -209,19 +217,19 @@ class PermissionManager
                 $row['can_export'] = in_array('export', $mDef['actions'], true) ? 1 : 0;
                 $row['can_verify'] = in_array('verify', $mDef['actions'], true) ? 1 : 0;
             } elseif ($role === 'admin') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
                     $row['can_view'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'skpd', 'users'], true)) {
+                if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
                     $row['can_create'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'rka', 'pptk', 'report-settings', 'skpd', 'users'], true)) {
+                if (in_array($mKey, ['pegawai', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'users'], true)) {
                     $row['can_edit'] = 1;
                 }
-                if (in_array($mKey, ['rka', 'pptk', 'users'], true)) {
+                if (in_array($mKey, ['perencanaan-anggaran', 'rka', 'pptk', 'users'], true)) {
                     $row['can_delete'] = 1;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
                     $row['can_export'] = 1;
                 }
                 if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {

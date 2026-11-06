@@ -9,6 +9,38 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.3.0] - 2026-11-06
+
+### 🚀 Modul Baru: Perencanaan Anggaran Belanja Jasa & Jaminan Sosial PPPK-PW (Admin BPKAD)
+- **Modul Perencanaan Anggaran Mandiri (`/perencanaan-anggaran`)**:
+  - Dikhususkan eksklusif untuk **Admin BPKAD / Superadmin** guna menyusun dokumen perencanaan kebutuhan anggaran tahun anggaran berikutnya (RKA / DPA) untuk PPPK Paruh Waktu.
+  - Memetakan belanja ke **Akun Standar BAS 5.1.02 (Belanja Barang & Jasa)** kelompok Belanja Jasa Tenaga / PPPK-PW (bukan Belanja Pegawai 5.1.01).
+- **Dasar Kalkulasi Berbasis Data Gaji Flat Riil Database**:
+  - Mengambil nilai upah pokok (`gapok`) dan tunjangan riil dari master data `pegawai_pw`, mengingat sistem penggajian PPPK Paruh Waktu bersifat *flat rate*.
+  - Mengkalkulasi 4 komponen belanja APBD secara otomatis:
+    1. **Belanja Jasa Tenaga (Upah Flat)**: `Upah × n Bulan`
+    2. **Belanja Iuran Jaminan Kesehatan (BPJS 4% Pemda)**: `4% × Upah Bruto` (dibatasi plafon upah maks Rp 12.000.000,- sesuai Perpres 64/2020) `× n Bulan`
+    3. **Belanja Iuran Jaminan Kecelakaan Kerja (JKK 0,24% Pemda)**: `0,24% × Gaji Pokok` (beban 100% Pemda sesuai PP 70/2015) `× n Bulan`
+    4. **Belanja Iuran Jaminan Kematian (JKM 0,72% Pemda)**: `0,72% × Gaji Pokok` (beban 100% Pemda sesuai PP 70/2015) `× n Bulan`
+- **Penyusunan Kertas Kerja RKA SIPD-RI per Rumpun Jabatan**:
+  - Menyusun rincian belanja ke dalam 7 klaster nomenklatur jabatan pelaksana:
+    * `5.1.02.02.0002.00014` / `22` / `30` / `08`: **Jabatan Guru**
+    * `5.1.02.02.0002.00016` / `24` / `32` / `09`: **Jabatan Tenaga Kesehatan**
+    * `5.1.02.02.0002.00018` / `26` / `34` / `10`: **Jabatan Pengelola Umum Operasional**
+    * `5.1.02.02.0002.00019` / `27` / `35` / `11`: **Jabatan Operator Layanan Operasional**
+    * `5.1.02.02.0002.00020` / `28` / `36` / `12`: **Jabatan Pengelola Layanan Operasional**
+    * `5.1.02.02.0002.00021` / `29` / `37` / `13`: **Jabatan Penata Layanan Operasional**
+    * `5.1.02.02.0002.00015` / `23` / `07` / `02`: **Jabatan Petugas Layanan Operasional / Non ASN**
+  - Dilengkapi koefisien volume perkalian SIPD: `[Jumlah Orang] × [Jumlah Bulan]`, satuan `Orang / Bulan`, spesifikasi rentang upah, tag `[#]`, dan sub-rincian `[-]`.
+- **Manajemen Skenario & Cetak Kertas Kerja (A4 Landscape)**:
+  - Dukungan penyimpanan skenario draf / final untuk bahan review TAPD dan pengesahan DPA.
+  - Cetak lembar kerja format A4 Landscape dengan tanda watermark **DRAF** jika berstatus draf, atau stempel resmi bila final.
+  - Fitur **Ekspor CSV/Excel SIPD-RI** dengan format tabel yang siap disalin langsung ke modul input rincian belanja sub-kegiatan SIPD-RI.
+- **Proteksi Akses Menu (RBAC)**:
+  - Menu hanya muncul dan dapat diakses oleh level **Admin** dan **Superadmin**. Pengguna level SKPD, PPTK, atau operator tidak memiliki akses.
+
+---
+
 ## [v2.2.3] - 2026-11-06
 
 ### 🐛 Perbaikan Bug (Patch): Helper Nama Bulan pada Rekon IWP

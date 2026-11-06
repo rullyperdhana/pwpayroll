@@ -1,0 +1,252 @@
+<?php
+  [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
+  $namaKepala = $reportSetting['nama_kepala'] ?: '-';
+  $nipKepala  = $reportSetting['nip_kepala'] ?: '-';
+  $jabKepala  = $reportSetting['jabatan_kepala'] ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
+  $namaBend   = $reportSetting['nama_bendahara'] ?: '-';
+  $nipBend    = $reportSetting['nip_bendahara'] ?: '-';
+  $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
+
+  $isDraft = ($status === 'draf');
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title><?= esc($judulDoc) ?> - TA <?= (int) $filter['year'] ?></title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm 14mm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; padding: 18px; line-height: 1.3; position: relative; }
+    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .paper-badge { font-size: 11px; background: #fff; color: #374151; padding: 3px 8px; border-radius: 4px; border: 1px solid #D1D5DB; font-weight: 600; margin-left: 6px; }
+    @media print {
+      body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; padding: 0; }
+      .print-bar { display: none !important; }
+      .page-break { page-break-before: always; }
+    }
+    .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 10px; }
+    .kop .l1 { font-size: 11pt; font-weight: bold; text-transform: uppercase; }
+    .kop .l2 { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 1px 0; }
+    .kop .l3 { font-size: 8.5pt; }
+    .doc-title { text-align: center; font-weight: bold; font-size: 11pt; margin: 6px 0 2px; text-transform: uppercase; line-height: 1.3; }
+    .doc-sub { text-align: center; font-size: 9pt; font-weight: bold; margin-bottom: 10px; }
+    .meta-box { width: 100%; border: 1px solid #000; border-collapse: collapse; margin-bottom: 10px; font-size: 8.5pt; }
+    .meta-box td { padding: 4px 8px; border: 1px solid #000; }
+    .meta-lbl { width: 160px; font-weight: bold; background: #F8FAFC; }
+    table.data-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8pt; }
+    table.data-grid th, table.data-grid td { border: 1px solid #000; padding: 4px 6px; }
+    table.data-grid th { background: #F1F5F9; font-weight: bold; text-align: center; }
+    .num { text-align: right; white-space: nowrap; font-family: monospace; }
+    .ctr { text-align: center; }
+    .sign-grid { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 8.5pt; page-break-inside: avoid; }
+    .sign-grid td { width: 33.33%; text-align: center; vertical-align: top; padding: 2px 8px; }
+    .sign-space { height: 48px; }
+
+    /* WATERMARK DRAF */
+    .watermark-container {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-30deg);
+      font-size: 110pt;
+      font-weight: 900;
+      color: rgba(220, 38, 38, 0.12);
+      pointer-events: none;
+      z-index: 9999;
+      user-select: none;
+      text-transform: uppercase;
+      letter-spacing: 12px;
+    }
+    .draft-badge-banner {
+      background: #FEF2F2;
+      border: 1px dashed #EF4444;
+      color: #991B1B;
+      padding: 6px 12px;
+      font-size: 8pt;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <?php if ($isDraft): ?>
+    <div class="watermark-container">DRAF</div>
+  <?php endif; ?>
+
+  <div class="print-bar">
+    <div>
+      <strong>Pratinjau Kertas Kerja Perencanaan Anggaran Belanja PPPK-PW</strong> — Pemprov Kalsel
+      <span class="paper-badge">Kertas: A4 (Landscape)</span>
+      <span class="paper-badge" style="background:<?= $isDraft ? '#FEF2F2; color:#991B1B;' : '#ECFDF5; color:#065F46;' ?>">
+        Status: <?= strtoupper($status) ?>
+      </span>
+    </div>
+    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF (A4)</button>
+  </div>
+
+  <?php if ($isDraft): ?>
+    <div class="draft-badge-banner">
+      *** STATUS DOKUMEN: DRAF SIMULASI — BELUM DISETUJUI TAPD / HANYA UNTUK KEPERLUAN ANALISIS PERENCANAAN ANGGARAN ***
+    </div>
+  <?php endif; ?>
+
+  <div class="kop">
+    <div class="l1"><?= esc($kop1) ?></div>
+    <div class="l2"><?= esc($kop2) ?></div>
+    <div class="l3"><?= esc($kop3) ?></div>
+  </div>
+
+  <div class="doc-title">
+    <?= esc($judulDoc) ?><br>
+    <span style="font-size:9.5pt; font-weight:bold;">BELANJA BARANG DAN JASA (AKUN REKENING BAS 5.1.02)</span>
+  </div>
+  <div class="doc-sub">
+    TAHUN ANGGARAN <?= (int) $filter['year'] ?> — PEMERINTAH PROVINSI KALIMANTAN SELATAN
+  </div>
+
+  <table class="meta-box">
+    <tr>
+      <td class="meta-lbl">Tahun Anggaran</td>
+      <td><strong>TA <?= (int) $filter['year'] ?></strong></td>
+      <td class="meta-lbl">Total Jiwa PPPK-PW</td>
+      <td><strong><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa</strong></td>
+    </tr>
+    <tr>
+      <td class="meta-lbl">Sumber Dana</td>
+      <td><?= esc($filter['sumber_dana']) ?></td>
+      <td class="meta-lbl">Total Belanja Upah/Honor</td>
+      <td><strong><?= rupiah($summary['total_upah']) ?></strong></td>
+    </tr>
+    <tr>
+      <td class="meta-lbl">Dasar Penganggaran</td>
+      <td>Permendagri 90/2019, PP 70/2015, Perpres 64/2020</td>
+      <td class="meta-lbl">Total Iuran Pemda (BPJS+JKK+JKM)</td>
+      <td><strong><?= rupiah($summary['total_bpjs'] + $summary['total_jkk'] + $summary['total_jkm']) ?></strong></td>
+    </tr>
+    <tr>
+      <td class="meta-lbl">Status Dokumen</td>
+      <td><strong><?= strtoupper($status) ?></strong> <?= $isDraft ? '(DRAF SIMULASI)' : '(DOKUMEN DEFINITIF)' ?></td>
+      <td class="meta-lbl" style="background:#ECFDF5; color:#065F46;">GRAND TOTAL KEBUTUHAN APBD</td>
+      <td style="background:#ECFDF5;"><strong style="font-size:10pt; color:#059669;"><?= rupiah($summary['grand_total']) ?></strong></td>
+    </tr>
+  </table>
+
+  <!-- TABEL RINCIAN BELANJA RKA SIPD-RI -->
+  <table class="data-grid">
+    <thead>
+      <tr>
+        <th style="width:145px;">Kode Rekening</th>
+        <th>Uraian Rekening Belanja &amp; Rincian Komponen</th>
+        <th style="width:160px;">Koefisien Volume</th>
+        <th style="width:85px;">Satuan</th>
+        <th style="width:115px;">Harga Satuan (Rp)</th>
+        <th style="width:145px;">Jumlah Total (Rp)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php foreach ($rekapRumpun as $cr): ?>
+        <?php if ($cr['count'] === 0) continue; ?>
+
+        <!-- 1. BPJS 4% -->
+        <tr>
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_bpjs']) ?></td>
+          <td>
+            <strong><?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_bpjs']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Pemda)</span>
+          </td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan</td>
+          <td class="ctr">Orang / Bulan</td>
+          <td class="num"><?= rupiah($cr['avg_bpjs_bln'], false) ?></td>
+          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_bpjs'], false) ?></td>
+        </tr>
+
+        <!-- 2. JKK 0,24% -->
+        <tr>
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkk']) ?></td>
+          <td>
+            <strong><?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkk']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,24% Pemda)</span>
+          </td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_jkk'] ?> Bulan</td>
+          <td class="ctr">Orang / Bulan</td>
+          <td class="num"><?= rupiah($cr['avg_jkk_bln'], false) ?></td>
+          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkk'], false) ?></td>
+        </tr>
+
+        <!-- 3. JKM 0,72% -->
+        <tr>
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkm']) ?></td>
+          <td>
+            <strong><?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkm']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,72% Pemda)</span>
+          </td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_jkm'] ?> Bulan</td>
+          <td class="ctr">Orang / Bulan</td>
+          <td class="num"><?= rupiah($cr['avg_jkm_bln'], false) ?></td>
+          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkm'], false) ?></td>
+        </tr>
+
+        <!-- 4. Upah/Jasa Tenaga -->
+        <tr style="border-bottom:2px solid #000;">
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_upah']) ?></td>
+          <td>
+            <strong><?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_upah']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Honorarium Upah Flat Riil Sesuai Database</span>
+          </td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan</td>
+          <td class="ctr">Orang / Bulan</td>
+          <td class="num"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
+          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_upah'], false) ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+    <tfoot>
+      <tr style="background:#F1F5F9; font-weight:bold;">
+        <td colspan="5" style="text-align:right; padding:6px 10px;">TOTAL ANGGARAN BELANJA BARANG &amp; JASA (APBD):</td>
+        <td class="num" style="font-size:9pt; color:#065F46; padding:6px 8px;"><?= rupiah($summary['grand_total']) ?></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- TANDA TANGAN / PENGESAHAN DOKUMEN -->
+  <table class="sign-grid">
+    <tr>
+      <td>
+        Mengetahui,<br>
+        <strong>Tim Anggaran Pemerintah Daerah (TAPD)</strong><br>
+        Provinsi Kalimantan Selatan
+        <div class="sign-space"></div>
+        <strong><u>H. SYAMSIR RAHMAN, S.T., M.Si.</u></strong><br>
+        NIP. 19710815 199803 1 005
+      </td>
+      <td>
+        Disetujui Oleh,<br>
+        <strong><?= esc($jabKepala) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaKepala) ?></u></strong><br>
+        NIP. <?= esc($nipKepala) ?>
+      </td>
+      <td>
+        Banjarbaru, <?= tgl_indo(date('Y-m-d')) ?><br>
+        <strong><?= esc($jabBend) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaBend) ?></u></strong><br>
+        NIP. <?= esc($nipBend) ?>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

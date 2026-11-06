@@ -105,8 +105,14 @@
       <?php endif; ?>
 
       <!-- 4. PERENCANAAN & ANGGARAN -->
-      <?php if ($canAccess('rka') || $canAccess('pptk') || $canAccess('report-settings') || $canAccess('skpd') || $canAccess('kegiatan')): ?>
+      <?php if ($canAccess('perencanaan-anggaran') || $canAccess('rka') || $canAccess('pptk') || $canAccess('report-settings') || $canAccess('skpd') || $canAccess('kegiatan') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
       <div class="menu-category"><i class="bi bi-calculator"></i> Perencanaan &amp; Anggaran</div>
+      <?php if ($canAccess('perencanaan-anggaran') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <a href="<?= site_url('perencanaan-anggaran') ?>" class="nav-item <?= ($activeMenu ?? '') === 'perencanaan-anggaran' ? 'active' : '' ?>">
+        <i class="bi bi-calculator-fill"></i> <span>Perencanaan Anggaran</span>
+        <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
+      </a>
+      <?php endif; ?>
       <?php if ($canAccess('rka')): ?>
       <a href="<?= site_url('rka') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rka' ? 'active' : '' ?>">
         <i class="bi bi-card-checklist"></i> <span>RKA Sub-Kegiatan</span>

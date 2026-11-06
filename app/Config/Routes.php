@@ -109,6 +109,13 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('rekon-iwp', 'RekonIwpController::index');
     $routes->get('rekon-iwp/print', 'RekonIwpController::print');
     $routes->get('rekon-iwp/export', 'RekonIwpController::export');
+
+    // Modul Perencanaan Anggaran Belanja PPPK-PW & Iuran Pemda (Admin BPKAD Only)
+    $routes->get('perencanaan-anggaran', 'PerencanaanAnggaranController::index');
+    $routes->post('perencanaan-anggaran/save', 'PerencanaanAnggaranController::saveScenario');
+    $routes->post('perencanaan-anggaran/delete/(:num)', 'PerencanaanAnggaranController::deleteScenario/$1');
+    $routes->get('perencanaan-anggaran/print', 'PerencanaanAnggaranController::print');
+    $routes->get('perencanaan-anggaran/export', 'PerencanaanAnggaranController::export');
 });
 
 // Master SKPD, Kegiatan & Import

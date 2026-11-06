@@ -4013,4 +4013,35 @@ CREATE TABLE `users` (
 INSERT INTO `users` (`id`, `username`, `email`, `password`, `role`, `has_custom_permissions`, `institution`, `app_access`, `status`, `created_at`, `updated_at`) VALUES
 (1, 'admin', 'admin@payroll.local', '$2y$10$mcNmynOyNAxnaIKWrs6ZUO927nGosclwj2nZrQh1LI3PNSAJWaaGO', 'superadmin', 0, 'Badan Kepegawaian Daerah', NULL, 'approved', NOW(), NOW());
 
+-- --------------------------------------------------------
+-- Table structure for table `tb_perencanaan_anggaran`
+-- Modul Perencanaan Anggaran Belanja Jasa PPPK-PW & Iuran Pemda (Akun BAS 5.1.02)
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `tb_perencanaan_anggaran`;
+CREATE TABLE `tb_perencanaan_anggaran` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tahun_anggaran` int NOT NULL,
+  `judul` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sumber_dana` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN',
+  `durasi_upah` int NOT NULL DEFAULT 12,
+  `durasi_bpjs` int NOT NULL DEFAULT 10,
+  `durasi_jkk` int NOT NULL DEFAULT 12,
+  `durasi_jkm` int NOT NULL DEFAULT 12,
+  `durasi_custom_json` text COLLATE utf8mb4_unicode_ci,
+  `total_pegawai` int NOT NULL DEFAULT 0,
+  `total_upah` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `total_bpjs` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `total_jkk` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `total_jkm` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `grand_total` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `status` enum('draf','final') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draf',
+  `catatan` text COLLATE utf8mb4_unicode_ci,
+  `data_snapshot_json` longtext COLLATE utf8mb4_unicode_ci,
+  `created_by` int DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_tahun` (`tahun_anggaran`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

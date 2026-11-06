@@ -204,11 +204,26 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.2.3 -->
+      <!-- Versi 2.3.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.3</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.3.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Modul Baru: Perencanaan Anggaran Belanja PPPK-PW (<code>/perencanaan-anggaran</code>)</strong>: Menghadirkan modul perencanaan kebutuhan belanja berbasis Akun BAS <strong>5.1.02 (Belanja Barang &amp; Jasa)</strong> khusus <strong>Admin BPKAD / Superadmin</strong> untuk penyusunan usulan RKA/DPA APBD.</li>
+          <li><strong>Basis Data Gaji Flat Riil Database</strong>: Mengagregasi data upah pokok dan tunjangan secara riil dari master data <code>pegawai_pw</code>, serta menghitung otomatis 4 komponen beban APBD (Upah Flat, Iuran BPJS 4% Pemda plafon 12jt, Iuran JKK 0,24% Pemda, Iuran JKM 0,72% Pemda).</li>
+          <li><strong>Penyusunan Kertas Kerja Format Standar RKA SIPD-RI</strong>: Menyusun rincian belanja ke dalam 7 klaster nomenklatur jabatan pelaksana lengkap dengan kode rekening (<code>5.1.02.02.0002.xxxxx</code>), koefisien volume <code>Orang × Bulan</code>, satuan <code>Orang / Bulan</code>, dan spesifikasi rentang upah.</li>
+          <li><strong>Cetak Kertas Kerja A4 &amp; Ekspor Excel SIPD</strong>: Lembar cetak resmi A4 Landscape dengan tanda watermark <strong>DRAF</strong> jika berstatus draf, serta tombol ekspor CSV/Excel siap salin ke sistem SIPD-RI.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.2.3 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.3</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Bug Fix</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

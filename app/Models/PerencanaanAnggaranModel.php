@@ -30,7 +30,7 @@ class PerencanaanAnggaranModel extends Model
           `judul` VARCHAR(255) NOT NULL,
           `sumber_dana` VARCHAR(255) NOT NULL DEFAULT 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN',
           `durasi_upah` INT NOT NULL DEFAULT 12,
-          `durasi_bpjs` INT NOT NULL DEFAULT 10,
+          `durasi_bpjs` INT NOT NULL DEFAULT 12,
           `durasi_jkk` INT NOT NULL DEFAULT 12,
           `durasi_jkm` INT NOT NULL DEFAULT 12,
           `durasi_custom_json` TEXT DEFAULT NULL,
@@ -245,10 +245,11 @@ class PerencanaanAnggaranModel extends Model
         $clusters = $this->getClusters();
 
         $defUpahBln = (int) ($options['durasi_upah'] ?? 12);
-        $defBpjsBln = (int) ($options['durasi_bpjs'] ?? 10);
+        $defBpjsBln = (int) ($options['durasi_bpjs'] ?? 12);
         $defJkkBln  = (int) ($options['durasi_jkk'] ?? 12);
         $defJkmBln  = (int) ($options['durasi_jkm'] ?? 12);
         $sumberDana = trim((string) ($options['sumber_dana'] ?? 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
+        $useHistoric = ! empty($options['use_historic_preset']);
         $customJson = $options['durasi_custom_json'] ?? null;
         $customMap  = [];
         if (! empty($customJson)) {
@@ -273,10 +274,17 @@ class PerencanaanAnggaranModel extends Model
         // Siapkan wadah agregasi per Rumpun Cluster SIPD
         $rekapRumpun = [];
         foreach ($clusters as $cKey => $cDef) {
-            $upahBln = isset($customMap[$cKey]['upah']) ? (int) $customMap[$cKey]['upah'] : ($cDef['default_upah_bln'] ?? $defUpahBln);
-            $bpjsBln = isset($customMap[$cKey]['bpjs']) ? (int) $customMap[$cKey]['bpjs'] : ($cDef['default_bpjs_bln'] ?? $defBpjsBln);
-            $jkkBln  = isset($customMap[$cKey]['jkk'])  ? (int) $customMap[$cKey]['jkk']  : ($cDef['default_jkk_bln'] ?? $defJkkBln);
-            $jkmBln  = isset($customMap[$cKey]['jkm'])  ? (int) $customMap[$cKey]['jkm']  : ($cDef['default_jkm_bln'] ?? $defJkmBln);
+            if ($useHistoric) {
+                $upahBln = $cDef['default_upah_bln'] ?? $defUpahBln;
+                $bpjsBln = $cDef['default_bpjs_bln'] ?? $defBpjsBln;
+                $jkkBln  = $cDef['default_jkk_bln']  ?? $defJkkBln;
+                $jkmBln  = $cDef['default_jkm_bln']  ?? $defJkmBln;
+            } else {
+                $upahBln = isset($customMap[$cKey]['upah']) ? (int) $customMap[$cKey]['upah'] : $defUpahBln;
+                $bpjsBln = isset($customMap[$cKey]['bpjs']) ? (int) $customMap[$cKey]['bpjs'] : $defBpjsBln;
+                $jkkBln  = isset($customMap[$cKey]['jkk'])  ? (int) $customMap[$cKey]['jkk']  : $defJkkBln;
+                $jkmBln  = isset($customMap[$cKey]['jkm'])  ? (int) $customMap[$cKey]['jkm']  : $defJkmBln;
+            }
 
             $rekapRumpun[$cKey] = [
                 'cluster_key'   => $cKey,
@@ -533,3 +541,4 @@ class PerencanaanAnggaranModel extends Model
         return (int) $this->insert($data);
     }
 }
+

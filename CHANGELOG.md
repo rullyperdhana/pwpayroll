@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.3.1] - 2026-11-06
+
+### 🔧 Penyempurnaan: Volume Koefisien Bulan & Kontrol Input Form Perencanaan Anggaran
+- **Penyelarasan Volume Koefisien Bulan**:
+  - Mengubah default volume koefisien bulan menjadi **12 Bulan Penuh (Seragam)** untuk seluruh komponen (Upah, BPJS 4%, JKK 0,24%, JKM 0,72%) sesuai standar penganggaran tahunan APBD.
+  - Memperbaiki prioritas kalkulasi sehingga form input durasi (`durasi_upah`, `durasi_bpjs`, `durasi_jkk`, `durasi_jkm`) langsung dipatuhi secara dinamis ketika diubah oleh pengguna.
+- **Tombol Pilihan Cepat (Preset)**:
+  - Menyediakan tombol cepat: *Seragam 12 Bln*, *BPJS 10 Bln*, dan *Pola SIPD Sebelumnya (9 & 10 Bln)* untuk kemudahan simulasi sesuai dokumen historis.
+
+---
+
 ## [v2.3.0] - 2026-11-06
 
 ### 🚀 Modul Baru: Perencanaan Anggaran Belanja Jasa & Jaminan Sosial PPPK-PW (Admin BPKAD)

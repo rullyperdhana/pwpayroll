@@ -112,12 +112,21 @@
 <!-- FILTER & SIMULATION PARAMETERS FORM -->
 <div class="card" style="padding:16px 20px; margin-bottom:18px;">
   <form action="<?= site_url('perencanaan-anggaran') ?>" method="get" id="filterForm">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px; flex-wrap:wrap; gap:8px;">
       <div style="font-weight:700; font-size:0.9rem; color:var(--text); display:flex; align-items:center; gap:6px;">
         <i class="bi bi-sliders2"></i> Parameter Simulasi Anggaran TA <?= $filter['year'] ?>
       </div>
-      <div style="font-size:0.8rem; color:var(--text-3);">
-        Basis Data Gaji: <strong>Flat Sesuai Database Riil</strong>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:0.75rem; color:var(--text-3); font-weight:600;">Pilihan Cepat Volume:</span>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 12, 12, 12)" title="Setel Seragam 12 Bulan Penuh (Standar Penganggaran Tahunan)">
+          <i class="bi bi-calendar-check" style="color:#059669;"></i> Seragam 12 Bln
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 10, 12, 12)" title="BPJS 10 Bln, Upah/JKK/JKM 12 Bln">
+          <i class="bi bi-calendar-range" style="color:#2563EB;"></i> BPJS 10 Bln
+        </button>
+        <a href="<?= site_url('perencanaan-anggaran?year=' . $filter['year'] . '&preset=historic') ?>" class="btn btn-xs btn-secondary" title="Gunakan Pola Persis Dokumen SIPD Sebelumnya (BPJS Operator & Penata 9 bln, Guru & Nakes 10 bln, JKK/JKM 12 bln)">
+          <i class="bi bi-file-earmark-text" style="color:#D97706;"></i> Pola SIPD Sebelumnya (9 &amp; 10 Bln)
+        </a>
       </div>
     </div>
 
@@ -621,6 +630,19 @@
 </div>
 
 <script>
+  function setPlanPreset(upah, bpjs, jkk, jkm) {
+    var u = document.querySelector('input[name="durasi_upah"]');
+    var b = document.querySelector('input[name="durasi_bpjs"]');
+    var k = document.querySelector('input[name="durasi_jkk"]');
+    var m = document.querySelector('input[name="durasi_jkm"]');
+    if (u) u.value = upah;
+    if (b) b.value = bpjs;
+    if (k) k.value = jkk;
+    if (m) m.value = jkm;
+    var form = document.getElementById('filterForm');
+    if (form) form.submit();
+  }
+
   function switchPlanTab(tabKey) {
     var tabs = ['rka', 'jabatan', 'skpd', 'detail', 'skenario'];
     tabs.forEach(function(t) {
@@ -663,3 +685,4 @@
 </script>
 
 <?= $this->endSection() ?>
+

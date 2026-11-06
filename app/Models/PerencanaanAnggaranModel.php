@@ -71,7 +71,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK GURU',
                 'sub_jkm'     => 'JKM GURU',
                 'sub_upah'    => 'Jasa Tenaga Guru PPPK Paruh Waktu',
-                'default_bpjs_bln' => 10,
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -88,7 +88,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK Tenaga Kesehatan',
                 'sub_jkm'     => 'JKM Tenaga Kesehatan',
                 'sub_upah'    => 'Jasa Tenaga Kesehatan PPPK Paruh Waktu',
-                'default_bpjs_bln' => 10,
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -105,7 +105,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK Pengelola Umum Operasional',
                 'sub_jkm'     => 'JKM Pengelola Umum Operasional',
                 'sub_upah'    => 'Jasa Pengelola Umum Operasional PPPK Paruh Waktu',
-                'default_bpjs_bln' => 10,
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -122,7 +122,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK Operator Layanan Operasional',
                 'sub_jkm'     => 'JKM Operator Layanan Operasional',
                 'sub_upah'    => 'Jasa Operator Layanan Operasional PPPK Paruh Waktu',
-                'default_bpjs_bln' => 9, // Sesuai realita SIPD Kalsel
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -139,7 +139,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK Pengelola Layanan Operasional',
                 'sub_jkm'     => 'JKM Pengelola Layanan Operasional',
                 'sub_upah'    => 'Jasa Pengelola Layanan Operasional PPPK Paruh Waktu',
-                'default_bpjs_bln' => 10,
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -156,7 +156,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK Penata Layanan Operasional',
                 'sub_jkm'     => 'JKM Penata Layanan Operasional',
                 'sub_upah'    => 'Jasa Penata Layanan Operasional PPPK Paruh Waktu',
-                'default_bpjs_bln' => 9, // Sesuai realita SIPD Kalsel
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -173,7 +173,7 @@ class PerencanaanAnggaranModel extends Model
                 'sub_jkk'     => 'JKK NON ASN',
                 'sub_jkm'     => 'JKM NON ASN',
                 'sub_upah'    => 'Beban Upah Petugas Layanan Operasional',
-                'default_bpjs_bln' => 10,
+                'default_bpjs_bln' => 12,
                 'default_jkk_bln'  => 12,
                 'default_jkm_bln'  => 12,
                 'default_upah_bln' => 12,
@@ -249,7 +249,6 @@ class PerencanaanAnggaranModel extends Model
         $defJkkBln  = (int) ($options['durasi_jkk'] ?? 12);
         $defJkmBln  = (int) ($options['durasi_jkm'] ?? 12);
         $sumberDana = trim((string) ($options['sumber_dana'] ?? 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
-        $useHistoric = ! empty($options['use_historic_preset']);
         $customJson = $options['durasi_custom_json'] ?? null;
         $customMap  = [];
         if (! empty($customJson)) {
@@ -271,20 +270,13 @@ class PerencanaanAnggaranModel extends Model
                                ->get()
                                ->getResultArray();
 
-        // Siapkan wadah agregasi per Rumpun Cluster SIPD
+        // Siapkan wadah agregasi per Rumpun Cluster SIPD (Default Standar 12 Bulan)
         $rekapRumpun = [];
         foreach ($clusters as $cKey => $cDef) {
-            if ($useHistoric) {
-                $upahBln = $cDef['default_upah_bln'] ?? $defUpahBln;
-                $bpjsBln = $cDef['default_bpjs_bln'] ?? $defBpjsBln;
-                $jkkBln  = $cDef['default_jkk_bln']  ?? $defJkkBln;
-                $jkmBln  = $cDef['default_jkm_bln']  ?? $defJkmBln;
-            } else {
-                $upahBln = isset($customMap[$cKey]['upah']) ? (int) $customMap[$cKey]['upah'] : $defUpahBln;
-                $bpjsBln = isset($customMap[$cKey]['bpjs']) ? (int) $customMap[$cKey]['bpjs'] : $defBpjsBln;
-                $jkkBln  = isset($customMap[$cKey]['jkk'])  ? (int) $customMap[$cKey]['jkk']  : $defJkkBln;
-                $jkmBln  = isset($customMap[$cKey]['jkm'])  ? (int) $customMap[$cKey]['jkm']  : $defJkmBln;
-            }
+            $upahBln = isset($customMap[$cKey]['upah']) ? (int) $customMap[$cKey]['upah'] : $defUpahBln;
+            $bpjsBln = isset($customMap[$cKey]['bpjs']) ? (int) $customMap[$cKey]['bpjs'] : $defBpjsBln;
+            $jkkBln  = isset($customMap[$cKey]['jkk'])  ? (int) $customMap[$cKey]['jkk']  : $defJkkBln;
+            $jkmBln  = isset($customMap[$cKey]['jkm'])  ? (int) $customMap[$cKey]['jkm']  : $defJkmBln;
 
             $rekapRumpun[$cKey] = [
                 'cluster_key'   => $cKey,
@@ -709,7 +701,7 @@ class PerencanaanAnggaranModel extends Model
             'judul'              => trim((string) ($payload['judul'] ?? 'Rencana Kebutuhan Belanja PPPK-PW')),
             'sumber_dana'        => trim((string) ($payload['sumber_dana'] ?? 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN')),
             'durasi_upah'        => (int) ($payload['durasi_upah'] ?? 12),
-            'durasi_bpjs'        => (int) ($payload['durasi_bpjs'] ?? 10),
+            'durasi_bpjs'        => (int) ($payload['durasi_bpjs'] ?? 12),
             'durasi_jkk'         => (int) ($payload['durasi_jkk'] ?? 12),
             'durasi_jkm'         => (int) ($payload['durasi_jkm'] ?? 12),
             'durasi_custom_json' => ! empty($payload['durasi_custom_json']) ? (is_array($payload['durasi_custom_json']) ? json_encode($payload['durasi_custom_json']) : $payload['durasi_custom_json']) : null,

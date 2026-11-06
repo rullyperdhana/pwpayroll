@@ -16,7 +16,7 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
   - Mengubah default volume koefisien bulan menjadi **12 Bulan Penuh (Seragam)** untuk seluruh komponen (Upah, BPJS 4%, JKK 0,24%, JKM 0,72%) sesuai standar penganggaran tahunan APBD.
   - Memperbaiki prioritas kalkulasi sehingga form input durasi (`durasi_upah`, `durasi_bpjs`, `durasi_jkk`, `durasi_jkm`) langsung dipatuhi secara dinamis ketika diubah oleh pengguna.
 - **Tombol Pilihan Cepat (Preset)**:
-  - Menyediakan tombol cepat: *Seragam 12 Bln*, *BPJS 10 Bln*, dan *Pola SIPD Sebelumnya (9 & 10 Bln)* untuk kemudahan simulasi sesuai dokumen historis.
+  - Menyediakan tombol cepat: *12 Bln (Reguler)*, *13 Bln (+ Gaji 13)*, dan *14 Bln (+ THR)* dengan volume jaminan sosial (BPJS, JKK, JKM) seragam 12 bulan penuh.
 
 ---
 

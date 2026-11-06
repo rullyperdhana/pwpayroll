@@ -67,7 +67,7 @@ class PerencanaanAnggaranController extends BaseController
         $judul      = trim((string) ($this->request->getPost('judul') ?: 'Rencana Kebutuhan Belanja PPPK-PW TA ' . $year));
         $sumberDana = trim((string) ($this->request->getPost('sumber_dana') ?: 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
         $durUpah    = max(1, min(14, (int) ($this->request->getPost('durasi_upah') ?: 12)));
-        $durBpjs    = max(1, min(14, (int) ($this->request->getPost('durasi_bpjs') ?: 10)));
+        $durBpjs    = max(1, min(14, (int) ($this->request->getPost('durasi_bpjs') ?: 12)));
         $durJkk     = max(1, min(14, (int) ($this->request->getPost('durasi_jkk') ?: 12)));
         $durJkm     = max(1, min(14, (int) ($this->request->getPost('durasi_jkm') ?: 12)));
         $status     = $this->request->getPost('status') === 'final' ? 'final' : 'draf';
@@ -406,17 +406,15 @@ class PerencanaanAnggaranController extends BaseController
         $durJkm      = max(1, min(14, (int) ($this->request->getGet('durasi_jkm') ?: 12)));
         $sumberDana  = trim((string) ($this->request->getGet('sumber_dana') ?: 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
         $skpdId      = (int) ($this->request->getGet('skpd_id') ?: 0);
-        $useHistoric = $this->request->getGet('preset') === 'historic';
 
         return [
-            'year'                => $year,
-            'durasi_upah'         => $durUpah,
-            'durasi_bpjs'         => $durBpjs,
-            'durasi_jkk'          => $durJkk,
-            'durasi_jkm'          => $durJkm,
-            'sumber_dana'         => $sumberDana,
-            'skpd_id'             => $skpdId,
-            'use_historic_preset' => $useHistoric,
+            'year'        => $year,
+            'durasi_upah' => $durUpah,
+            'durasi_bpjs' => $durBpjs,
+            'durasi_jkk'  => $durJkk,
+            'durasi_jkm'  => $durJkm,
+            'sumber_dana' => $sumberDana,
+            'skpd_id'     => $skpdId,
         ];
     }
 }

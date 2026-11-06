@@ -135,12 +135,6 @@
         <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(14, 12, 12, 12)" title="Setel Gaji 14 Bulan (Termasuk Gaji ke-13 & THR)">
           <i class="bi bi-gift" style="color:#7C3AED;"></i> 14 Bln (+ THR)
         </button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 10, 12, 12)" title="BPJS 10 Bln, Gaji/JKK/JKM 12 Bln">
-          <i class="bi bi-calendar-range" style="color:#2563EB;"></i> BPJS 10 Bln
-        </button>
-        <a href="<?= site_url('perencanaan-anggaran?year=' . $filter['year'] . '&preset=historic') ?>" class="btn btn-xs btn-secondary" title="Gunakan Pola Persis Dokumen SIPD Sebelumnya (BPJS Operator & Penata 9 bln, Guru & Nakes 10 bln, JKK/JKM/Gaji 12 bln)">
-          <i class="bi bi-file-earmark-text" style="color:#D97706;"></i> Pola SIPD 9 &amp; 10 Bln
-        </a>
       </div>
     </div>
 

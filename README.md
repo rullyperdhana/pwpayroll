@@ -1,0 +1,211 @@
+# PW-PAYROLL — Sistem Penggajian PPPK Paruh Waktu Pemprov Kalsel
+
+<p align="center">
+  <img src="public/assets/img/logo-kalsel.png" alt="Logo Pemprov Kalsel" width="100" />
+</p>
+
+<p align="center">
+  <strong>Sistem Informasi Penggajian Terintegrasi Pegawai Pemerintah dengan Perjanjian Kerja Paruh Waktu (PPPK-PW)</strong><br />
+  Pemerintah Provinsi Kalimantan Selatan — Siap Pakai Tahun Anggaran 2027
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
+  <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
+  <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Bootstrap%20Icons-1.11+-7952B3?style=flat-square&logo=bootstrap&logoColor=white" alt="Bootstrap Icons" />
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License" />
+</p>
+
+---
+
+## 📌 Ringkasan Sistem
+
+**PW-PAYROLL** adalah platform aplikasi web penggajian modern yang dirancang khusus untuk memproses, memverifikasi, dan mengelola pembayaran honorarium / gaji Pegawai Pemerintah dengan Perjanjian Kerja Paruh Waktu (**PPPK-PW**) di lingkungan Satuan Kerja Perangkat Daerah (**SKPD**) Pemerintah Provinsi Kalimantan Selatan.
+
+Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa tinggi, dirancang untuk menangani ribuan pegawai secara bersamaan, terintegrasi dengan validasi anggaran APBD (SIPD), format transfer perbankan **CMS Bank Kalsel**, kepatuhan perpajakan **PPh 21 TER (PP 58/2023)**, verifikasi slip digital anti-pemalsuan (**QR Code HMAC-SHA256**), serta manajemen hak akses bertingkat (**Dynamic Role-Based Access Control**).
+
+---
+
+## 🚀 Fitur Unggulan
+
+### 1. 🔐 Dynamic Role-Based Access Control (RBAC) & Custom User Permissions
+- **4 Peran Utama**: `Superadmin`, `Admin`, `Koordinator`, dan `Operator SKPD`.
+- **Matriks Hak Akses Granular**: Pengaturan 16 modul sistem dengan 6 jenis hak akses (*View, Create, Edit, Delete, Export, Verify*).
+- **Custom User Overrides**: Kemampuan menetapkan hak akses per-pengguna secara individual yang menimpa aturan default peran.
+- **Registrasi Operator Mandiri**: Formulir pendaftaran operator SKPD mandiri yang dapat dibuka/tutup dari pengaturan sistem, dilengkapi unggah SK penunjukan dan persetujuan Superadmin.
+
+### 2. 👥 Manajemen Master Pegawai & Impor/Ekspor Massal
+- Pencarian cerdas, filter hierarki SKPD / Unit Kerja / UPTD, dan navigasi data cepat.
+- **Impor Data Excel (`.xlsx`)**: Dilengkapi template resmi, pemetaan otomatis kolom instansi, dan mode *Upsert (Sinkronisasi per NIP)*.
+- **Ekspor Data Excel (`.xls`)**: Laporan data pegawai lengkap dengan status kepegawaian, nomor rekening, dan gaji pokok.
+- **Deteksi Otomatis BUP (Batas Usia Pensiun)**: Peringatan dini (*early warning*) bagi pegawai yang mendekati usia pensiun (58 dan 60 tahun).
+- **Log Riwayat Mutasi**: Pelacakan riwayat perpindahan pegawai antar SKPD secara otomatis.
+
+### 3. 💵 Penggajian Bulanan & Validasi Pagu Anggaran
+- **Pencegahan Double-Claim**: Validasi ketat yang mencegah seorang pegawai menerima pembayaran ganda pada sub-kegiatan berbeda dalam bulan yang sama.
+- **Budget Guard (Pagu Anggaran Sub-Kegiatan RKA)**: Mengunci dan memverifikasi ketersediaan sisa pagu anggaran APBD sebelum pembuatan daftar gaji dapat disetujui (*Hard Lock* atau *Soft Warning*).
+- **Riwayat Penggajian Terakhir**: Memuat otomatis daftar pegawai dari bulan sebelumnya pada sub-kegiatan terkait untuk efisiensi input operator.
+
+### 4. 🧮 Perhitungan Pajak PPh 21 TER (PP No. 58/2023 & PMK 168/2023)
+- Implementasi resmi Tarif Efektif Rata-Rata (**TER**) PPh Pasal 21 Kategori **A**, **B**, dan **C**.
+- Menghitung potongan wajib BPJS Kesehatan, BPJS Ketenagakerjaan (JKK, JKM), serta potongan dinas/organisasi lainnya secara transparan.
+
+### 5. 📑 Dokumen Cetak Standar APBD & Verifikasi Slip Digital
+- **Daftar Pembayaran Gaji (Format Landscape APBD)**: Dokumen penatausahaan keuangan lengkap dengan kop dinas, tanda tangan PPTK, dan Bendahara Pengeluaran.
+- **Kwitansi Dinas & SPTJM**: Cetak Kwitansi Pembayaran dan Surat Pernyataan Tanggung Jawab Mutlak langsung dari sistem.
+- **Slip Gaji Perorangan dengan QR Code Anti-Pemalsuan**:
+  - Dilengkapi generator QR Code SVG mandiri (*zero external CDN dependency*).
+  - Tanda tangan digital berbasis hash **HMAC-SHA256**.
+  - Halaman verifikasi publik (`/verify/{token}`) untuk menguji keaslian fisik slip gaji tanpa login.
+
+### 6. 🏦 Format Transfer Perbankan (CMS Bank Kalsel)
+- Ekspor berkas transaksi batch transfer penggajian yang kompatibel langsung dengan sistem perbankan **Corporate Internet Banking (CMS) Bank Kalsel**.
+
+### 7. 🎁 Modul Tambahan: THR Keagamaan, Gaji Ke-13 & Gaji Susulan (Rapel)
+- Modul Tunjangan Hari Raya (THR) dan Gaji Ke-13 dengan metode perhitungan fleksibel (*Fix Rate* atau *Proporsional berdasarkan TMT*).
+- Modul Gaji Susulan / Rapel kekurangan gaji untuk pegawai susulan atau mutasi.
+- Kontrol sentral aktivasi modul dari panel Superadmin.
+
+### 8. 📊 Dashboard Statistik & Monitoring 12 Bulan
+- Visualisasi realisasi anggaran total, tren bulanan, alokasi per SKPD, dan rekapitulasi status berkas (*Draft, Diajukan, Diverifikasi, Dicairkan*).
+
+### 9. 🛡️ Audit Trail & Keamanan Sistem
+- Pencatatan seluruh aksi pengguna (*create, update, delete, verify, export, login*) ke dalam tabel `audit_logs` beserta IP address dan user agent.
+- Proteksi CSRF Token, enkripsi session, dan proteksi SQL Injection aktif di seluruh endpoint.
+- Antarmuka responsif dengan sidebar navigasi drawer yang mendukung perangkat layar sentuh dan ponsel (*Mobile-Ready*).
+
+---
+
+## 🛠️ Kebutuhan Sistem
+
+- **Sistem Operasi**: Linux / macOS / Windows
+- **Web Server**: Apache 2.4+ / Nginx (dengan modul `mod_rewrite` aktif)
+- **PHP**: Versi **8.2.x** atau **8.3.x**
+- **Ekstensi PHP Wajib**:
+  - `ext-intl`
+  - `ext-mbstring`
+  - `ext-mysqli` / `ext-pdo_mysql`
+  - `ext-json`
+  - `ext-curl`
+  - `ext-gd` (untuk pengolahan gambar / avatar)
+  - `ext-zip` (untuk baca-tulis file Excel Phpoffice/PhpSpreadsheet)
+- **Database**: **MySQL 8.0+** atau **MariaDB 10.5+**
+
+---
+
+## 📥 Panduan Instalasi Cepat
+
+### 1. Klon Repositori
+```bash
+git clone https://github.com/rullyperdhana/pwpayroll.git
+cd pwpayroll
+```
+
+### 2. Pasang Dependensi Composer
+```bash
+composer install --no-dev --optimize-autoloader
+```
+
+### 3. Konfigurasi Lingkungan (`.env`)
+Salin file konfigurasi contoh `.env.example` menjadi `.env`:
+```bash
+cp .env.example .env
+```
+Buka file `.env` dan sesuaikan parameter berikut:
+```ini
+CI_ENVIRONMENT = production
+
+# URL Aplikasi
+app.baseURL = 'http://localhost:8080/'
+
+# Kunci Enkripsi HMAC (ganti dengan string acak 32 karakter)
+encryption.key = 'ganti_dengan_kunci_acak_rahasia_anda_disini'
+
+# Konfigurasi Database MySQL
+database.default.hostname = localhost
+database.default.database = pwpayroll
+database.default.username = root
+database.default.password = password_database_anda
+database.default.DBDriver = MySQLi
+database.default.port = 3306
+```
+
+### 4. Impor Struktur & Master Database
+Buat database baru di MySQL (misal `pwpayroll`), lalu impor file `database_schema.sql`:
+```bash
+mysql -u root -p pwpayroll < database_schema.sql
+```
+*File `database_schema.sql` sudah mencakup seluruh struktur tabel, master SKPD Kalimantan Selatan, master kegiatan & sub-kegiatan APBD, pengaturan sistem default, 64 matriks hak akses RBAC, dan 1 akun administrator utama.*
+
+### 5. Atur Izin Direktori Writable
+Pastikan direktori temporary dan upload memiliki izin tulis:
+```bash
+chmod -R 775 writable public/uploads
+```
+
+### 6. Jalankan Server Pengembangan
+Jalankan menggunakan CodeIgniter Spark CLI:
+```bash
+php spark serve --port 8080
+```
+Buka browser dan arahkan ke: `http://localhost:8080`
+
+---
+
+## 🔑 Kredensial Administrator Default
+
+Setelah mengimpor `database_schema.sql`, gunakan kredensial bawaan berikut untuk masuk ke aplikasi:
+
+| Parameter | Nilai Default |
+| :--- | :--- |
+| **URL Login** | `/login` |
+| **Username** | `admin` |
+| **Password** | `admin123` |
+| **Peran (Role)** | `superadmin` |
+| **Tahun Anggaran** | `2027` |
+
+> [!CAUTION]
+> **Penting untuk Keamanan**: Segera masuk ke menu **Pengaturan Pengguna** (`/users`) dan ubah nama pengguna serta kata sandi default administrator sesaat setelah instalasi berhasil dilakukan di lingkungan produksi!
+
+---
+
+## 📁 Struktur Direktori Proyek
+
+```text
+pwpayroll/
+├── app/
+│   ├── Config/              # Konfigurasi CI4 (Routes, App, Database, dll.)
+│   ├── Controllers/         # Controller MVC (Auth, Pegawai, Payment, Users, dll.)
+│   ├── Helpers/             # Helper fungsi penggajian & izin (payroll_helper.php)
+│   ├── Libraries/           # Core library: PermissionManager, QR Generator, dll.
+│   ├── Models/              # Model data entitas database
+│   └── Views/               # Template tampilan Blade-like (Layout, Modul UI)
+├── public/                  # Document Root Web Server
+│   ├── assets/              # Berkas statis CSS, JS, Gambar, Vendor Icons
+│   ├── uploads/             # Direktori penyimpanan berkas dinamis
+│   ├── index.php            # Entry point aplikasi
+│   └── .htaccess            # Pengaturan rewrite Apache
+├── writable/                # Cache, Session, Logs, Debugbar (Tidak dipublikasikan)
+├── database_schema.sql      # Template skema & data master bersih (Siap pakai)
+├── .env.example             # Contoh template konfigurasi environment
+├── .gitignore               # Konfigurasi proteksi berkas rahasia
+├── composer.json            # Daftar pustaka PHP dependensi
+└── README.md                # Dokumentasi teknis proyek
+```
+
+---
+
+## 🔒 Kebijakan Keamanan & Privasi Data
+
+Repositori publik ini mematuhi standar perlindungan data pribadi (**PDP**):
+- Seluruh data pribadi pegawai, NIP, nomor rekening perbankan, dan besaran gaji riil **TIDAK disertakan** dalam berkas repositori ini.
+- Berkas `database_schema.sql` hanya berisi definisi struktur tabel dan data nomenklatur instansi resmi/publik.
+- Berkas kredensial, kunci API lokal, dan berkas dump database riil telah dikecualikan secara permanen melalui `.gitignore`.
+
+---
+
+## 👥 Pengembang & Lisensi
+
+- **Pengembang**: Tim Pengembang Sistem Penggajian Pemprov Kalimantan Selatan
+- **Lisensi**: Proyek ini dilisensikan di bawah lisensi [MIT License](LICENSE).

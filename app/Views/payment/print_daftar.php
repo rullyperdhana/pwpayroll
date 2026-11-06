@@ -1,0 +1,169 @@
+<?php
+  [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, $header['nama_skpd'] ?? '');
+  $namaKepala   = $header['nama_kepala'] ?: ($reportSetting['nama_kepala'] ?? '-');
+  $nipKepala    = $header['nip_kepala'] ?: ($reportSetting['nip_kepala'] ?? '-');
+  $jabKepala    = $header['jabatan_kepala'] ?: ($reportSetting['jabatan_kepala'] ?: 'Pengguna Anggaran / Kepala SKPD');
+  $namaBend     = $header['nama_bendahara'] ?: ($reportSetting['nama_bendahara'] ?? '-');
+  $nipBend      = $header['nip_bendahara'] ?: ($reportSetting['nip_bendahara'] ?? '-');
+  $jabBend      = $header['jabatan_bendahara'] ?: ($reportSetting['jabatan_bendahara'] ?: 'Bendahara Pengeluaran');
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Daftar Gaji PPPK-PW - <?= esc($header['nama_skpd']) ?> - <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?></title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm 14mm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #000; margin: 0; padding: 18px; }
+    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    @media print { .print-bar { display: none !important; } body { padding: 0; } }
+    .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 12px; }
+    .kop .l1 { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
+    .kop .l2 { font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 2px 0; }
+    .kop .l3 { font-size: 9pt; }
+    .doc-title { text-align: center; font-weight: bold; font-size: 11.5pt; margin: 10px 0 12px; text-transform: uppercase; }
+    .meta-table { width: 100%; font-size: 9.5pt; margin-bottom: 10px; border-collapse: collapse; }
+    .meta-table td { padding: 2px 4px; vertical-align: top; }
+    table.data { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+    table.data th, table.data td { border: 1px solid #000; padding: 4px 6px; }
+    table.data th { background: #F1F5F9; text-align: center; font-weight: bold; }
+    .num { text-align: right; white-space: nowrap; }
+    .ctr { text-align: center; }
+    .sign-grid { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 9.5pt; page-break-inside: avoid; }
+    .sign-grid td { width: 33.33%; text-align: center; vertical-align: top; padding: 4px 10px; }
+    .sign-space { height: 62px; }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <div><strong>Pratinjau Cetak Daftar Pembayaran Gaji (Landscape)</strong> — <?= esc($header['nama_skpd']) ?></div>
+    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="kop">
+    <div class="l1"><?= esc($kop1) ?></div>
+    <div class="l2"><?= esc($kop2) ?></div>
+    <div class="l3"><?= esc($kop3) ?></div>
+  </div>
+
+  <div class="doc-title">
+    DAFTAR PEMBAYARAN GAJI PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA PARUH WAKTU (PPPK-PW)<br>
+    BULAN <?= strtoupper(bulan_indo((int) $header['month'])) ?> TAHUN ANGGARAN <?= (int) $header['year'] ?>
+  </div>
+
+  <table class="meta-table">
+    <tr>
+      <td style="width:140px;"><strong>Kegiatan</strong></td>
+      <td style="width:10px;">:</td>
+      <td><?= esc($header['kode_giat']) ?> — <?= esc($header['nama_giat']) ?></td>
+      <td style="width:130px;"><strong>Tanggal Daftar</strong></td>
+      <td style="width:10px;">:</td>
+      <td style="width:180px;"><?= tgl_indo($header['payment_date']) ?></td>
+    </tr>
+    <tr>
+      <td><strong>Sub-Kegiatan</strong></td>
+      <td>:</td>
+      <td><?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?></td>
+      <td><strong>Jumlah Pegawai</strong></td>
+      <td>:</td>
+      <td><?= count($details) ?> Orang</td>
+    </tr>
+  </table>
+
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width:30px;">No</th>
+        <th>Nama Pegawai / NIP</th>
+        <th>Gol</th>
+        <th>Jabatan</th>
+        <th>Gaji Pokok (Rp)</th>
+        <th>Tunjangan (Rp)</th>
+        <th>Jumlah Kotor (Rp)</th>
+        <th>Pajak (Rp)</th>
+        <th>IWP / BPJS (Rp)</th>
+        <th>Potongan Lain (Rp)</th>
+        <th>Jumlah Bersih Diterima (Rp)</th>
+        <th style="width:95px;">Tanda Tangan / Ket</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php
+        $sGp = 0; $sTj = 0; $sBruto = 0; $sPjk = 0; $sIwp = 0; $sPot = 0; $sNet = 0;
+        foreach ($details as $i => $d):
+          $gp = (float) $d['gaji_pokok'];
+          $tj = (float) $d['tunjangan'];
+          $bruto = $gp + $tj;
+          $pjk = (float) $d['pajak'];
+          $iwp = (float) $d['iwp'];
+          $pot = (float) $d['potongan'];
+          $net = (float) $d['total_amount'];
+          $sGp += $gp; $sTj += $tj; $sBruto += $bruto; $sPjk += $pjk; $sIwp += $iwp; $sPot += $pot; $sNet += $net;
+      ?>
+      <tr>
+        <td class="ctr"><?= $i + 1 ?></td>
+        <td>
+          <strong><?= esc($d['nama']) ?></strong><br>
+          <span style="font-size:8pt;">NIP. <?= esc($d['nip']) ?></span>
+        </td>
+        <td class="ctr"><?= esc($d['golru'] ?: '-') ?></td>
+        <td><?= esc($d['jabatan'] ?: '-') ?></td>
+        <td class="num"><?= rupiah($gp, false) ?></td>
+        <td class="num"><?= rupiah($tj, false) ?></td>
+        <td class="num"><?= rupiah($bruto, false) ?></td>
+        <td class="num"><?= rupiah($pjk, false) ?></td>
+        <td class="num"><?= rupiah($iwp, false) ?></td>
+        <td class="num"><?= rupiah($pot, false) ?></td>
+        <td class="num"><strong><?= rupiah($net, false) ?></strong></td>
+        <td style="font-size:8pt;"><?= ($i + 1) ?>. .............. <?= esc($d['notes'] ?? '') ?></td>
+      </tr>
+      <?php endforeach; ?>
+    </tbody>
+    <tfoot>
+      <tr style="font-weight:bold; background:#F8FAFC;">
+        <td colspan="4" class="ctr">JUMLAH KESELURUHAN</td>
+        <td class="num"><?= rupiah($sGp, false) ?></td>
+        <td class="num"><?= rupiah($sTj, false) ?></td>
+        <td class="num"><?= rupiah($sBruto, false) ?></td>
+        <td class="num"><?= rupiah($sPjk, false) ?></td>
+        <td class="num"><?= rupiah($sIwp, false) ?></td>
+        <td class="num"><?= rupiah($sPot, false) ?></td>
+        <td class="num"><?= rupiah($sNet, false) ?></td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div style="margin-top:8px; font-size:9.5pt;">
+    <strong>Terbilang:</strong> <em># <?= esc(terbilang($sNet)) ?> #</em>
+  </div>
+
+  <table class="sign-grid">
+    <tr>
+      <td>
+        Mengetahui / Menyetujui,<br>
+        <strong><?= esc($jabKepala) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaKepala) ?></u></strong><br>
+        NIP. <?= esc($nipKepala) ?>
+      </td>
+      <td>
+        Mengetahui,<br>
+        <strong>Pejabat Pelaksana Teknis Kegiatan (PPTK)</strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($header['nama_pptk'] ?: '-') ?></u></strong><br>
+        NIP. <?= esc($header['nip_pptk'] ?: '-') ?>
+      </td>
+      <td>
+        Banjarbaru, <?= tgl_indo($header['payment_date']) ?><br>
+        <strong><?= esc($jabBend) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaBend) ?></u></strong><br>
+        NIP. <?= esc($nipBend) ?>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+

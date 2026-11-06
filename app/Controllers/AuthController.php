@@ -1,0 +1,243 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AuditLogger;
+use App\Models\SkpdModel;
+use App\Models\SystemSettingModel;
+use App\Models\UserModel;
+
+class AuthController extends BaseController
+{
+    public function login()
+    {
+        if ($this->session->get('logged_in')) {
+            return redirect()->to('/dashboard');
+        }
+        $sysModel = new SystemSettingModel();
+        return view('auth/login', [
+            'title'             => 'Masuk - PW-PAYROLL',
+            'allowRegistration' => $sysModel->getVal('allow_registration', '1'),
+        ]);
+    }
+
+    public function attemptLogin()
+    {
+        $username  = trim((string) $this->request->getPost('username'));
+        $password  = (string) $this->request->getPost('password');
+        $loginYear = (int) ($this->request->getPost('login_year') ?: 2027);
+        $ip        = (string) $this->request->getIPAddress();
+
+        if ($username === '' || $password === '') {
+            return redirect()->back()->withInput()->with('error', 'Nama pengguna / NIP dan kata sandi wajib diisi.');
+        }
+
+        $db          = \Config\Database::connect();
+        $windowStart = date('Y-m-d H:i:s', time() - 900); // 15 minutes window
+        $recentFails = (int) $db->table('login_attempts')
+            ->where('success', 0)
+            ->where('attempted_at >=', $windowStart)
+            ->groupStart()
+                ->where('ip_address', $ip)
+                ->orWhere('username', $username)
+            ->groupEnd()
+            ->countAllResults();
+
+        if ($recentFails >= 5) {
+            AuditLogger::log('LOGIN_BLOCKED', "Percobaan login diblokir sementara (rate-limit) untuk akun {$username} dari IP {$ip}");
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Terlalu banyak percobaan login yang gagal (maksimal 5x). Silakan tunggu 15 menit sebelum mencoba kembali.'
+            );
+        }
+
+        $userModel = new UserModel();
+        $user      = $userModel->findByUsernameOrEmail($username);
+
+        if (! $user || ! password_verify($password, $user['password'])) {
+            $db->table('login_attempts')->insert([
+                'ip_address'   => $ip,
+                'username'     => substr($username, 0, 80),
+                'success'      => 0,
+                'attempted_at' => date('Y-m-d H:i:s'),
+            ]);
+            AuditLogger::log('LOGIN_FAILED', "Gagal login operator/admin untuk username: {$username}");
+            return redirect()->back()->withInput()->with('error', 'Nama pengguna atau kata sandi tidak sesuai.');
+        }
+
+        if ($user['status'] === 'pending') {
+            return redirect()->back()->withInput()->with('error', 'Akun Anda sedang menunggu verifikasi dan persetujuan Superadmin.');
+        }
+
+        if ($user['status'] === 'rejected') {
+            return redirect()->back()->withInput()->with('error', 'Permohonan akun Anda ditolak oleh Administrator.');
+        }
+
+        $db->table('login_attempts')->insert([
+            'ip_address'   => $ip,
+            'username'     => substr($user['username'], 0, 80),
+            'success'      => 1,
+            'attempted_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $namaSkpd = 'Pemerintah Provinsi Kalimantan Selatan';
+        if (! empty($user['institution']) && is_numeric($user['institution'])) {
+            $skpdModel = new SkpdModel();
+            $skpd      = $skpdModel->find((int) $user['institution']);
+            if ($skpd) {
+                $namaSkpd = $skpd['nama_skpd'];
+            }
+        }
+
+        $this->session->set([
+            'logged_in'     => true,
+            'user_id'       => (int) $user['id'],
+            'username'      => $user['username'],
+            'email'         => $user['email'],
+            'role'          => $user['role'],
+            'institution'   => $user['institution'],
+            'nama_skpd'     => $namaSkpd,
+            'profile_photo' => $user['profile_photo'],
+            'login_year'    => $loginYear,
+        ]);
+
+        AuditLogger::log('LOGIN_SUCCESS', "Pengguna {$user['username']} ({$user['role']}) berhasil masuk ke sistem (TA {$loginYear})", 'users', (int) $user['id']);
+
+        return redirect()->to('/dashboard')->with('success', 'Selamat datang kembali, ' . $user['username'] . '!');
+    }
+
+    public function register()
+    {
+        if ($this->session->get('logged_in')) {
+            return redirect()->to('/dashboard');
+        }
+
+        $sysModel = new SystemSettingModel();
+        if ($sysModel->getVal('allow_registration', '1') !== '1') {
+            return redirect()->to('/login')->with('error', 'Pendaftaran akun operator mandiri sedang dinonaktifkan oleh Administrator.');
+        }
+
+        $skpdModel = new SkpdModel();
+        return view('auth/register', [
+            'title'    => 'Daftar Operator - PW-PAYROLL',
+            'skpdList' => $skpdModel->getOrderedForDropdown(),
+        ]);
+    }
+
+    public function attemptRegister()
+    {
+        $sysModel = new SystemSettingModel();
+        if ($sysModel->getVal('allow_registration', '1') !== '1') {
+            return redirect()->to('/login')->with('error', 'Pendaftaran akun operator mandiri sedang dinonaktifkan oleh Administrator.');
+        }
+
+        $username    = trim((string) $this->request->getPost('username'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
+        $institution = trim((string) $this->request->getPost('institution'));
+
+        if ($username === '' || $email === '' || $password === '' || $institution === '') {
+            return redirect()->back()->withInput()->with('error', 'Seluruh kolom wajib diisi.');
+        }
+
+        if (strlen($password) < 6) {
+            return redirect()->back()->withInput()->with('error', 'Kata sandi minimal terdiri dari 6 karakter.');
+        }
+
+        $userModel = new UserModel();
+        if ($userModel->where('username', $username)->first()) {
+            return redirect()->back()->withInput()->with('error', 'Nama pengguna / NIP sudah terdaftar.');
+        }
+        if ($userModel->where('email', $email)->first()) {
+            return redirect()->back()->withInput()->with('error', 'Alamat email sudah terdaftar.');
+        }
+
+        $uploadedFileName = null;
+        $file             = $this->request->getFile('upload_file');
+        if ($file && $file->isValid() && ! $file->hasMoved()) {
+            $ext = strtolower($file->getClientExtension());
+            if (! in_array($ext, ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'], true)) {
+                return redirect()->back()->withInput()->with('error', 'Format dokumen SK harus PDF, DOC, DOCX, JPG, atau PNG.');
+            }
+            if ($file->getSizeByUnit('mb') > 5) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran file maksimal 5 MB.');
+            }
+            $uploadPath = FCPATH . 'uploads';
+            if (! is_dir($uploadPath)) {
+                mkdir($uploadPath, 0775, true);
+            }
+            $uploadedFileName = $file->getRandomName();
+            $file->move($uploadPath, $uploadedFileName);
+        }
+
+        $newUserId = (int) $userModel->insert([
+            'username'    => $username,
+            'email'       => $email,
+            'password'    => password_hash($password, PASSWORD_BCRYPT),
+            'role'        => 'operator',
+            'institution' => $institution,
+            'app_access'  => 'payroll',
+            'status'      => 'pending',
+            'upload_file' => $uploadedFileName,
+        ], true);
+
+        AuditLogger::log('REGISTER_OPERATOR', "Pendaftaran akun operator baru: {$username} (SKPD ID #{$institution})", 'users', $newUserId);
+
+        return redirect()->to('/login')->with('success', 'Pendaftaran berhasil dikirim! Silakan tunggu persetujuan Superadmin sebelum login.');
+    }
+
+    public function switchYear()
+    {
+        $year = (int) $this->request->getPost('year');
+        if ($year >= 2020 && $year <= 2035) {
+            $this->session->set('login_year', $year);
+        }
+        return redirect()->back()->with('success', 'Tahun anggaran diubah ke ' . $year . '.');
+    }
+
+    public function profile()
+    {
+        return $this->render('auth/profile', [
+            'title'      => 'Profil & Keamanan Akun',
+            'activeMenu' => 'profile',
+        ]);
+    }
+
+    public function updatePassword()
+    {
+        $currentPwd = (string) $this->request->getPost('current_password');
+        $newPwd     = (string) $this->request->getPost('new_password');
+        $confirmPwd = (string) $this->request->getPost('confirm_password');
+
+        if (strlen($newPwd) < 6) {
+            return redirect()->back()->with('error', 'Kata sandi baru minimal 6 karakter.');
+        }
+        if ($newPwd !== $confirmPwd) {
+            return redirect()->back()->with('error', 'Konfirmasi kata sandi baru tidak cocok.');
+        }
+
+        $userModel = new UserModel();
+        $user      = $userModel->find($this->session->get('user_id'));
+
+        if (! $user || ! password_verify($currentPwd, $user['password'])) {
+            return redirect()->back()->with('error', 'Kata sandi saat ini salah.');
+        }
+
+        $userModel->update($user['id'], [
+            'password' => password_hash($newPwd, PASSWORD_BCRYPT),
+        ]);
+
+        AuditLogger::log('UPDATE_PASSWORD', "Pengguna {$user['username']} memperbarui kata sandi akun", 'users', (int) $user['id']);
+
+        return redirect()->back()->with('success', 'Kata sandi berhasil diperbarui.');
+    }
+
+    public function logout()
+    {
+        if ($this->session->get('logged_in')) {
+            AuditLogger::log('LOGOUT', 'Pengguna keluar dari sistem PW-PAYROLL', 'users', (int) $this->session->get('user_id'));
+        }
+        $this->session->destroy();
+        return redirect()->to('/login')->with('success', 'Anda telah keluar dari sistem.');
+    }
+}

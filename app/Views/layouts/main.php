@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?= esc($title ?? 'PW-PAYROLL - Pemprov Kalsel') ?></title>
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- Mobile Backdrop Overlay -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-badge"><i class="bi bi-wallet2"></i></div>
+      <div style="flex:1; min-width:0;">
+        <div class="app-name">PW-PAYROLL</div>
+        <div class="sub-name">Pemprov Kalimantan Selatan</div>
+      </div>
+      <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" title="Tutup Menu">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-menu">
+      <!-- 1. EKSEKUTIF & PENGAWASAN -->
+      <?php if ($canAccess('dashboard') || $canAccess('monitoring')): ?>
+      <div class="menu-category"><i class="bi bi-speedometer2"></i> Eksekutif &amp; Pengawasan</div>
+      <?php if ($canAccess('dashboard')): ?>
+      <a href="<?= site_url('dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>">
+        <i class="bi bi-grid-1x2"></i> <span>Dashboard Utama</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('monitoring')): ?>
+      <a href="<?= site_url('monitoring') ?>" class="nav-item <?= ($activeMenu ?? '') === 'monitoring' ? 'active' : '' ?>">
+        <i class="bi bi-calendar2-check"></i> <span>Matriks Kepatuhan</span>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
+
+      <!-- 2. KEPEGAWAIAN (SDM) -->
+      <?php if ($canAccess('pegawai') || $canAccess('mutasi')): ?>
+      <div class="menu-category"><i class="bi bi-people"></i> Kepegawaian (SDM)</div>
+      <?php if ($canAccess('pegawai')): ?>
+      <a href="<?= site_url('pegawai') ?>" class="nav-item <?= ($activeMenu ?? '') === 'pegawai' ? 'active' : '' ?>">
+        <i class="bi bi-person-lines-fill"></i> <span>Data Pegawai PPPK-PW</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('mutasi')): ?>
+      <a href="<?= site_url('mutasi') ?>" class="nav-item <?= ($activeMenu ?? '') === 'mutasi' ? 'active' : '' ?>">
+        <i class="bi bi-arrow-left-right"></i> <span>Mutasi &amp; Status BUP</span>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
+
+      <!-- 3. PENGGAJIAN (PAYROLL) -->
+      <?php if ($canAccess('payment') || $canAccess('thr') || $canAccess('gaji13') || $canAccess('gaji-susulan')): ?>
+      <div class="menu-category"><i class="bi bi-cash-stack"></i> Penggajian (Payroll)</div>
+      <?php if ($canAccess('payment')): ?>
+      <a href="<?= site_url('payment') ?>" class="nav-item <?= ($activeMenu ?? '') === 'payment' ? 'active' : '' ?>">
+        <i class="bi bi-cash"></i> <span>Gaji Bulanan</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('thr') && ($isSuper || ($sysSettings['thr_enabled'] ?? '1') === '1')): ?>
+      <a href="<?= site_url('thr') ?>" class="nav-item <?= ($activeMenu ?? '') === 'thr' ? 'active' : '' ?>">
+        <i class="bi bi-stars"></i> <span>THR Keagamaan</span>
+        <?php if ($isSuper && ($sysSettings['thr_enabled'] ?? '1') !== '1'): ?>
+          <span class="badge badge-warning" style="margin-left:auto;">Off</span>
+        <?php endif; ?>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('gaji13') && ($isSuper || ($sysSettings['gaji13_enabled'] ?? '0') === '1')): ?>
+      <a href="<?= site_url('gaji13') ?>" class="nav-item <?= ($activeMenu ?? '') === 'gaji13' ? 'active' : '' ?>">
+        <i class="bi bi-gift"></i> <span>Gaji Ke-13</span>
+        <?php if ($isSuper && ($sysSettings['gaji13_enabled'] ?? '0') !== '1'): ?>
+          <span class="badge badge-warning" style="margin-left:auto;">Off</span>
+        <?php endif; ?>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('gaji-susulan')): ?>
+      <a href="<?= site_url('gaji-susulan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'gaji-susulan' ? 'active' : '' ?>">
+        <i class="bi bi-clock-history"></i> <span>Gaji Susulan / Rapel</span>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
+
+      <!-- 4. PERENCANAAN & ANGGARAN -->
+      <?php if ($canAccess('rka') || $canAccess('pptk') || $canAccess('report-settings') || $canAccess('skpd') || $canAccess('kegiatan')): ?>
+      <div class="menu-category"><i class="bi bi-calculator"></i> Perencanaan &amp; Anggaran</div>
+      <?php if ($canAccess('rka')): ?>
+      <a href="<?= site_url('rka') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rka' ? 'active' : '' ?>">
+        <i class="bi bi-card-checklist"></i> <span>RKA Sub-Kegiatan</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('pptk')): ?>
+      <a href="<?= site_url('pptk') ?>" class="nav-item <?= ($activeMenu ?? '') === 'pptk' ? 'active' : '' ?>">
+        <i class="bi bi-person-badge"></i> <span>Pejabat PPTK</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('report-settings')): ?>
+      <a href="<?= site_url('report-settings') ?>" class="nav-item <?= ($activeMenu ?? '') === 'reports' ? 'active' : '' ?>">
+        <i class="bi bi-file-earmark-text"></i> <span>Kop &amp; Penandatangan</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('skpd')): ?>
+      <a href="<?= site_url('skpd') ?>" class="nav-item <?= ($activeMenu ?? '') === 'skpd' ? 'active' : '' ?>">
+        <i class="bi bi-buildings"></i> <span>Master SKPD</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('kegiatan')): ?>
+      <a href="<?= site_url('kegiatan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'kegiatan' ? 'active' : '' ?>">
+        <i class="bi bi-journal-code"></i> <span>Kegiatan APBD</span>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
+
+      <!-- 5. ADMINISTRASI & SISTEM -->
+      <?php if ($canAccess('users') || $canAccess('audit-logs') || $canAccess('settings')): ?>
+      <div class="menu-category"><i class="bi bi-shield-lock"></i> Administrasi &amp; Sistem</div>
+      <?php if ($canAccess('users')): ?>
+      <a href="<?= site_url('users') ?>" class="nav-item <?= ($activeMenu ?? '') === 'users' ? 'active' : '' ?>">
+        <i class="bi bi-person-gear"></i> <span>Pengguna &amp; Approval</span>
+        <?php if (($pendingCount ?? 0) > 0): ?>
+          <span class="nav-badge"><?= (int) $pendingCount ?></span>
+        <?php endif; ?>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('audit-logs')): ?>
+      <a href="<?= site_url('audit-logs') ?>" class="nav-item <?= ($activeMenu ?? '') === 'audit-logs' ? 'active' : '' ?>">
+        <i class="bi bi-journal-check"></i> <span>Audit Trail Sistem</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('settings')): ?>
+      <a href="<?= site_url('settings') ?>" class="nav-item <?= ($activeMenu ?? '') === 'settings' ? 'active' : '' ?>">
+        <i class="bi bi-sliders"></i> <span>Pengaturan &amp; Backup</span>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="<?= site_url('profile') ?>" class="user-avatar" title="Profil Saya">
+        <?= esc(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1))) ?>
+      </a>
+      <div class="user-info">
+        <a href="<?= site_url('profile') ?>" class="user-name" style="display:block;"><?= esc($currentUser['username'] ?? '-') ?></a>
+        <div class="user-role"><?= esc($currentUser['role'] ?? '-') ?></div>
+      </div>
+      <a href="<?= site_url('logout') ?>" class="btn btn-secondary btn-icon" title="Keluar" onclick="return confirm('Keluar dari aplikasi PW-PAYROLL?')">
+        <i class="bi bi-box-arrow-right"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-secondary btn-icon" id="sidebarToggleBtn" title="Toggle Menu Sidebar" aria-label="Toggle Menu Sidebar">
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="topbar-page-title"><?= esc($title ?? 'PW-PAYROLL') ?></div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="skpd-chip" title="<?= esc($currentUser['nama_skpd'] ?? '') ?>">
+          <i class="bi bi-building"></i> <span><?= esc($currentUser['nama_skpd'] ?? 'Pemprov Kalimantan Selatan') ?></span>
+        </div>
+
+        <form action="<?= site_url('switch-year') ?>" method="post" style="margin:0;">
+          <?= csrf_field() ?>
+          <select name="year" class="year-select" onchange="this.form.submit()" title="Tahun Anggaran Aktif">
+            <?php for ($y = 2028; $y >= 2027; $y--): ?>
+              <option value="<?= $y ?>" <?= (int) $activeYear === $y ? 'selected' : '' ?>>TA <?= $y ?></option>
+            <?php endfor; ?>
+          </select>
+        </form>
+
+        <button type="button" id="theme-toggle" class="btn btn-secondary btn-icon" title="Mode Terang / Gelap">
+          <i class="bi bi-moon-stars"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-container">
+      <?php if (session()->getFlashdata('success')): ?>
+        <div class="alert alert-success">
+          <i class="bi bi-check-circle-fill"></i>
+          <span><?= esc(session()->getFlashdata('success')) ?></span>
+        </div>
+      <?php endif; ?>
+
+      <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-error">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span><?= esc(session()->getFlashdata('error')) ?></span>
+        </div>
+      <?php endif; ?>
+
+      <?= $this->renderSection('content') ?>
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Theme toggle
+    var html = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    function syncTheme() {
+      if (!btn) return;
+      btn.firstElementChild.className = html.getAttribute('data-theme') === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+    }
+    syncTheme();
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        syncTheme();
+      });
+    }
+
+    // Sidebar & Hamburger toggle (Desktop collapse & Mobile drawer)
+    var shell = document.getElementById('appShell');
+    var sidebar = document.getElementById('sidebar');
+    var toggleBtn = document.getElementById('sidebarToggleBtn');
+    var closeBtn = document.getElementById('sidebarCloseBtn');
+    var backdrop = document.getElementById('sidebarBackdrop');
+
+    function isMobile() {
+      return window.innerWidth < 992;
+    }
+
+    function openMobileSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.add('open');
+      if (backdrop) backdrop.classList.add('show');
+      document.body.classList.add('drawer-open');
+    }
+
+    function closeMobileSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('show');
+      document.body.classList.remove('drawer-open');
+    }
+
+    // Restore desktop collapsed preference
+    try {
+      if (!isMobile() && localStorage.getItem('sidebar_collapsed') === '1') {
+        shell.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (isMobile()) {
+          if (sidebar.classList.contains('open')) {
+            closeMobileSidebar();
+          } else {
+            openMobileSidebar();
+          }
+        } else {
+          var isCollapsed = shell.classList.toggle('sidebar-collapsed');
+          try {
+            localStorage.setItem('sidebar_collapsed', isCollapsed ? '1' : '0');
+          } catch (e) {}
+        }
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        closeMobileSidebar();
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener('click', function () {
+        closeMobileSidebar();
+      });
+    }
+
+    // Auto-close on link click if mobile
+    if (sidebar) {
+      var navLinks = sidebar.querySelectorAll('.nav-item');
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          if (isMobile()) {
+            closeMobileSidebar();
+          }
+        });
+      });
+    }
+
+    window.addEventListener('resize', function () {
+      if (!isMobile()) {
+        closeMobileSidebar();
+      }
+    });
+  })();
+</script>
+<?= $this->renderSection('scripts') ?>
+</body>
+</html>

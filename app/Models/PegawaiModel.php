@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class PegawaiModel extends Model
+{
+    protected $table            = 'pegawai_pw';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = 'array';
+    protected $allowedFields    = [
+        'idskpd', 'nip', 'nama', 'tempat_lahir', 'tgl_lahir', 'jk', 'status',
+        'agama', 'nik', 'golru', 'tmt_golru', 'jabatan', 'eselon', 'jenis_jabatan',
+        'tmt_jabatan', 'skpd', 'upt', 'satker', 'mk_thn', 'mk_bln', 'tk_ijazah',
+        'nm_pendidikan', 'th_lulus', 'usia', 'usia_bup', 'keterangan',
+        'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs',
+        'status_ptkp', 'status_aktif', 'tgl_nonaktif',
+        'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'created_at', 'updated_at',
+    ];
+
+    public function getFiltered(
+        ?int $skpdId = null,
+        ?string $search = null,
+        int $perPage = 25,
+        ?array $skpdIds = null,
+        ?string $statusAktif = null
+    ): array {
+        $this->select('pegawai_pw.*, skpd.nama_skpd')
+             ->join('skpd', 'skpd.id_skpd = pegawai_pw.idskpd', 'left');
+
+        if (! empty($skpdIds)) {
+            $this->whereIn('pegawai_pw.idskpd', $skpdIds);
+        } elseif ($skpdId) {
+            $this->where('pegawai_pw.idskpd', $skpdId);
+        }
+
+        if (! empty($statusAktif)) {
+            if ($statusAktif === 'nonaktif_all') {
+                $this->where('pegawai_pw.status_aktif !=', 'Aktif');
+            } else {
+                $this->where('pegawai_pw.status_aktif', $statusAktif);
+            }
+        }
+
+        if (! empty($search)) {
+            $this->groupStart()
+                 ->like('pegawai_pw.nip', $search)
+                 ->orLike('pegawai_pw.nama', $search)
+                 ->orLike('pegawai_pw.nik', $search)
+                 ->orLike('pegawai_pw.jabatan', $search)
+                 ->orLike('pegawai_pw.upt', $search)
+                 ->orLike('pegawai_pw.satker', $search)
+                 ->orLike('pegawai_pw.no_rekening', $search)
+                 ->groupEnd();
+        }
+
+        return $this->orderBy('pegawai_pw.nama', 'ASC')->paginate($perPage, 'default');
+    }
+
+    public function getAllForExport(
+        ?int $skpdId = null,
+        ?string $search = null,
+        ?array $skpdIds = null,
+        ?string $statusAktif = null
+    ): array {
+        $builder = $this->db->table('pegawai_pw p')
+            ->select('p.*, s.nama_skpd')
+            ->join('skpd s', 's.id_skpd = p.idskpd', 'left');
+
+        if (! empty($skpdIds)) {
+            $builder->whereIn('p.idskpd', $skpdIds);
+        } elseif ($skpdId) {
+            $builder->where('p.idskpd', $skpdId);
+        }
+
+        if (! empty($statusAktif)) {
+            if ($statusAktif === 'nonaktif_all') {
+                $builder->where('p.status_aktif !=', 'Aktif');
+            } else {
+                $builder->where('p.status_aktif', $statusAktif);
+            }
+        }
+
+        if (! empty($search)) {
+            $builder->groupStart()
+                ->like('p.nip', $search)
+                ->orLike('p.nama', $search)
+                ->orLike('p.nik', $search)
+                ->orLike('p.jabatan', $search)
+                ->orLike('p.upt', $search)
+                ->orLike('p.satker', $search)
+                ->orLike('p.no_rekening', $search)
+                ->groupEnd();
+        }
+
+        return $builder->orderBy('s.kode_skpd', 'ASC')
+                       ->orderBy('p.nama', 'ASC')
+                       ->get()
+                       ->getResultArray();
+    }
+
+    public function getBySkpd(int $skpdId, bool $onlyActive = true): array
+    {
+        $builder = $this->where('idskpd', $skpdId);
+        if ($onlyActive) {
+            $builder->where('status_aktif', 'Aktif');
+        }
+        return $builder->orderBy('nama', 'ASC')->findAll();
+    }
+
+    /**
+     * Find active employees reaching Batas Usia Pensiun (BUP) in or before $targetYear.
+     *
+     * @param list<int>|null $allowedSkpdIds
+     * @return list<array<string, mixed>>
+     */
+    public function getBupWarnings(int $targetYear, ?array $allowedSkpdIds = null, int $limit = 60): array
+    {
+        $params = [$targetYear];
+        $skpdWhere = '';
+        if (! empty($allowedSkpdIds)) {
+            $placeholders = implode(',', array_fill(0, count($allowedSkpdIds), '?'));
+            $skpdWhere    = " AND p.idskpd IN ({$placeholders})";
+            foreach ($allowedSkpdIds as $sid) {
+                $params[] = (int) $sid;
+            }
+        }
+        $params[] = $limit;
+
+        $sql = "
+            SELECT p.id, p.nip, p.nama, p.tgl_lahir, p.jabatan, p.idskpd, p.gapok,
+                   COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) AS bup_age,
+                   DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) YEAR) AS tgl_bup,
+                   s.nama_skpd
+            FROM pegawai_pw p
+            LEFT JOIN skpd s ON s.id_skpd = p.idskpd
+            WHERE p.status_aktif = 'Aktif'
+              AND p.tgl_lahir IS NOT NULL
+              AND YEAR(p.tgl_lahir) > 1940
+              AND YEAR(DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) YEAR)) <= ?
+              {$skpdWhere}
+            ORDER BY tgl_bup ASC
+            LIMIT ?
+        ";
+
+        return $this->db->query($sql, $params)->getResultArray();
+    }
+}

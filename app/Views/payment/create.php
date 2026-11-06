@@ -1,0 +1,332 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Buat Pembayaran Gaji Bulanan</h1>
+    <p class="page-desc">Pilih RKA Sub-Kegiatan dan periode bulan — dilengkapi Pengunci Pagu RKA Real-Time (Mode: <strong><?= strtoupper(esc($guardMode ?? 'hard')) ?></strong>)</p>
+  </div>
+  <a href="<?= site_url('payment') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+</div>
+
+<?php if (empty($rkaList)): ?>
+<div class="alert alert-warning" style="justify-content:space-between; flex-wrap:wrap;">
+  <div>
+    <i class="bi bi-info-circle-fill"></i>
+    Belum ada data <strong>Pejabat PPTK &amp; RKA Sub-Kegiatan</strong> untuk Tahun Anggaran <strong><?= (int) $activeYear ?></strong>. Silakan lengkapi terlebih dahulu sebelum membuat pembayaran gaji.
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="<?= site_url('pptk') ?>" class="btn btn-sm btn-secondary">1. Input PPTK</a>
+    <a href="<?= site_url('rka') ?>" class="btn btn-sm btn-primary">2. Input RKA Sub-Kegiatan</a>
+  </div>
+</div>
+<?php endif; ?>
+
+<form action="<?= site_url('payment/store') ?>" method="post" id="paymentForm">
+  <?= csrf_field() ?>
+  <input type="hidden" name="year" id="f_year" value="<?= (int) $activeYear ?>">
+
+  <div class="card">
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <i class="bi bi-journal-check"></i> 1. Parameter Anggaran (RKA) & Kwitansi Pembayaran
+    </h3>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Pilih RKA / Sub-Kegiatan (TA <?= (int) $activeYear ?>) <span style="color:var(--error);">*</span></label>
+        <select name="rka_id" id="f_rka" class="form-select" required>
+          <option value="">-- Pilih Sub-Kegiatan RKA --</option>
+          <?php foreach ($rkaList as $r): ?>
+            <option value="<?= (int) $r['id'] ?>">
+              <?= ! empty($canFilterSkpd) ? '[' . esc($r['nama_skpd']) . '] ' : '' ?><?= esc($r['kode_sub_giat']) ?> — <?= esc($r['nama_sub_giat']) ?> (Pagu: <?= rupiah($r['pagu_anggaran']) ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Bulan Gaji <span style="color:var(--error);">*</span></label>
+          <select name="month" id="f_month" class="form-select" required>
+            <?php $curM = (int) date('n'); ?>
+            <?php for ($m = 1; $m <= 12; $m++): ?>
+              <option value="<?= $m ?>" <?= $m === $curM ? 'selected' : '' ?>><?= bulan_indo($m) ?> <?= (int) $activeYear ?></option>
+            <?php endfor; ?>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Pembayaran / SPJ <span style="color:var(--error);">*</span></label>
+          <input type="date" name="payment_date" class="form-control" required value="<?= ((int) date('Y') === (int) $activeYear) ? date('Y-m-d') : ((int) $activeYear . '-01-04') ?>">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label">Nama Penerima pada Kwitansi</label>
+        <input type="text" name="nama_penerima" id="f_penerima" class="form-control" placeholder="Otomatis terisi dari Bendahara SKPD">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jabatan Penerima pada Kwitansi</label>
+        <input type="text" name="jabatan_penerima" id="f_jab_penerima" class="form-control" placeholder="Contoh: Bendahara Pengeluaran">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan / Uraian Kwitansi (Opsional)</label>
+        <input type="text" name="notes" id="f_notes" class="form-control" placeholder="Pembayaran Gaji PPPK Paruh Waktu...">
+      </div>
+    </div>
+
+    <!-- Real-time Pagu RKA Guard Box -->
+    <div id="budgetGuardBox" style="display:none; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-top:4px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.82rem;">
+        <div>
+          <strong>Kontrol Pagu RKA:</strong> Pagu <span id="bgPagu">Rp 0</span>
+          &bull; Realisasi Sebelumnya <span id="bgUsed">Rp 0</span>
+          &bull; Sisa Pagu Tersedia: <strong id="bgSisa" style="color:var(--success);">Rp 0</strong>
+        </div>
+        <div id="bgStatusBadge" class="badge badge-success">Aman dalam Pagu</div>
+      </div>
+      <div style="height:8px; background:var(--surface); border-radius:99px; overflow:hidden; border:1px solid var(--border); margin-top:8px;">
+        <div id="bgBar" style="height:100%; width:0%; background:var(--success); transition:width .2s ease;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dupAlert" class="alert alert-warning" style="display:none; justify-content:space-between; flex-wrap:wrap;">
+    <span id="dupMsg"></span>
+    <a href="#" id="dupLink" class="btn btn-sm btn-primary">Lihat Pembayaran Tersebut</a>
+  </div>
+
+  <div class="card" id="empCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <h3 style="font-size:1rem; font-weight:700;">2. Daftar Pegawai Aktif Penerima Gaji</h3>
+        <div id="rkaSubInfo" style="font-size:0.8rem; color:var(--text-3);"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="empSearch" class="form-control" style="width:220px;" placeholder="Cari nama / NIP di tabel...">
+        <button type="button" class="btn btn-sm btn-secondary" id="btnCheckAll">Pilih Semua Tersedia</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnUncheckAll">Kosongkan</button>
+      </div>
+    </div>
+
+    <div class="table-responsive" style="max-height:540px; overflow-y:auto;">
+      <table class="table" id="empTable">
+        <thead style="position:sticky; top:0; z-index:5;">
+          <tr>
+            <th style="width:42px;" class="text-center"><input type="checkbox" id="masterCheck"></th>
+            <th>Nama Pegawai, NIP & Rekening</th>
+            <th style="width:135px;">Gaji Pokok (Rp)</th>
+            <th style="width:125px;">Tunjangan (Rp)</th>
+            <th style="width:115px;">Pajak (Rp)</th>
+            <th style="width:115px;">IWP/BPJS (Rp)</th>
+            <th style="width:115px;">Potongan (Rp)</th>
+            <th class="text-right" style="width:140px;">Bersih (Rp)</th>
+            <th style="width:150px;">Ket / Status</th>
+          </tr>
+        </thead>
+        <tbody id="empTbody"></tbody>
+      </table>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
+      <div>
+        <span style="font-size:0.85rem; color:var(--text-2);">Pegawai Dipilih: <strong id="sumCount">0</strong> orang</span>
+        <span style="margin:0 10px; color:var(--border);">|</span>
+        <span style="font-size:1rem; font-weight:800; color:var(--success);">Total Pencairan: <span id="sumTotal">Rp 0</span></span>
+      </div>
+      <button type="submit" class="btn btn-primary" id="btnSubmit">
+        <i class="bi bi-check2-circle"></i> Simpan & Proses Pembayaran Gaji
+      </button>
+    </div>
+  </div>
+</form>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+  var rkaEl     = document.getElementById('f_rka');
+  var monthEl   = document.getElementById('f_month');
+  var yearEl    = document.getElementById('f_year');
+  var tbody     = document.getElementById('empTbody');
+  var empCard   = document.getElementById('empCard');
+  var dupBox    = document.getElementById('dupAlert');
+  var bgBox     = document.getElementById('budgetGuardBox');
+  var curBudget = { pagu: 0, realisasi: 0, sisa: 0 };
+  var guardMode = 'hard';
+
+  function fmtIDR(n) {
+    return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+  }
+
+  function updateBudgetIndicator(grand) {
+    if (!curBudget || curBudget.pagu <= 0) {
+      document.getElementById('bgStatusBadge').className = 'badge badge-info';
+      document.getElementById('bgStatusBadge').textContent = 'Pagu RKA Rp 0 (Belum Diatur)';
+      document.getElementById('bgBar').style.width = '0%';
+      document.getElementById('btnSubmit').disabled = false;
+      return;
+    }
+
+    var projected = curBudget.realisasi + grand;
+    var pct = Math.min(100, Math.round((projected / curBudget.pagu) * 100));
+    var over = grand > curBudget.sisa;
+    var bar = document.getElementById('bgBar');
+    var badge = document.getElementById('bgStatusBadge');
+    var btn = document.getElementById('btnSubmit');
+
+    bar.style.width = pct + '%';
+    if (over) {
+      bar.style.background = 'var(--error)';
+      badge.className = 'badge badge-danger';
+      badge.textContent = 'Melebihi Sisa Pagu (' + fmtIDR(grand - curBudget.sisa) + ')!';
+      btn.disabled = (guardMode === 'hard');
+    } else {
+      bar.style.background = pct > 85 ? 'var(--warning)' : 'var(--success)';
+      badge.className = pct > 85 ? 'badge badge-warning' : 'badge badge-success';
+      badge.textContent = 'Proyeksi Serapan: ' + pct + '% (Sisa Setelah Ini: ' + fmtIDR(curBudget.sisa - grand) + ')';
+      btn.disabled = false;
+    }
+  }
+
+  function recalcAll() {
+    var count = 0;
+    var grand = 0;
+    tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
+      var cb  = tr.querySelector('.emp-cb');
+      var gp  = parseFloat(tr.querySelector('.in-gapok').value) || 0;
+      var tj  = parseFloat(tr.querySelector('.in-tunj').value) || 0;
+      var pjk = parseFloat(tr.querySelector('.in-pajak').value) || 0;
+      var iwp = parseFloat(tr.querySelector('.in-iwp').value) || 0;
+      var pot = parseFloat(tr.querySelector('.in-pot').value) || 0;
+      var net = (gp + tj) - (pjk + iwp + pot);
+      tr.querySelector('.row-net').textContent = fmtIDR(net);
+      if (cb && cb.checked && !cb.disabled) {
+        count++;
+        grand += net;
+      }
+    });
+    document.getElementById('sumCount').textContent = count.toLocaleString('id-ID');
+    document.getElementById('sumTotal').textContent = fmtIDR(grand);
+    updateBudgetIndicator(grand);
+  }
+
+  function loadEmployees() {
+    var rkaId = rkaEl.value;
+    var month = monthEl.value;
+    var year  = yearEl.value;
+    dupBox.style.display = 'none';
+    if (!rkaId) {
+      empCard.style.display = 'none';
+      bgBox.style.display = 'none';
+      return;
+    }
+
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center" style="padding:24px;">Memuat data pegawai aktif & pagu RKA...</td></tr>';
+    empCard.style.display = 'block';
+
+    var url = '<?= site_url('payment/employees-for-rka') ?>?rka_id=' + encodeURIComponent(rkaId) + '&month=' + encodeURIComponent(month) + '&year=' + encodeURIComponent(year);
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.success) {
+          empCard.style.display = 'none';
+          bgBox.style.display = 'none';
+          if (res.duplicateId) {
+            document.getElementById('dupMsg').textContent = res.message;
+            document.getElementById('dupLink').href = '<?= site_url('payment/detail/') ?>' + res.duplicateId;
+            dupBox.style.display = 'flex';
+          } else {
+            alert(res.message || 'Gagal memuat data pegawai.');
+          }
+          return;
+        }
+
+        curBudget = res.budget || { pagu: 0, realisasi: 0, sisa: 0 };
+        guardMode = res.guardMode || 'hard';
+        bgBox.style.display = 'block';
+        document.getElementById('bgPagu').textContent = fmtIDR(curBudget.pagu);
+        document.getElementById('bgUsed').textContent = fmtIDR(curBudget.realisasi);
+        document.getElementById('bgSisa').textContent = fmtIDR(curBudget.sisa);
+
+        if (res.repSetting) {
+          var pen = document.getElementById('f_penerima');
+          var jab = document.getElementById('f_jab_penerima');
+          if (!pen.value && res.repSetting.nama_bendahara) pen.value = res.repSetting.nama_bendahara;
+          if (!jab.value && res.repSetting.jabatan_bendahara) jab.value = res.repSetting.jabatan_bendahara;
+        }
+
+        document.getElementById('rkaSubInfo').textContent =
+          res.rka.nama_skpd + ' — Pagu RKA: ' + fmtIDR(res.rka.pagu_anggaran) +
+          (res.hasPrevGroup ? ' (Otomatis mencentang kelompok pegawai bulan sebelumnya)' : '');
+
+        var html = '';
+        res.employees.forEach(function (e) {
+          var disabled = e.paid_in ? 'disabled' : '';
+          var checked  = (!e.paid_in && e.preselected) ? 'checked' : '';
+          var rowStyle = e.paid_in ? 'opacity:0.55; background:var(--field);' : '';
+          var rekInfo  = e.no_rekening ? (' · Rek: ' + e.no_rekening) : ' · <span style="color:var(--warning);">Rek belum diisi</span>';
+          var statusCell = e.paid_in
+            ? '<span class="badge badge-warning" title="' + e.paid_in.replace(/"/g, '&quot;') + '">Sudah dibayar di RKA lain</span>'
+            : '<input type="text" name="emp_notes[' + e.id + ']" class="form-control" style="padding:5px 8px; font-size:0.78rem;" placeholder="Catatan...">';
+
+          html += '<tr class="emp-row" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '')).toLowerCase().replace(/"/g, '') + '">' +
+            '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
+            '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
+            '<td><input type="number" step="1" name="gapok[' + e.id + ']" class="form-control in-gapok" style="padding:5px 8px; font-size:0.8rem;" value="' + e.gapok + '" ' + disabled + '></td>' +
+            '<td><input type="number" step="1" name="tunjangan[' + e.id + ']" class="form-control in-tunj" style="padding:5px 8px; font-size:0.8rem;" value="' + e.tunjangan + '" ' + disabled + '></td>' +
+            '<td><input type="number" step="1" name="pajak[' + e.id + ']" class="form-control in-pajak" style="padding:5px 8px; font-size:0.8rem;" value="' + e.pajak + '" ' + disabled + '></td>' +
+            '<td><input type="number" step="1" name="iwp[' + e.id + ']" class="form-control in-iwp" style="padding:5px 8px; font-size:0.8rem;" value="' + e.iwp + '" ' + disabled + '></td>' +
+            '<td><input type="number" step="1" name="potongan[' + e.id + ']" class="form-control in-pot" style="padding:5px 8px; font-size:0.8rem;" value="' + e.potongan + '" ' + disabled + '></td>' +
+            '<td class="text-right row-net" style="font-weight:700; color:var(--success);">' + fmtIDR(e.total) + '</td>' +
+            '<td>' + statusCell + '</td>' +
+          '</tr>';
+        });
+
+        tbody.innerHTML = html || '<tr><td colspan="9" class="text-center" style="padding:24px;">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
+        tbody.querySelectorAll('input').forEach(function (inp) {
+          inp.addEventListener('input', recalcAll);
+          inp.addEventListener('change', recalcAll);
+        });
+        recalcAll();
+      });
+  }
+
+  rkaEl.addEventListener('change', loadEmployees);
+  monthEl.addEventListener('change', loadEmployees);
+
+  document.getElementById('btnCheckAll').addEventListener('click', function () {
+    tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
+      if (tr.style.display === 'none') return;
+      var cb = tr.querySelector('.emp-cb');
+      if (cb && !cb.disabled) cb.checked = true;
+    });
+    recalcAll();
+  });
+
+  document.getElementById('btnUncheckAll').addEventListener('click', function () {
+    tbody.querySelectorAll('.emp-cb').forEach(function (cb) { cb.checked = false; });
+    recalcAll();
+  });
+
+  document.getElementById('masterCheck').addEventListener('change', function () {
+    var checked = this.checked;
+    tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
+      if (tr.style.display === 'none') return;
+      var cb = tr.querySelector('.emp-cb');
+      if (cb && !cb.disabled) cb.checked = checked;
+    });
+    recalcAll();
+  });
+
+  document.getElementById('empSearch').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
+      tr.style.display = (!q || tr.getAttribute('data-search').indexOf(q) !== -1) ? '' : 'none';
+    });
+  });
+})();
+</script>
+<?= $this->endSection() ?>

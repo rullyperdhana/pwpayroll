@@ -1,0 +1,553 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AuditLogger;
+use App\Models\PaymentDetailModel;
+use App\Models\PaymentModel;
+use App\Models\PegawaiModel;
+use App\Models\ReportSettingModel;
+use App\Models\RkaModel;
+
+class PaymentController extends BaseController
+{
+    public function index()
+    {
+        if (! $this->canAccess('payment')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Gaji Bulanan.');
+        }
+
+        $paymentModel = new PaymentModel();
+
+        $month    = $this->request->getGet('month') ? (int) $this->request->getGet('month') : null;
+        $search   = trim((string) $this->request->getGet('q'));
+        $wfStatus = trim((string) $this->request->getGet('wf')) ?: null;
+
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdIds = null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? null : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        $payments = $paymentModel->getList($this->activeYear, $month, $skpdId, $search, 300, $skpdIds, $wfStatus);
+
+        $sumAmount    = 0.0;
+        $sumEmployees = 0;
+        foreach ($payments as $p) {
+            $sumAmount    += (float) $p['total_amount'];
+            $sumEmployees += (int) $p['total_employees'];
+        }
+
+        return $this->render('payment/index', [
+            'title'          => 'Pembayaran Gaji Bulanan',
+            'activeMenu'     => 'payment',
+            'payments'       => $payments,
+            'filterMonth'    => $month,
+            'filterSkpd'     => $skpdId,
+            'filterWorkflow' => $wfStatus,
+            'search'         => $search,
+            'sumAmount'      => $sumAmount,
+            'sumEmployees'   => $sumEmployees,
+            'skpdList'       => $this->getScopedSkpdDropdown(),
+        ]);
+    }
+
+    public function create()
+    {
+        if (! $this->can('create', 'payment')) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan gaji.');
+        }
+
+        $rkaModel = new RkaModel();
+        $rkaList  = $rkaModel->getWithDetails(
+            $this->activeYear,
+            ($this->isSuper || $this->isKoordinator) ? null : $this->userSkpdId,
+            null,
+            $this->isKoordinator ? $this->allowedSkpdIds : null
+        );
+
+        return $this->render('payment/create', [
+            'title'      => 'Buat Pembayaran Gaji Baru',
+            'activeMenu' => 'payment',
+            'rkaList'    => $rkaList,
+            'guardMode'  => $this->sysSettings['budget_guard_mode'] ?? 'hard',
+        ]);
+    }
+
+    public function employeesForRka()
+    {
+        $rkaId = (int) $this->request->getGet('rka_id');
+        $month = (int) ($this->request->getGet('month') ?: date('n'));
+        $year  = (int) ($this->request->getGet('year') ?: $this->activeYear);
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($rkaId);
+        if (! $rka) {
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'RKA tidak ditemukan.']);
+        }
+        if (! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
+
+        $paymentModel = new PaymentModel();
+        $dup = $paymentModel->where('rka_id', $rkaId)->where('month', $month)->where('year', $year)->first();
+        if ($dup) {
+            return $this->response->setJSON([
+                'success'     => false,
+                'duplicateId' => (int) $dup['id'],
+                'message'     => 'Pembayaran bulan ' . bulan_indo($month) . ' ' . $year . ' untuk Sub-Kegiatan ini sudah ada.',
+            ]);
+        }
+
+        $pegawaiModel   = new PegawaiModel();
+        $repModel       = new ReportSettingModel();
+        $employees      = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
+        $alreadyPaidMap = $paymentModel->getAlreadyPaidMap((int) $rka['skpd_id'], $month, $year);
+        $prevRkaEmpIds  = $paymentModel->getPreviousRkaEmployeeIds($rkaId);
+        $repSetting     = $repModel->getBySkpd((int) $rka['skpd_id']);
+        $budget         = $rkaModel->getBudgetSummary($rkaId, $year);
+
+        $result = [];
+        foreach ($employees as $emp) {
+            $eid       = (int) $emp['id'];
+            $gapok     = (float) ($emp['gapok'] ?? 0);
+            $tunjangan = (float) ($emp['tunjangan'] ?? 0);
+            $pajak     = (float) ($emp['pajak'] ?? 0);
+            $iwp       = (float) ($emp['iwp'] ?? 0);
+            $potongan  = (float) ($emp['potongan'] ?? 0);
+            $bersih    = ($gapok + $tunjangan) - ($pajak + $iwp + $potongan);
+
+            $paidIn      = $alreadyPaidMap[$eid] ?? null;
+            $preselected = ($paidIn === null) && (empty($prevRkaEmpIds) || in_array($eid, $prevRkaEmpIds, true));
+
+            $result[] = [
+                'id'          => $eid,
+                'nip'         => $emp['nip'],
+                'nama'        => $emp['nama'],
+                'jabatan'     => $emp['jabatan'],
+                'golru'       => $emp['golru'],
+                'no_rekening' => $emp['no_rekening'] ?? '',
+                'status_ptkp' => $emp['status_ptkp'] ?? 'TK/0',
+                'gapok'       => $gapok,
+                'tunjangan'   => $tunjangan,
+                'pajak'       => $pajak,
+                'iwp'         => $iwp,
+                'potongan'    => $potongan,
+                'total'       => $bersih,
+                'paid_in'     => $paidIn,
+                'preselected' => $preselected,
+            ];
+        }
+
+        return $this->response->setJSON([
+            'success'      => true,
+            'rka'          => $rka,
+            'budget'       => $budget,
+            'guardMode'    => $this->sysSettings['budget_guard_mode'] ?? 'hard',
+            'repSetting'   => $repSetting,
+            'hasPrevGroup' => ! empty($prevRkaEmpIds),
+            'employees'    => $result,
+        ]);
+    }
+
+    public function store()
+    {
+        if (! $this->can('create', 'payment')) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan gaji.');
+        }
+
+        $rkaId       = (int) $this->request->getPost('rka_id');
+        $month       = (int) $this->request->getPost('month');
+        $year        = (int) $this->request->getPost('year');
+        $paymentDate = (string) $this->request->getPost('payment_date');
+        $selectedIds = (array) $this->request->getPost('emp_ids');
+
+        if (! $rkaId || ! $month || ! $year || $paymentDate === '' || empty($selectedIds)) {
+            return redirect()->back()->with('error', 'Harap pilih Sub-Kegiatan (RKA), tanggal pembayaran, dan minimal 1 pegawai penerima.');
+        }
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($rkaId);
+        if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return redirect()->to('/payment')->with('error', 'Sub-Kegiatan tidak valid atau akses ditolak.');
+        }
+
+        $paymentModel = new PaymentModel();
+        if ($paymentModel->where('rka_id', $rkaId)->where('month', $month)->where('year', $year)->first()) {
+            return redirect()->back()->with('error', 'Pembayaran gaji pada Sub-Kegiatan dan periode tersebut sudah pernah dibuat.');
+        }
+
+        $alreadyPaidMap = $paymentModel->getAlreadyPaidMap((int) $rka['skpd_id'], $month, $year);
+        $gapokPost      = (array) $this->request->getPost('gapok');
+        $tunjPost       = (array) $this->request->getPost('tunjangan');
+        $pajakPost      = (array) $this->request->getPost('pajak');
+        $iwpPost        = (array) $this->request->getPost('iwp');
+        $potPost        = (array) $this->request->getPost('potongan');
+        $notesPost      = (array) $this->request->getPost('emp_notes');
+
+        $repModel = new ReportSettingModel();
+        $rep      = $repModel->getBySkpd((int) $rka['skpd_id']);
+
+        $detailRows = [];
+        $grandTotal = 0.0;
+
+        foreach ($selectedIds as $rawId) {
+            $eid = (int) $rawId;
+            if (isset($alreadyPaidMap[$eid])) {
+                continue;
+            }
+            $gp  = (float) ($gapokPost[$eid] ?? 0);
+            $tj  = (float) ($tunjPost[$eid] ?? 0);
+            $pjk = (float) ($pajakPost[$eid] ?? 0);
+            $iwp = (float) ($iwpPost[$eid] ?? 0);
+            $pot = (float) ($potPost[$eid] ?? 0);
+            $tot = ($gp + $tj) - ($pjk + $iwp + $pot);
+
+            $grandTotal += $tot;
+            $detailRows[] = [
+                'employee_id'  => $eid,
+                'gaji_pokok'   => $gp,
+                'tunjangan'    => $tj,
+                'pajak'        => $pjk,
+                'iwp'          => $iwp,
+                'potongan'     => $pot,
+                'total_amount' => $tot,
+                'notes'        => trim((string) ($notesPost[$eid] ?? '')) ?: null,
+                'created_at'   => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        if (empty($detailRows)) {
+            return redirect()->back()->with('error', 'Tidak ada pegawai valid yang dapat diproses.');
+        }
+
+        // Real-time Budget Guard validation
+        $budget    = $rkaModel->getBudgetSummary($rkaId, $year);
+        $guardMode = $this->sysSettings['budget_guard_mode'] ?? 'hard';
+        if ($budget['pagu'] > 0 && $grandTotal > $budget['sisa'] && $guardMode === 'hard') {
+            return redirect()->back()->with(
+                'error',
+                sprintf(
+                    'Pengajuan ditolak oleh Pengunci Pagu RKA! Total pencairan (%s) melebihi Sisa Pagu Sub-Kegiatan (%s dari total pagu %s).',
+                    rupiah($grandTotal),
+                    rupiah(max(0, $budget['sisa'])),
+                    rupiah($budget['pagu'])
+                )
+            );
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $paymentId = (int) $paymentModel->insert([
+            'rka_id'            => $rkaId,
+            'month'             => $month,
+            'year'              => $year,
+            'payment_date'      => $paymentDate,
+            'total_amount'      => $grandTotal,
+            'total_employees'   => count($detailRows),
+            'notes'             => trim((string) $this->request->getPost('notes')) ?: null,
+            'nama_penerima'     => trim((string) $this->request->getPost('nama_penerima')) ?: ($rep['nama_bendahara'] ?: 'Bendahara Pengeluaran'),
+            'jabatan_penerima'  => trim((string) $this->request->getPost('jabatan_penerima')) ?: ($rep['jabatan_bendahara'] ?: 'Bendahara Pengeluaran'),
+            'nip_kepala'        => $rep['nip_kepala'] ?: null,
+            'nama_kepala'       => $rep['nama_kepala'] ?: null,
+            'jabatan_kepala'    => $rep['jabatan_kepala'] ?: null,
+            'nip_bendahara'     => $rep['nip_bendahara'] ?: null,
+            'nama_bendahara'    => $rep['nama_bendahara'] ?: null,
+            'jabatan_bendahara' => $rep['jabatan_bendahara'] ?: null,
+            'workflow_status'   => 'draft',
+            'created_by'        => (int) $this->session->get('user_id'),
+            'created_at'        => date('Y-m-d H:i:s'),
+        ], true);
+
+        $detailModel = new PaymentDetailModel();
+        foreach ($detailRows as $dr) {
+            $dr['payment_id'] = $paymentId;
+            $detailModel->insert($dr);
+        }
+
+        $db->transComplete();
+
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'Gagal menyimpan transaksi pembayaran ke database.');
+        }
+
+        AuditLogger::log(
+            'CREATE_PAYMENT',
+            "Membuat daftar gaji bulan " . bulan_indo($month) . " {$year} ({$rka['nama_skpd']}) sejumlah " . rupiah($grandTotal),
+            'tb_payment',
+            $paymentId,
+            null,
+            ['month' => $month, 'year' => $year, 'employees' => count($detailRows), 'total' => $grandTotal]
+        );
+
+        return redirect()->to('/payment/detail/' . $paymentId)->with('success', 'Pembayaran gaji bulan ' . bulan_indo($month) . ' ' . $year . ' berhasil disimpan!');
+    }
+
+    public function detail(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $rkaModel = new RkaModel();
+        $budget   = $rkaModel->getBudgetSummary((int) $data['header']['rka_id'], (int) $data['header']['year']);
+
+        return $this->render('payment/detail', array_merge($data, [
+            'title'      => 'Rincian Pembayaran Gaji #' . $id,
+            'activeMenu' => 'payment',
+            'budget'     => $budget,
+        ]));
+    }
+
+    /**
+     * Update SPP / SPM / SP2D status & document numbers.
+     */
+    public function updateWorkflow(int $id)
+    {
+        if (! $this->can('verify', 'payment')) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi workflow SP2D.');
+        }
+
+        $paymentModel = new PaymentModel();
+        $header       = $paymentModel->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/payment')->with('error', 'Data tidak ditemukan atau akses ditolak.');
+        }
+
+        $newStatus = trim((string) $this->request->getPost('workflow_status'));
+        if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+            $newStatus = 'draft';
+        }
+
+        // Only Koordinator / Admin / Superadmin can unlock an already disbursed SP2D back to draft
+        if (($header['workflow_status'] ?? 'draft') === 'sp2d' && $newStatus !== 'sp2d' && ! $this->canVerify) {
+            return redirect()->back()->with('error', 'Transaksi berstatus SP2D Cair hanya dapat dibuka kembali oleh Koordinator SKPD / Admin BPKAD.');
+        }
+
+        $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: null;
+        $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: null;
+        $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
+        $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+
+        $upd = [
+            'workflow_status' => $newStatus,
+            'no_spp'          => $noSpp,
+            'no_spm'          => $noSpm,
+            'no_sp2d'         => $noSp2d,
+            'tgl_sp2d'        => $tglSp2d,
+            'updated_by'      => (int) $this->session->get('user_id'),
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ];
+
+        if (in_array($newStatus, ['verified', 'sp2d'], true) && $this->canVerify) {
+            $upd['verified_by'] = (int) $this->session->get('user_id');
+            $upd['verified_at'] = date('Y-m-d H:i:s');
+        }
+
+        $paymentModel->update($id, $upd);
+
+        AuditLogger::log(
+            'WORKFLOW_PAYMENT',
+            "Memperbarui status pencairan Gaji #{$id} ({$header['nama_skpd']}) menjadi " . workflow_label($newStatus),
+            'tb_payment',
+            $id,
+            ['workflow_status' => $header['workflow_status'] ?? 'draft', 'no_sp2d' => $header['no_sp2d'] ?? null],
+            ['workflow_status' => $newStatus, 'no_spp' => $noSpp, 'no_spm' => $noSpm, 'no_sp2d' => $noSp2d]
+        );
+
+        return redirect()->to('/payment/detail/' . $id)->with('success', 'Status pencairan & nomor dokumen SPP/SPM/SP2D berhasil diperbarui.');
+    }
+
+    /**
+     * Export Cash Management System (CMS) Bank Kalsel CSV Payroll File.
+     */
+    public function exportBankCms(int $id)
+    {
+        if (! $this->can('export', 'payment')) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengunduh file CMS Bank Kalsel.');
+        }
+
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $h       = $data['header'];
+        $details = $data['details'];
+        $periode = strtoupper(bulan_indo((int) $h['month'])) . ' ' . $h['year'];
+
+        $lines   = [];
+        $lines[] = implode(';', [
+            'NO_URUT',
+            'NO_REKENING_TUJUAN',
+            'NAMA_PEMILIK_REKENING',
+            'NAMA_BANK',
+            'KODE_BANK',
+            'NOMINAL_GAJI_BERSIH',
+            'NIP_PEGAWAI',
+            'KETERANGAN_TRANSFER',
+        ]);
+
+        foreach ($details as $idx => $d) {
+            $bank   = strtoupper(trim((string) ($d['nama_bank'] ?: 'BANK KALSEL')));
+            $kdBank = str_contains($bank, 'KALSEL') ? '122' : '000';
+            $norek  = preg_replace('/\s+/', '', (string) ($d['no_rekening'] ?? ''));
+            $nmRek  = trim((string) ($d['nama_rekening'] ?: $d['nama']));
+            $net    = (int) round((float) $d['total_amount']);
+            $ket    = "GAJI PPPK-PW {$periode} - {$h['nama_skpd']}";
+
+            $lines[] = implode(';', [
+                $idx + 1,
+                $norek !== '' ? $norek : 'BELUM_DIISI',
+                str_replace(';', ',', $nmRek),
+                $bank,
+                $kdBank,
+                $net,
+                $d['nip'],
+                str_replace(';', ',', mb_substr($ket, 0, 80)),
+            ]);
+        }
+
+        AuditLogger::log(
+            'EXPORT_BANK_CMS',
+            "Mengunduh file CMS Payroll Bank Kalsel untuk Gaji #{$id} ({$h['nama_skpd']} - {$periode})",
+            'tb_payment',
+            $id
+        );
+
+        $slugSkpd = preg_replace('/[^A-Za-z0-9]/', '_', (string) $h['nama_skpd']);
+        $filename = "CMS_BankKalsel_Gaji_{$slugSkpd}_" . bulan_indo((int) $h['month']) . "_{$h['year']}.csv";
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody("\xEF\xBB\xBF" . implode("\r\n", $lines));
+    }
+
+    public function delete(int $id)
+    {
+        if (! $this->can('delete', 'payment')) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus pengajuan gaji.');
+        }
+
+        $paymentModel = new PaymentModel();
+        $header       = $paymentModel->getFullHeader($id);
+        if (! $header) {
+            return redirect()->to('/payment')->with('error', 'Data pembayaran tidak ditemukan.');
+        }
+        if (! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak.');
+        }
+        if (($header['workflow_status'] ?? 'draft') === 'sp2d') {
+            return redirect()->back()->with('error', 'Daftar gaji yang telah berstatus SP2D Cair terkunci dan tidak dapat dihapus.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+        $db->table('tb_payment_detail')->where('payment_id', $id)->delete();
+        $paymentModel->delete($id);
+        $db->transComplete();
+
+        AuditLogger::log(
+            'DELETE_PAYMENT',
+            "Menghapus daftar gaji #{$id} ({$header['nama_skpd']} - " . bulan_indo((int) $header['month']) . " {$header['year']})",
+            'tb_payment',
+            $id,
+            ['total_amount' => $header['total_amount'], 'total_employees' => $header['total_employees']]
+        );
+
+        return redirect()->to('/payment')->with('success', 'Transaksi pembayaran gaji berhasil dihapus.');
+    }
+
+    public function printDaftar(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        return view('payment/print_daftar', $data);
+    }
+
+    public function printKwitansi(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        return view('payment/print_kwitansi', $data);
+    }
+
+    public function printSptjm(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        return view('payment/print_sptjm', $data);
+    }
+
+    public function printSlip(int $id, int $employeeId)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $selected = null;
+        foreach ($data['details'] as $d) {
+            if ((int) $d['employee_id'] === $employeeId) {
+                $selected = $d;
+                break;
+            }
+        }
+        if (! $selected) {
+            return redirect()->to('/payment/detail/' . $id)->with('error', 'Data slip pegawai tidak ditemukan.');
+        }
+
+        $data['slip'] = $selected;
+        return view('payment/print_slip', $data);
+    }
+
+    public function exportExcel(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $h        = $data['header'];
+        $filename = 'Daftar_Gaji_' . preg_replace('/[^A-Za-z0-9]/', '_', $h['nama_skpd']) . '_' . bulan_indo((int) $h['month']) . '_' . $h['year'] . '.xls';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody(view('payment/export_excel', $data));
+    }
+
+    private function loadAuthorizedPayment(int $id)
+    {
+        $paymentModel = new PaymentModel();
+        $header       = $paymentModel->getFullHeader($id);
+        if (! $header) {
+            return redirect()->to('/payment')->with('error', 'Data pembayaran tidak ditemukan.');
+        }
+        if (! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/payment')->with('error', 'Akses ditolak ke SKPD lain.');
+        }
+
+        $repModel = new ReportSettingModel();
+        return [
+            'header'        => $header,
+            'details'       => $paymentModel->getDetails($id),
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+        ];
+    }
+}

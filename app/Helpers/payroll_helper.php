@@ -1,0 +1,203 @@
+<?php
+
+if (! function_exists('rupiah')) {
+    function rupiah($angka, bool $prefix = true): string
+    {
+        $val = (float) ($angka ?? 0);
+        $formatted = number_format($val, 0, ',', '.');
+        return $prefix ? 'Rp ' . $formatted : $formatted;
+    }
+}
+
+if (! function_exists('bulan_indo')) {
+    function bulan_indo(int $bulan): string
+    {
+        $list = [
+            1  => 'Januari',
+            2  => 'Februari',
+            3  => 'Maret',
+            4  => 'April',
+            5  => 'Mei',
+            6  => 'Juni',
+            7  => 'Juli',
+            8  => 'Agustus',
+            9  => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
+        ];
+        return $list[$bulan] ?? '-';
+    }
+}
+
+if (! function_exists('tgl_indo')) {
+    function tgl_indo(?string $tanggal): string
+    {
+        if (empty($tanggal) || $tanggal === '0000-00-00') {
+            return '-';
+        }
+        $ts = strtotime($tanggal);
+        if (! $ts) {
+            return $tanggal;
+        }
+        return (int) date('d', $ts) . ' ' . bulan_indo((int) date('n', $ts)) . ' ' . date('Y', $ts);
+    }
+}
+
+if (! function_exists('terbilang_kata')) {
+    function terbilang_kata(float $nilai): string
+    {
+        $nilai = abs(floor($nilai));
+        $huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+        if ($nilai < 12) {
+            return $huruf[(int) $nilai];
+        }
+        if ($nilai < 20) {
+            return terbilang_kata($nilai - 10) . ' Belas';
+        }
+        if ($nilai < 100) {
+            return trim(terbilang_kata(floor($nilai / 10)) . ' Puluh ' . terbilang_kata(fmod($nilai, 10)));
+        }
+        if ($nilai < 200) {
+            return trim('Seratus ' . terbilang_kata($nilai - 100));
+        }
+        if ($nilai < 1000) {
+            return trim(terbilang_kata(floor($nilai / 100)) . ' Ratus ' . terbilang_kata(fmod($nilai, 100)));
+        }
+        if ($nilai < 2000) {
+            return trim('Seribu ' . terbilang_kata($nilai - 1000));
+        }
+        if ($nilai < 1000000) {
+            return trim(terbilang_kata(floor($nilai / 1000)) . ' Ribu ' . terbilang_kata(fmod($nilai, 1000)));
+        }
+        if ($nilai < 1000000000) {
+            return trim(terbilang_kata(floor($nilai / 1000000)) . ' Juta ' . terbilang_kata(fmod($nilai, 1000000)));
+        }
+        if ($nilai < 1000000000000) {
+            return trim(terbilang_kata(floor($nilai / 1000000000)) . ' Miliar ' . terbilang_kata(fmod($nilai, 1000000000)));
+        }
+        return trim(terbilang_kata(floor($nilai / 1000000000000)) . ' Triliun ' . terbilang_kata(fmod($nilai, 1000000000000)));
+    }
+}
+
+if (! function_exists('terbilang')) {
+    function terbilang($nilai): string
+    {
+        $n = (float) ($nilai ?? 0);
+        if ($n <= 0) {
+            return 'Nol Rupiah';
+        }
+        return trim(preg_replace('/\s+/', ' ', terbilang_kata($n))) . ' Rupiah';
+    }
+}
+
+if (! function_exists('parse_kop')) {
+    function parse_kop(?string $kopSurat, string $fallbackSkpd = ''): array
+    {
+        $default1 = 'PEMERINTAH PROVINSI KALIMANTAN SELATAN';
+        $default2 = $fallbackSkpd ?: 'SATUAN KERJA PERANGKAT DAERAH';
+        $default3 = 'Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan, Banjarbaru';
+
+        if (empty($kopSurat)) {
+            return [$default1, $default2, $default3];
+        }
+        $parts = explode('|', $kopSurat);
+        return [
+            trim($parts[0] ?? '') ?: $default1,
+            trim($parts[1] ?? '') ?: $default2,
+            trim($parts[2] ?? '') ?: $default3,
+        ];
+    }
+}
+
+if (! function_exists('workflow_label')) {
+    function workflow_label(?string $status): string
+    {
+        return match ($status) {
+            'verified' => 'Terverifikasi Keuangan',
+            'spm'      => 'SPM Diajukan',
+            'sp2d'     => 'SP2D Cair',
+            default    => 'Draft Operator',
+        };
+    }
+}
+
+if (! function_exists('workflow_badge')) {
+    function workflow_badge(?string $status): string
+    {
+        return match ($status) {
+            'sp2d'     => '<span class="badge badge-success"><i class="bi bi-check-circle-fill" style="margin-right:4px;"></i>SP2D Cair</span>',
+            'spm'      => '<span class="badge badge-info"><i class="bi bi-send-check-fill" style="margin-right:4px;"></i>SPM Diajukan</span>',
+            'verified' => '<span class="badge badge-info"><i class="bi bi-shield-check" style="margin-right:4px;"></i>Terverifikasi</span>',
+            default    => '<span class="badge badge-warning"><i class="bi bi-pencil-square" style="margin-right:4px;"></i>Draft</span>',
+        };
+    }
+}
+
+if (! function_exists('slip_hmac_secret')) {
+    function slip_hmac_secret(): string
+    {
+        $envKey = (string) env('encryption.key', '');
+        return $envKey !== '' ? $envKey : 'PW_PAYROLL_PEMPROV_KALSEL_2027_VERIFY_SECRET_KEY';
+    }
+}
+
+if (! function_exists('make_slip_token')) {
+    /**
+     * Generate compact tamper-proof verification token (< 32 chars) for QR Code URL.
+     * $docType: 'M' (Monthly Payment), 'G' (Gaji-13), 'T' (THR), 'S' (SKP)
+     */
+    function make_slip_token(string $docType, int $docId, int $empId): string
+    {
+        $payload = strtoupper(substr($docType, 0, 1)) . '.' . $docId . '.' . $empId;
+        $sig     = substr(hash_hmac('sha256', $payload, slip_hmac_secret()), 0, 12);
+        return $payload . '.' . $sig;
+    }
+}
+
+if (! function_exists('parse_slip_token')) {
+    /**
+     * @return array{type:string, doc_id:int, emp_id:int}|null
+     */
+    function parse_slip_token(string $token): ?array
+    {
+        $parts = explode('.', trim($token));
+        if (count($parts) !== 4) {
+            return null;
+        }
+        [$type, $docIdStr, $empIdStr, $sig] = $parts;
+        if (! in_array($type, ['M', 'G', 'T', 'S'], true) || ! ctype_digit($docIdStr) || ! ctype_digit($empIdStr)) {
+            return null;
+        }
+        $payload  = $type . '.' . ((int) $docIdStr) . '.' . ((int) $empIdStr);
+        $expected = substr(hash_hmac('sha256', $payload, slip_hmac_secret()), 0, 12);
+        if (! hash_equals($expected, $sig)) {
+            return null;
+        }
+        return [
+            'type'   => $type,
+            'doc_id' => (int) $docIdStr,
+            'emp_id' => (int) $empIdStr,
+        ];
+    }
+}
+
+if (! function_exists('can_access_menu')) {
+    /**
+     * Cek apakah pengguna saat ini berhak membuka menu tertentu
+     */
+    function can_access_menu(string $menuKey, ?int $userId = null, ?string $role = null): bool
+    {
+        return \App\Libraries\PermissionManager::canAccessMenu($menuKey, $userId, $role);
+    }
+}
+
+if (! function_exists('can_action')) {
+    /**
+     * Cek apakah pengguna saat ini berhak melakukan aksi tertentu ('view', 'create', 'edit', 'delete', 'export', 'verify')
+     */
+    function can_action(string $action, string $menuKey, ?int $userId = null, ?string $role = null): bool
+    {
+        return \App\Libraries\PermissionManager::can($action, $menuKey, $userId, $role);
+    }
+}

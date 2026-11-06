@@ -1,0 +1,403 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\KegiatanModel;
+use App\Models\PptkModel;
+use App\Models\ReportSettingModel;
+use App\Models\RkaModel;
+use App\Models\SkpdModel;
+use App\Models\SubKegiatanModel;
+
+class MasterController extends BaseController
+{
+    // ==================== MASTER SKPD ====================
+    public function skpd()
+    {
+        if (! $this->canAccess('skpd')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Master SKPD.');
+        }
+
+        $skpdModel  = new SkpdModel();
+        $search     = trim((string) $this->request->getGet('q'));
+        $filterType = trim((string) ($this->request->getGet('view') ?: 'all'));
+        if (! in_array($filterType, ['all', 'induk', 'with_sub'], true)) {
+            $filterType = 'all';
+        }
+
+        $hierarchy = $skpdModel->getHierarchyTree($search, $filterType, $this->activeYear);
+
+        return $this->render('master/skpd', [
+            'title'        => 'Master Satuan Kerja Perangkat Daerah (SKPD)',
+            'activeMenu'   => 'skpd',
+            'tree'         => $hierarchy['tree'],
+            'summary'      => $hierarchy['summary'],
+            'indukOptions' => $hierarchy['indukOptions'],
+            'search'       => $search,
+            'filterType'   => $filterType,
+        ]);
+    }
+
+    public function saveSkpd()
+    {
+        $id  = (int) $this->request->getPost('id_skpd');
+        $act = $id > 0 ? 'edit' : 'create';
+        if (! $this->can($act, 'skpd')) {
+            return redirect()->to('/skpd')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} data SKPD.");
+        }
+
+        $model  = new SkpdModel();
+        $kode   = trim((string) $this->request->getPost('kode_skpd'));
+        $nama   = trim((string) $this->request->getPost('nama_skpd'));
+        $isSkpd = (int) ($this->request->getPost('is_skpd') ?? 1) === 1 ? 1 : 0;
+
+        if ($kode === '' || $nama === '') {
+            return redirect()->back()->with('error', 'Kode SKPD dan Nama SKPD wajib diisi.');
+        }
+
+        if ($isSkpd === 0 && SkpdModel::extractUnitSuffix($kode) === '0000') {
+            return redirect()->back()->with('error', 'Kode Sub-Unit / UPTD / Biro tidak boleh berakhiran .0000 (gunakan .0001 dst).');
+        }
+
+        $dupBuilder = $model->where('kode_skpd', $kode);
+        if ($id > 0) {
+            $dupBuilder->where('id_skpd !=', $id);
+        }
+        if ($dupBuilder->first()) {
+            return redirect()->back()->with('error', "Kode SKPD {$kode} sudah digunakan oleh unit lain.");
+        }
+
+        if ($id > 0) {
+            $model->update($id, ['kode_skpd' => $kode, 'nama_skpd' => $nama, 'is_skpd' => $isSkpd]);
+            return redirect()->to('/skpd')->with('success', 'Data SKPD / Unit Kerja berhasil diperbarui.');
+        }
+
+        $model->insert(['kode_skpd' => $kode, 'nama_skpd' => $nama, 'is_skpd' => $isSkpd]);
+        return redirect()->to('/skpd')->with('success', 'SKPD / Sub-Unit baru berhasil ditambahkan ke dalam hirarki.');
+    }
+
+    public function deleteSkpd(int $id)
+    {
+        if (! $this->can('delete', 'skpd')) {
+            return redirect()->to('/skpd')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus data SKPD.');
+        }
+
+        $model = new SkpdModel();
+        $row   = $model->find($id);
+        if (! $row) {
+            return redirect()->to('/skpd')->with('error', 'Data SKPD tidak ditemukan.');
+        }
+
+        if ((int) $row['is_skpd'] === 1 || SkpdModel::extractUnitSuffix((string) $row['kode_skpd']) === '0000') {
+            $subtree = $model->getSubtreeIds($id);
+            if (count($subtree) > 1) {
+                return redirect()->to('/skpd')->with(
+                    'error',
+                    'SKPD Induk tidak dapat dihapus karena masih memiliki ' . (count($subtree) - 1) . ' Sub-Unit / UPTD / Biro di bawahnya.'
+                );
+            }
+        }
+
+        $db     = \Config\Database::connect();
+        $pegCnt = (int) $db->table('pegawai_pw')->where('idskpd', $id)->countAllResults();
+        if ($pegCnt > 0) {
+            return redirect()->to('/skpd')->with(
+                'error',
+                "Unit kerja ini tidak dapat dihapus karena masih terhubung dengan {$pegCnt} pegawai PPPK-PW."
+            );
+        }
+
+        $model->delete($id);
+        return redirect()->to('/skpd')->with('success', 'Data SKPD / Sub-Unit berhasil dihapus.');
+    }
+
+    // ==================== MASTER KEGIATAN & SUB-KEGIATAN ====================
+    public function kegiatan()
+    {
+        if (! $this->canAccess('kegiatan')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Kegiatan APBD.');
+        }
+
+        $giatModel = new KegiatanModel();
+        $subModel  = new SubKegiatanModel();
+        $search    = trim((string) $this->request->getGet('q'));
+
+        return $this->render('master/kegiatan', [
+            'title'      => 'Master Kegiatan & Sub-Kegiatan APBD',
+            'activeMenu' => 'kegiatan',
+            'giatList'   => $giatModel->orderBy('kode_giat', 'ASC')->findAll(),
+            'subList'    => $subModel->getWithKegiatan($search, 150),
+            'search'     => $search,
+        ]);
+    }
+
+    public function subByGiat(int $idGiat)
+    {
+        $subModel = new SubKegiatanModel();
+        $rows = $subModel->where('id_giat', $idGiat)->orderBy('kode_sub_giat', 'ASC')->findAll();
+        return $this->response->setJSON(['success' => true, 'data' => $rows]);
+    }
+
+    // ==================== MASTER PPTK ====================
+    public function pptk()
+    {
+        if (! $this->canAccess('pptk')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Pejabat PPTK.');
+        }
+
+        $pptkModel = new PptkModel();
+        $search    = trim((string) $this->request->getGet('q'));
+
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdIds = null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? null : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        return $this->render('master/pptk', [
+            'title'      => 'Master Pejabat PPTK',
+            'activeMenu' => 'pptk',
+            'list'       => $pptkModel->getByYearAndSkpd($this->activeYear, $skpdId, $search, $skpdIds),
+            'search'     => $search,
+            'filterSkpd' => $skpdId,
+            'skpdList'   => $this->getScopedSkpdDropdown(),
+        ]);
+    }
+
+    public function savePptk()
+    {
+        $id  = (int) $this->request->getPost('id');
+        $act = $id > 0 ? 'edit' : 'create';
+        if (! $this->can($act, 'pptk')) {
+            return redirect()->to('/pptk')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} data PPTK.");
+        }
+
+        $model   = new PptkModel();
+        $nip     = trim((string) $this->request->getPost('nip_pptk'));
+        $nama    = trim((string) $this->request->getPost('nama_pptk'));
+        $pangkat = trim((string) $this->request->getPost('pangkat_pptk'));
+        $skpdId  = ($this->isSuper || $this->isKoordinator)
+            ? (int) $this->request->getPost('skpd_id')
+            : (int) $this->userSkpdId;
+
+        if ($nip === '' || $nama === '' || ! $skpdId || ! $this->canAccessSkpd($skpdId)) {
+            return redirect()->back()->with('error', 'NIP, Nama PPTK, dan SKPD wajib diisi sesuai kewenangan.');
+        }
+
+        if ($id > 0) {
+            $existing = $model->find($id);
+            if (! $existing || ! $this->canAccessSkpd((int) $existing['skpd_id'])) {
+                return redirect()->to('/pptk')->with('error', 'Akses ditolak.');
+            }
+            $model->update($id, [
+                'nip_pptk'     => $nip,
+                'nama_pptk'    => $nama,
+                'pangkat_pptk' => $pangkat,
+                'skpd_id'      => $skpdId,
+            ]);
+            return redirect()->to('/pptk')->with('success', 'Data PPTK berhasil diperbarui.');
+        }
+
+        $model->insert([
+            'tahun'        => $this->activeYear,
+            'nip_pptk'     => $nip,
+            'nama_pptk'    => $nama,
+            'pangkat_pptk' => $pangkat,
+            'skpd_id'      => $skpdId,
+            'created_at'   => date('Y-m-d H:i:s'),
+        ]);
+        return redirect()->to('/pptk')->with('success', 'Data PPTK berhasil ditambahkan.');
+    }
+
+    public function deletePptk(int $id)
+    {
+        if (! $this->can('delete', 'pptk')) {
+            return redirect()->to('/pptk')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus data PPTK.');
+        }
+
+        $model = new PptkModel();
+        $row   = $model->find($id);
+        if (! $row || ! $this->canAccessSkpd((int) $row['skpd_id'])) {
+            return redirect()->to('/pptk')->with('error', 'Akses ditolak.');
+        }
+        $model->delete($id);
+        return redirect()->to('/pptk')->with('success', 'Data PPTK berhasil dihapus.');
+    }
+
+    // ==================== MASTER RKA ====================
+    public function rka()
+    {
+        if (! $this->canAccess('rka')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka RKA Sub-Kegiatan.');
+        }
+
+        $rkaModel  = new RkaModel();
+        $pptkModel = new PptkModel();
+        $giatModel = new KegiatanModel();
+
+        $search = trim((string) $this->request->getGet('q'));
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdIds = null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? null : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        return $this->render('master/rka', [
+            'title'      => 'Master RKA / Sub-Kegiatan Anggaran',
+            'activeMenu' => 'rka',
+            'list'       => $rkaModel->getWithDetails($this->activeYear, $skpdId, $search, $skpdIds),
+            'pptkList'   => $pptkModel->getByYearAndSkpd(
+                $this->activeYear,
+                ($this->isSuper || $this->isKoordinator) ? null : $this->userSkpdId,
+                null,
+                $this->isKoordinator ? $this->allowedSkpdIds : null
+            ),
+            'giatList'   => $giatModel->orderBy('kode_giat', 'ASC')->findAll(),
+            'skpdList'   => $this->getScopedSkpdDropdown(),
+            'search'     => $search,
+            'filterSkpd' => $skpdId,
+        ]);
+    }
+
+    public function saveRka()
+    {
+        $id  = (int) $this->request->getPost('id');
+        $act = $id > 0 ? 'edit' : 'create';
+        if (! $this->can($act, 'rka')) {
+            return redirect()->to('/rka')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} pagu RKA.");
+        }
+
+        $rkaModel    = new RkaModel();
+        $pptkId      = (int) $this->request->getPost('pptk_id');
+        $kodeGiat    = trim((string) $this->request->getPost('kode_giat'));
+        $namaGiat    = trim((string) $this->request->getPost('nama_giat'));
+        $kodeSubGiat = trim((string) $this->request->getPost('kode_sub_giat'));
+        $namaSubGiat = trim((string) $this->request->getPost('nama_sub_giat'));
+        $pagu        = (float) ($this->request->getPost('pagu_anggaran') ?: 0);
+
+        if (! $pptkId || $kodeSubGiat === '' || $namaSubGiat === '') {
+            return redirect()->back()->with('error', 'Pejabat PPTK dan Sub-Kegiatan wajib diisi.');
+        }
+
+        $pptk = (new PptkModel())->find($pptkId);
+        if (! $pptk || ! $this->canAccessSkpd((int) $pptk['skpd_id'])) {
+            return redirect()->to('/rka')->with('error', 'PPTK tidak valid atau akses ditolak.');
+        }
+
+        $payload = [
+            'pptk_id'       => $pptkId,
+            'kode_giat'     => $kodeGiat,
+            'nama_giat'     => $namaGiat,
+            'kode_sub_giat' => $kodeSubGiat,
+            'nama_sub_giat' => $namaSubGiat,
+            'pagu_anggaran' => $pagu,
+            'tahun'         => (string) $this->activeYear,
+        ];
+
+        if ($id > 0) {
+            $rkaModel->update($id, $payload);
+            return redirect()->to('/rka')->with('success', 'Data RKA berhasil diperbarui.');
+        }
+
+        $payload['created_at'] = date('Y-m-d H:i:s');
+        $rkaModel->insert($payload);
+        return redirect()->to('/rka')->with('success', 'Sub-Kegiatan RKA baru berhasil ditambahkan.');
+    }
+
+    public function deleteRka(int $id)
+    {
+        if (! $this->can('delete', 'rka')) {
+            return redirect()->to('/rka')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus pagu RKA.');
+        }
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($id);
+        if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return redirect()->to('/rka')->with('error', 'Akses ditolak.');
+        }
+        $rkaModel->delete($id);
+        return redirect()->to('/rka')->with('success', 'Data RKA berhasil dihapus.');
+    }
+
+    // ==================== PENGATURAN CETAK LAPORAN (REPORT SETTINGS) ====================
+    public function reportSettings()
+    {
+        if (! $this->canAccess('report-settings')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Kop & Penandatangan.');
+        }
+
+        $repModel = new ReportSettingModel();
+
+        if ($this->isSuper) {
+            $selectedSkpdId = (int) ($this->request->getGet('skpd_id') ?: ($this->userSkpdId ?: 97));
+        } elseif ($this->isKoordinator) {
+            $reqSkpd        = (int) ($this->request->getGet('skpd_id') ?: 0);
+            $selectedSkpdId = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : (int) $this->userSkpdId;
+        } else {
+            $selectedSkpdId = (int) $this->userSkpdId;
+        }
+
+        return $this->render('master/report_settings', [
+            'title'          => 'Pengaturan Kop Surat & Penandatangan',
+            'activeMenu'     => 'reports',
+            'selectedSkpdId' => $selectedSkpdId,
+            'setting'        => $repModel->getBySkpd($selectedSkpdId),
+            'skpdList'       => $this->getScopedSkpdDropdown(),
+        ]);
+    }
+
+    public function saveReportSettings()
+    {
+        if (! $this->can('edit', 'report-settings')) {
+            return redirect()->to('/report-settings')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengubah Kop & Penandatangan.');
+        }
+
+        $skpdId = ($this->isSuper || $this->isKoordinator)
+            ? (int) $this->request->getPost('skpdid')
+            : (int) $this->userSkpdId;
+
+        if (! $skpdId || ! $this->canAccessSkpd($skpdId)) {
+            return redirect()->back()->with('error', 'SKPD tidak valid atau di luar kewenangan.');
+        }
+
+        $kop1 = trim((string) $this->request->getPost('kop_line1'));
+        $kop2 = trim((string) $this->request->getPost('kop_line2'));
+        $kop3 = trim((string) $this->request->getPost('kop_line3'));
+
+        $payload = [
+            'skpdid'            => $skpdId,
+            'kop_surat'         => $kop1 . '|' . $kop2 . '|' . $kop3,
+            'nama_kepala'       => trim((string) $this->request->getPost('nama_kepala')),
+            'nip_kepala'        => trim((string) $this->request->getPost('nip_kepala')),
+            'pangkat_kepala'    => trim((string) $this->request->getPost('pangkat_kepala')),
+            'jabatan_kepala'    => trim((string) $this->request->getPost('jabatan_kepala')),
+            'nama_bendahara'    => trim((string) $this->request->getPost('nama_bendahara')),
+            'nip_bendahara'     => trim((string) $this->request->getPost('nip_bendahara')),
+            'pangkat_bendahara' => trim((string) $this->request->getPost('pangkat_bendahara')),
+            'jabatan_bendahara' => trim((string) $this->request->getPost('jabatan_bendahara')),
+        ];
+
+        $repModel = new ReportSettingModel();
+        $existing = $repModel->where('skpdid', $skpdId)->first();
+        if ($existing) {
+            $repModel->update($existing['id'], $payload);
+        } else {
+            $repModel->insert($payload);
+        }
+
+        return redirect()->to('/report-settings?skpd_id=' . $skpdId)->with('success', 'Pengaturan Kop Surat dan Penandatangan berhasil disimpan.');
+    }
+}
+

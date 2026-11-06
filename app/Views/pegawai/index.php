@@ -1,0 +1,372 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<?php
+  $exportQuery = http_build_query(array_filter([
+      'q'            => $search,
+      'skpd_id'      => $filterSkpd,
+      'scope'        => $filterScope ?? '',
+      'status_aktif' => $filterStatus ?? '',
+  ]));
+?>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Data Pegawai PPPK-PW</h1>
+    <p class="page-desc">
+      Master pegawai PPPK Paruh Waktu — Total <strong><?= number_format((int) $totalPegawai, 0, ',', '.') ?></strong> pegawai ditemukan
+      <?php if (($filterScope ?? '') === 'tree' && $filterSkpd): ?>
+        <span class="badge badge-info" style="margin-left:6px;">Akumulasi SKPD Induk + Sub-Unit</span>
+      <?php endif; ?>
+    </p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="<?= site_url('mutasi') ?>" class="btn btn-secondary">
+      <i class="bi bi-arrow-left-right"></i> Riwayat Mutasi & BUP
+    </a>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.add('show')">
+      <i class="bi bi-calculator"></i> Hitung Pajak TER Massal
+    </button>
+    <?php if ($isSuper): ?>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('importExcelModal').classList.add('show')">
+      <i class="bi bi-file-earmark-arrow-up"></i> Import Excel (.xlsx)
+    </button>
+    <?php endif; ?>
+    <a href="<?= site_url('pegawai/export') . ($exportQuery ? '?' . $exportQuery : '') ?>" class="btn btn-success">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+    <a href="<?= site_url('pegawai/create') ?>" class="btn btn-primary">
+      <i class="bi bi-person-plus"></i> Tambah Pegawai
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="<?= site_url('pegawai') ?>" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; align-items:flex-end;">
+    <?php if (! empty($canFilterSkpd)): ?>
+    <div style="flex:1.2; min-width:220px;">
+      <label class="form-label">Filter SKPD / Instansi</label>
+      <select name="skpd_id" class="form-select">
+        <option value="">-- Semua SKPD dalam Kewenangan --</option>
+        <?php foreach ($skpdList as $s): ?>
+          <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) $filterSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
+            <?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <?php endif; ?>
+
+    <div style="min-width:175px;">
+      <label class="form-label">Status Keaktifan</label>
+      <select name="status_aktif" class="form-select">
+        <option value="">-- Semua Status --</option>
+        <option value="Aktif" <?= ($filterStatus ?? '') === 'Aktif' ? 'selected' : '' ?>>Aktif</option>
+        <option value="nonaktif_all" <?= ($filterStatus ?? '') === 'nonaktif_all' ? 'selected' : '' ?>>Non-Aktif / Mutasi / BUP</option>
+        <option value="Pensiun/BUP" <?= ($filterStatus ?? '') === 'Pensiun/BUP' ? 'selected' : '' ?>>Pensiun / BUP</option>
+        <option value="Mengundurkan Diri" <?= ($filterStatus ?? '') === 'Mengundurkan Diri' ? 'selected' : '' ?>>Mengundurkan Diri</option>
+        <option value="PPPK Penuh Waktu" <?= ($filterStatus ?? '') === 'PPPK Penuh Waktu' ? 'selected' : '' ?>>Diangkat PPPK Penuh Waktu</option>
+      </select>
+    </div>
+
+    <div style="flex:1; min-width:220px;">
+      <label class="form-label">Cari Pegawai (Nama / NIP / NIK / Rekening)</label>
+      <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama, NIP, atau no. rekening...">
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Filter</button>
+      <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus)): ?>
+        <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary">Reset</a>
+      <?php endif; ?>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:48px;">No</th>
+          <th>Nama, NIP & Rekening Bank</th>
+          <th>SKPD / Unit Kerja</th>
+          <th>Jabatan, PTKP & Status</th>
+          <th class="text-right">Gaji Pokok</th>
+          <th class="text-right">Potongan</th>
+          <th class="text-right">Gaji Bersih</th>
+          <th class="text-center" style="width:125px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (empty($pegawaiList)): ?>
+        <tr>
+          <td colspan="8" class="text-center" style="padding:28px; color:var(--text-3);">Tidak ada data pegawai yang sesuai kriteria pencarian.</td>
+        </tr>
+        <?php else: ?>
+          <?php
+            $startNo = (($pager->getCurrentPage('default') - 1) * $pager->getPerPage('default')) + 1;
+            foreach ($pegawaiList as $idx => $p):
+              $gp    = (float) ($p['gapok'] ?? 0);
+              $tj    = (float) ($p['tunjangan'] ?? 0);
+              $pot   = (float) ($p['pajak'] ?? 0) + (float) ($p['iwp'] ?? 0) + (float) ($p['potongan'] ?? 0);
+              $net   = ($gp + $tj) - $pot;
+              $stAkt = $p['status_aktif'] ?? 'Aktif';
+              $mutPayload = [
+                  'id'           => (int) $p['id'],
+                  'nama'         => $p['nama'],
+                  'nip'          => $p['nip'],
+                  'idskpd'       => (int) $p['idskpd'],
+                  'nama_skpd'    => $p['nama_skpd'] ?: $p['skpd'],
+                  'status_aktif' => $stAkt,
+              ];
+          ?>
+          <tr style="<?= $stAkt !== 'Aktif' ? 'opacity:0.68;' : '' ?>">
+            <td><?= $startNo + $idx ?></td>
+            <td>
+              <div style="font-weight:700; color:var(--text);"><?= esc($p['nama']) ?></div>
+              <div style="font-size:0.76rem; color:var(--text-2);">NIP: <code><?= esc($p['nip']) ?></code></div>
+              <?php if (! empty($p['no_rekening'])): ?>
+                <div style="font-size:0.74rem; color:var(--success); font-weight:600; margin-top:2px;">
+                  <i class="bi bi-bank"></i> <?= esc($p['nama_bank'] ?: 'BANK KALSEL') ?>: <?= esc($p['no_rekening']) ?>
+                </div>
+              <?php else: ?>
+                <div style="font-size:0.73rem; color:var(--warning); margin-top:2px;">
+                  <i class="bi bi-exclamation-circle"></i> Rekening belum diisi
+                </div>
+              <?php endif; ?>
+            </td>
+            <td>
+              <div style="font-weight:600; font-size:0.81rem;"><?= esc($p['nama_skpd'] ?: $p['skpd']) ?></div>
+              <?php if (! empty($p['upt']) || ! empty($p['satker'])): ?>
+                <div style="font-size:0.75rem; color:var(--text-3);"><?= esc($p['upt'] ?: $p['satker']) ?></div>
+              <?php endif; ?>
+            </td>
+            <td>
+              <div style="font-size:0.81rem;"><?= esc($p['jabatan'] ?: '-') ?></div>
+              <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">
+                <?php if (! empty($p['golru'])): ?>
+                  <span class="badge badge-info">Gol <?= esc($p['golru']) ?></span>
+                <?php endif; ?>
+                <span class="badge badge-info"><?= esc($p['status_ptkp'] ?: 'TK/0') ?></span>
+                <?php if ($stAkt === 'Aktif'): ?>
+                  <span class="badge badge-success">Aktif</span>
+                <?php else: ?>
+                  <span class="badge badge-danger"><?= esc($stAkt) ?></span>
+                <?php endif; ?>
+              </div>
+            </td>
+            <td class="text-right">
+              <div><?= rupiah($gp) ?></div>
+              <?php if ($tj > 0): ?>
+                <div style="font-size:0.72rem; color:var(--text-3);">+Tunj <?= rupiah($tj) ?></div>
+              <?php endif; ?>
+            </td>
+            <td class="text-right" style="color:var(--error);">
+              <div><?= rupiah($pot) ?></div>
+              <div style="font-size:0.71rem; color:var(--text-3);">PPh: <?= rupiah($p['pajak'] ?? 0) ?></div>
+            </td>
+            <td class="text-right" style="font-weight:700; color:var(--success);"><?= rupiah($net) ?></td>
+            <td class="text-center">
+              <div style="display:inline-flex; gap:5px;">
+                <button type="button" class="btn btn-sm btn-secondary" title="Mutasi SKPD / Ubah Status Keaktifan"
+                  onclick='openMutasiModal(<?= json_encode($mutPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+                <a href="<?= site_url('pegawai/edit/' . $p['id']) ?>" class="btn btn-sm btn-secondary" title="Ubah Data & Rekening">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form action="<?= site_url('pegawai/delete/' . $p['id']) ?>" method="post" onsubmit="return confirm('Hapus pegawai <?= esc($p['nama'], 'js') ?>?');" style="margin:0;">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:12px;">
+    <div style="font-size:0.82rem; color:var(--text-3);">
+      Menampilkan <?= count($pegawaiList) ?> dari total <?= number_format((int) $totalPegawai, 0, ',', '.') ?> pegawai
+    </div>
+    <div>
+      <?= $pager->links('default') ?>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Mutasi SKPD / Ubah Status Pegawai -->
+<div class="modal-backdrop" id="mutasiModal">
+  <div class="modal-box">
+    <form action="<?= site_url('pegawai/mutasi') ?>" method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="pegawai_id" id="mut_id" value="0">
+      <div class="modal-header">
+        <span><i class="bi bi-arrow-left-right"></i> Mutasi SKPD / Ubah Status Keaktifan</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px;">
+          <div style="font-weight:700;" id="mut_nama">-</div>
+          <div style="font-size:0.78rem; color:var(--text-3);" id="mut_info">-</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Jenis Perubahan <span style="color:var(--error);">*</span></label>
+          <select name="jenis_perubahan" id="mut_jenis" class="form-select" onchange="syncMutasiForm()">
+            <option value="Perubahan Status">Perubahan Status Keaktifan (BUP / Berhenti / PPPK Penuh Waktu)</option>
+            <option value="Mutasi SKPD">Mutasi / Pindah Tugas Antar-SKPD / Sub-Unit</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="wrap_mut_skpd" style="display:none;">
+          <label class="form-label">SKPD / Sub-Unit Tujuan <span style="color:var(--error);">*</span></label>
+          <select name="ke_skpd_id" id="mut_ke_skpd" class="form-select">
+            <option value="">-- Pilih SKPD / Unit Kerja Tujuan --</option>
+            <?php foreach (($allSkpdList ?? $skpdList) as $s): ?>
+              <option value="<?= (int) $s['id_skpd'] ?>"><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group" id="wrap_mut_status">
+          <label class="form-label">Status Keaktifan Baru <span style="color:var(--error);">*</span></label>
+          <select name="status_baru" id="mut_status" class="form-select">
+            <option value="Pensiun/BUP">Pensiun / Mencapai BUP</option>
+            <option value="PPPK Penuh Waktu">Diangkat PPPK Penuh Waktu</option>
+            <option value="Mengundurkan Diri">Mengundurkan Diri / Putus Kontrak</option>
+            <option value="Nonaktif">Nonaktif Sementara</option>
+            <option value="Aktif">Aktif Kembali</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nomor SK / Dokumen Dasar</label>
+            <input type="text" name="no_sk" class="form-control" placeholder="Contoh: 800.1.2/145/BKD/2027">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tanggal Efektif Berlaku</label>
+            <input type="date" name="tgl_efektif" class="form-control" value="<?= date('Y-m-d') ?>" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Keterangan</label>
+          <input type="text" name="keterangan" class="form-control" placeholder="Catatan alasan mutasi / pemberhentian...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Hitung Massal Pajak PPh 21 TER & IWP -->
+<div class="modal-backdrop" id="recalcTaxModal">
+  <div class="modal-box">
+    <form action="<?= site_url('pegawai/recalc-tax') ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span><i class="bi bi-calculator"></i> Hitung Otomatis PPh 21 (TER) & IWP Massal</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--accent-soft); padding:12px 14px; border-radius:var(--radius-sm); font-size:0.82rem; color:var(--text-2); margin-bottom:14px;">
+          Menghitung ulang potongan <strong>PPh 21 Tarif Efektif Rata-Rata (TER - PP 58/2023)</strong> berdasarkan <code>Gaji Pokok + Tunjangan</code> dan golongan <code>Status PTKP</code> masing-masing pegawai aktif.
+        </div>
+
+        <?php if (! empty($canFilterSkpd)): ?>
+        <div class="form-group">
+          <label class="form-label">Lingkup SKPD yang Dihitung</label>
+          <select name="skpd_id" class="form-select">
+            <option value="0">-- Seluruh SKPD dalam Kewenangan Anda --</option>
+            <?php foreach ($skpdList as $s): ?>
+              <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) $filterSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
+                <?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem; font-weight:600;">
+            <input type="checkbox" name="recalc_iwp" value="1">
+            <span>Sekaligus seragamkan potongan IWP / BPJS Kesehatan sebesar 1% dari penghasilan bruto</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-lightning-charge"></i> Terapkan Perhitungan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<?php if ($isSuper): ?>
+<!-- Modal Import Pegawai Excel (.xlsx) -->
+<div class="modal-backdrop" id="importExcelModal">
+  <div class="modal-box" style="max-width:580px;">
+    <form action="<?= site_url('pegawai/import') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span><i class="bi bi-file-earmark-spreadsheet"></i> Import Data Pegawai via Excel (.xlsx)</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('importExcelModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--accent-soft); padding:12px 14px; border-radius:var(--radius-sm); margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div style="font-size:0.81rem; color:var(--text-2);">
+            Mendukung kolom <code>NO_REKENING</code>, <code>NAMA_BANK</code>, <code>NPWP</code>, <code>NO_BPJS</code>, dan <code>STATUS_PTKP</code>.<br>
+            Pemetaan SKPD &amp; UPT disesuaikan otomatis dengan master SKPD Pemprov Kalsel.
+          </div>
+          <a href="<?= site_url('pegawai/template') ?>" class="btn btn-sm btn-primary">
+            <i class="bi bi-download"></i> Unduh Template
+          </a>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Pilih Berkas Excel (.xlsx) <span style="color:var(--error);">*</span></label>
+          <input type="file" name="excel_file" class="form-control" accept=".xlsx" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Mode Import Data</label>
+          <select name="import_mode" class="form-select">
+            <option value="upsert">Sinkronisasi / Tambah &amp; Perbarui Berdasarkan NIP (Rekomendasi)</option>
+            <option value="replace">Ganti Seluruh Daftar Pegawai Sesuai File Excel (Replace Master)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('importExcelModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Mulai Import Pegawai</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+function syncMutasiForm() {
+  var isMutasi = document.getElementById('mut_jenis').value === 'Mutasi SKPD';
+  document.getElementById('wrap_mut_skpd').style.display = isMutasi ? 'block' : 'none';
+  document.getElementById('wrap_mut_status').style.display = isMutasi ? 'none' : 'block';
+}
+function openMutasiModal(p) {
+  document.getElementById('mut_id').value = p.id;
+  document.getElementById('mut_nama').textContent = p.nama + ' (' + p.nip + ')';
+  document.getElementById('mut_info').textContent = 'SKPD Saat Ini: ' + p.nama_skpd + ' · Status: ' + p.status_aktif;
+  document.getElementById('mut_ke_skpd').value = p.idskpd || '';
+  document.getElementById('mut_jenis').value = 'Perubahan Status';
+  syncMutasiForm();
+  document.getElementById('mutasiModal').classList.add('show');
+}
+</script>
+<?= $this->endSection() ?>

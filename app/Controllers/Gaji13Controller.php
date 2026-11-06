@@ -1,0 +1,382 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AuditLogger;
+use App\Models\Gaji13DetailModel;
+use App\Models\Gaji13Model;
+use App\Models\PegawaiModel;
+use App\Models\ReportSettingModel;
+use App\Models\RkaModel;
+
+class Gaji13Controller extends BaseController
+{
+    public function index()
+    {
+        if (! $this->canAccess('gaji13')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka modul Gaji Ke-13.');
+        }
+
+        if (! $this->isSuper && ($this->sysSettings['gaji13_enabled'] ?? '0') !== '1') {
+            return redirect()->to('/dashboard')->with('error', 'Modul Gaji Ke-13 saat ini belum dibuka oleh Administrator.');
+        }
+
+        $model  = new Gaji13Model();
+        $search = trim((string) $this->request->getGet('q'));
+
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdIds = null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? null : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        $list = $model->getList($this->activeYear, $skpdId, $search, $skpdIds);
+
+        return $this->render('gaji13/index', [
+            'title'      => 'Modul Gaji Ke-13',
+            'activeMenu' => 'gaji13',
+            'list'       => $list,
+            'search'     => $search,
+            'filterSkpd' => $skpdId,
+            'skpdList'   => $this->getScopedSkpdDropdown(),
+        ]);
+    }
+
+    public function create()
+    {
+        if (! $this->can('create', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan Gaji Ke-13.');
+        }
+
+        if (! $this->isSuper && ($this->sysSettings['gaji13_enabled'] ?? '0') !== '1') {
+            return redirect()->to('/dashboard')->with('error', 'Modul Gaji Ke-13 belum diaktifkan.');
+        }
+
+        $rkaModel = new RkaModel();
+        $rkaList  = $rkaModel->getWithDetails(
+            $this->activeYear,
+            ($this->isSuper || $this->isKoordinator) ? null : $this->userSkpdId,
+            null,
+            $this->isKoordinator ? $this->allowedSkpdIds : null
+        );
+
+        return $this->render('gaji13/create', [
+            'title'      => 'Proses Pembayaran Gaji Ke-13',
+            'activeMenu' => 'gaji13',
+            'rkaList'    => $rkaList,
+            'calcType'   => $this->sysSettings['gaji13_calc_type'] ?? 'fix',
+            'fixValue'   => (float) ($this->sysSettings['gaji13_fix_value'] ?? 600000),
+        ]);
+    }
+
+    public function employeesForRka()
+    {
+        $rkaId    = (int) $this->request->getGet('rka_id');
+        $calcType = (string) ($this->request->getGet('calc_type') ?: ($this->sysSettings['gaji13_calc_type'] ?? 'fix'));
+        $fixVal   = (float) ($this->request->getGet('nilai_fix') ?? ($this->sysSettings['gaji13_fix_value'] ?? 600000));
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($rkaId);
+        if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'RKA tidak valid.']);
+        }
+
+        $db       = \Config\Database::connect();
+        $paidRows = $db->query(
+            "SELECT d.employee_id FROM tb_gaji13_detail d
+             JOIN tb_gaji13 g ON g.id = d.gaji13_id
+             JOIN rka_settings r ON r.id = g.rka_id
+             JOIN pptk_settings pt ON pt.id = r.pptk_id
+             WHERE pt.skpd_id = ? AND g.year = ?",
+            [(int) $rka['skpd_id'], $this->activeYear]
+        )->getResultArray();
+        $paidIds = array_map(static fn ($x) => (int) $x['employee_id'], $paidRows);
+
+        $pegawaiModel = new PegawaiModel();
+        $employees    = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
+
+        $result = [];
+        foreach ($employees as $emp) {
+            $eid        = (int) $emp['id'];
+            $gapok      = (float) ($emp['gapok'] ?? 0);
+            $bulanKerja = 12.0;
+            $bruto      = ($calcType === 'fix') ? $fixVal : round($gapok * ($bulanKerja / 12.0), 2);
+            $pajak      = 0.0;
+            $total      = $bruto - $pajak;
+
+            $result[] = [
+                'id'          => $eid,
+                'nip'         => $emp['nip'],
+                'nama'        => $emp['nama'],
+                'jabatan'     => $emp['jabatan'],
+                'golru'       => $emp['golru'],
+                'gapok'       => $gapok,
+                'bulan_kerja' => $bulanKerja,
+                'bruto'       => $bruto,
+                'pajak'       => $pajak,
+                'total'       => $total,
+                'alreadyPaid' => in_array($eid, $paidIds, true),
+            ];
+        }
+
+        return $this->response->setJSON([
+            'success'   => true,
+            'rka'       => $rka,
+            'employees' => $result,
+        ]);
+    }
+
+    public function store()
+    {
+        if (! $this->can('create', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan Gaji Ke-13.');
+        }
+
+        $rkaId       = (int) $this->request->getPost('rka_id');
+        $calcType    = (string) ($this->request->getPost('jenis_perhitungan') ?: 'fix');
+        $fixVal      = (float) ($this->request->getPost('nilai_fix') ?: 600000);
+        $paymentDate = (string) $this->request->getPost('payment_date');
+        $selectedIds = (array) $this->request->getPost('emp_ids');
+
+        if (! $rkaId || $paymentDate === '' || empty($selectedIds)) {
+            return redirect()->back()->with('error', 'Pilih Sub-Kegiatan, tanggal pembayaran, dan minimal 1 pegawai penerima.');
+        }
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($rkaId);
+        if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
+        }
+
+        $gapokPost = (array) $this->request->getPost('gapok');
+        $bulanPost = (array) $this->request->getPost('bulan_kerja');
+        $brutoPost = (array) $this->request->getPost('bruto');
+        $pajakPost = (array) $this->request->getPost('pajak');
+
+        $detailRows = [];
+        $grandTotal = 0.0;
+
+        foreach ($selectedIds as $rawId) {
+            $eid   = (int) $rawId;
+            $gp    = (float) ($gapokPost[$eid] ?? 0);
+            $bln   = (float) ($bulanPost[$eid] ?? 12);
+            $bruto = (float) ($brutoPost[$eid] ?? ($calcType === 'fix' ? $fixVal : round($gp * $bln / 12, 2)));
+            $pjk   = (float) ($pajakPost[$eid] ?? 0);
+            $tot   = $bruto - $pjk;
+            $grandTotal += $tot;
+
+            $detailRows[] = [
+                'employee_id'  => $eid,
+                'gaji_pokok'   => $gp,
+                'bulan_kerja'  => $bln,
+                'gaji13_bruto' => $bruto,
+                'pajak'        => $pjk,
+                'iwp'          => 0,
+                'potongan'     => 0,
+                'total_amount' => $tot,
+                'created_at'   => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        $budget    = $rkaModel->getBudgetSummary($rkaId, $this->activeYear);
+        $guardMode = $this->sysSettings['budget_guard_mode'] ?? 'hard';
+        if ($budget['pagu'] > 0 && $grandTotal > $budget['sisa'] && $guardMode === 'hard') {
+            return redirect()->back()->with(
+                'error',
+                sprintf(
+                    'Pengajuan Gaji Ke-13 ditolak oleh Pengunci Pagu RKA! Total pencairan (%s) melebihi Sisa Pagu (%s).',
+                    rupiah($grandTotal),
+                    rupiah(max(0, $budget['sisa']))
+                )
+            );
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $g13Model = new Gaji13Model();
+        $g13Id    = (int) $g13Model->insert([
+            'year'              => $this->activeYear,
+            'rka_id'            => $rkaId,
+            'jenis_perhitungan' => $calcType,
+            'nilai_fix'         => $calcType === 'fix' ? $fixVal : null,
+            'payment_date'      => $paymentDate,
+            'total_employees'   => count($detailRows),
+            'total_amount'      => $grandTotal,
+            'nama_penerima'     => trim((string) $this->request->getPost('nama_penerima')) ?: 'Bendahara Pengeluaran',
+            'jabatan_penerima'  => trim((string) $this->request->getPost('jabatan_penerima')) ?: 'Bendahara Pengeluaran',
+            'notes'             => trim((string) $this->request->getPost('notes')) ?: null,
+            'workflow_status'   => 'draft',
+            'created_at'        => date('Y-m-d H:i:s'),
+        ], true);
+
+        $detailModel = new Gaji13DetailModel();
+        foreach ($detailRows as $dr) {
+            $dr['gaji13_id'] = $g13Id;
+            $detailModel->insert($dr);
+        }
+
+        $db->transComplete();
+
+        AuditLogger::log(
+            'CREATE_GAJI13',
+            "Membuat daftar Gaji Ke-13 TA {$this->activeYear} ({$rka['nama_skpd']}) sejumlah " . rupiah($grandTotal),
+            'tb_gaji13',
+            $g13Id,
+            null,
+            ['employees' => count($detailRows), 'total' => $grandTotal]
+        );
+
+        return redirect()->to('/gaji13/detail/' . $g13Id)->with('success', 'Pembayaran Gaji Ke-13 berhasil disimpan!');
+    }
+
+    public function detail(int $id)
+    {
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Data Gaji Ke-13 tidak ditemukan.');
+        }
+
+        $repModel = new ReportSettingModel();
+        return $this->render('gaji13/detail', [
+            'title'         => 'Rincian Gaji Ke-13 #' . $id,
+            'activeMenu'    => 'gaji13',
+            'header'        => $header,
+            'details'       => $model->getDetails($id),
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+        ]);
+    }
+
+    public function updateWorkflow(int $id)
+    {
+        if (! $this->can('verify', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi workflow SP2D Gaji Ke-13.');
+        }
+
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
+        }
+
+        $newStatus = trim((string) $this->request->getPost('workflow_status'));
+        if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+            $newStatus = 'draft';
+        }
+        if (($header['workflow_status'] ?? 'draft') === 'sp2d' && $newStatus !== 'sp2d' && ! $this->canVerify) {
+            return redirect()->back()->with('error', 'Transaksi SP2D Cair hanya dapat dibuka kembali oleh Koordinator SKPD / Admin.');
+        }
+
+        $model->update($id, [
+            'workflow_status' => $newStatus,
+            'no_sp2d'         => trim((string) $this->request->getPost('no_sp2d')) ?: null,
+            'tgl_sp2d'        => trim((string) $this->request->getPost('tgl_sp2d')) ?: null,
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ]);
+
+        AuditLogger::log('WORKFLOW_GAJI13', "Update status Gaji Ke-13 #{$id} -> " . workflow_label($newStatus), 'tb_gaji13', $id);
+
+        return redirect()->to('/gaji13/detail/' . $id)->with('success', 'Status pencairan Gaji Ke-13 diperbarui.');
+    }
+
+    public function exportBankCms(int $id)
+    {
+        if (! $this->can('export', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengunduh file CMS Bank Kalsel.');
+        }
+
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
+        }
+
+        $details = $model->getDetails($id);
+        $lines   = [implode(';', [
+            'NO_URUT', 'NO_REKENING_TUJUAN', 'NAMA_PEMILIK_REKENING', 'NAMA_BANK',
+            'KODE_BANK', 'NOMINAL_BERSIH', 'NIP_PEGAWAI', 'KETERANGAN_TRANSFER',
+        ])];
+
+        foreach ($details as $idx => $d) {
+            $bank   = strtoupper(trim((string) ($d['nama_bank'] ?: 'BANK KALSEL')));
+            $kdBank = str_contains($bank, 'KALSEL') ? '122' : '000';
+            $norek  = preg_replace('/\s+/', '', (string) ($d['no_rekening'] ?? ''));
+            $nmRek  = trim((string) ($d['nama_rekening'] ?: $d['nama']));
+            $net    = (int) round((float) $d['total_amount']);
+            $ket    = "GAJI KE-13 PPPK-PW TA {$header['year']} - {$header['nama_skpd']}";
+
+            $lines[] = implode(';', [
+                $idx + 1,
+                $norek !== '' ? $norek : 'BELUM_DIISI',
+                str_replace(';', ',', $nmRek),
+                $bank,
+                $kdBank,
+                $net,
+                $d['nip'],
+                str_replace(';', ',', mb_substr($ket, 0, 80)),
+            ]);
+        }
+
+        AuditLogger::log('EXPORT_BANK_CMS', "Mengunduh CMS Bank Kalsel Gaji Ke-13 #{$id}", 'tb_gaji13', $id);
+
+        $slugSkpd = preg_replace('/[^A-Za-z0-9]/', '_', (string) $header['nama_skpd']);
+        $filename = "CMS_BankKalsel_Gaji13_{$slugSkpd}_{$header['year']}.csv";
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody("\xEF\xBB\xBF" . implode("\r\n", $lines));
+    }
+
+    public function printDaftar(int $id)
+    {
+        if (! $this->can('export', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak daftar Gaji Ke-13.');
+        }
+
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Data tidak ditemukan.');
+        }
+        $repModel = new ReportSettingModel();
+        return view('gaji13/print_daftar', [
+            'header'        => $header,
+            'details'       => $model->getDetails($id),
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+        ]);
+    }
+
+    public function delete(int $id)
+    {
+        if (! $this->can('delete', 'gaji13')) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus pengajuan Gaji Ke-13.');
+        }
+
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
+        }
+        if (($header['workflow_status'] ?? 'draft') === 'sp2d') {
+            return redirect()->back()->with('error', 'Daftar Gaji Ke-13 berstatus SP2D Cair terkunci.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+        $db->table('tb_gaji13_detail')->where('gaji13_id', $id)->delete();
+        $model->delete($id);
+        $db->transComplete();
+
+        AuditLogger::log('DELETE_GAJI13', "Menghapus daftar Gaji Ke-13 #{$id} ({$header['nama_skpd']})", 'tb_gaji13', $id);
+
+        return redirect()->to('/gaji13')->with('success', 'Data Gaji Ke-13 berhasil dihapus.');
+    }
+}

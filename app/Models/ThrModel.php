@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class ThrModel extends Model
+{
+    protected $table            = 'tb_thr';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = 'array';
+    protected $allowedFields    = [
+        'year', 'rka_id', 'jenis_perhitungan', 'nilai_fix', 'payment_date',
+        'total_employees', 'total_amount', 'nama_penerima', 'jabatan_penerima',
+        'notes', 'workflow_status', 'no_sp2d', 'tgl_sp2d', 'created_at', 'updated_at',
+    ];
+
+    public function getList(int $year, ?int $skpdId = null, ?string $search = null, ?array $skpdIds = null): array
+    {
+        $builder = $this->db->table('tb_thr t')
+            ->select('t.*, r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, pt.nama_pptk, s.nama_skpd')
+            ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+            ->where('t.year', $year);
+
+        if (! empty($skpdIds)) {
+            $builder->whereIn('pt.skpd_id', $skpdIds);
+        } elseif ($skpdId) {
+            $builder->where('pt.skpd_id', $skpdId);
+        }
+
+        if (! empty($search)) {
+            $builder->groupStart()
+                ->like('s.nama_skpd', $search)
+                ->orLike('r.nama_sub_giat', $search)
+                ->orLike('t.nama_penerima', $search)
+                ->groupEnd();
+        }
+
+        return $builder->orderBy('t.id', 'DESC')->get()->getResultArray();
+    }
+
+    public function getFullHeader(int $id): ?array
+    {
+        return $this->db->table('tb_thr t')
+            ->select('t.*, r.kode_giat, r.nama_giat, r.kode_sub_giat, r.nama_sub_giat, r.pagu_anggaran,
+                      pt.skpd_id, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, s.nama_skpd, s.kode_skpd')
+            ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+            ->where('t.id', $id)
+            ->get()
+            ->getRowArray();
+    }
+
+    public function getDetails(int $thrId): array
+    {
+        return $this->db->table('tb_thr_detail d')
+            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.no_rekening, e.nama_bank, e.nama_rekening, e.npwp')
+            ->join('pegawai_pw e', 'e.id = d.employee_id', 'inner')
+            ->where('d.thr_id', $thrId)
+            ->orderBy('e.nama', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+}
+

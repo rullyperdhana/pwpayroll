@@ -1,0 +1,196 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<?php
+  $missingRekCount = 0;
+  foreach ($details as $dt) {
+      if (empty($dt['no_rekening'])) {
+          $missingRekCount++;
+      }
+  }
+  $wf = $header['workflow_status'] ?? 'draft';
+?>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      Rincian Pembayaran Gaji — <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?>
+      <span style="margin-left:8px; vertical-align:middle;"><?= workflow_badge($wf) ?></span>
+    </h1>
+    <p class="page-desc"><?= esc($header['nama_skpd']) ?> · Sub-Kegiatan <?= esc($header['kode_sub_giat']) ?></p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="<?= site_url('payment') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Daftar Gaji</a>
+    <a href="<?= site_url('payment/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
+      <i class="bi bi-printer"></i> Cetak Daftar Gaji
+    </a>
+    <a href="<?= site_url('payment/print-kwitansi/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
+      <i class="bi bi-receipt-cutoff"></i> Cetak Kwitansi
+    </a>
+    <a href="<?= site_url('payment/print-sptjm/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
+      <i class="bi bi-shield-check"></i> Cetak SPTJM
+    </a>
+    <a href="<?= site_url('payment/export-bank/' . $header['id']) ?>" class="btn btn-success">
+      <i class="bi bi-bank"></i> Export CMS Bank Kalsel
+    </a>
+    <a href="<?= site_url('payment/export/' . $header['id']) ?>" class="btn btn-secondary">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+  </div>
+</div>
+
+<?php if ($missingRekCount > 0): ?>
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <span>Terdapat <strong><?= $missingRekCount ?> pegawai</strong> dalam daftar ini yang belum memiliki Nomor Rekening Bank Kalsel pada Master Pegawai. Harap lengkapi sebelum mengunggah file CMS ke Bank Kalsel.</span>
+</div>
+<?php endif; ?>
+
+<div class="card">
+  <div class="grid-3">
+    <div>
+      <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">SKPD & Sub-Kegiatan</div>
+      <div style="font-weight:700; margin-top:4px;"><?= esc($header['nama_skpd']) ?></div>
+      <div style="font-size:0.83rem; color:var(--text-2); margin-top:2px;">
+        <code><?= esc($header['kode_sub_giat']) ?></code> — <?= esc($header['nama_sub_giat']) ?>
+      </div>
+      <?php if (! empty($budget) && $budget['pagu'] > 0): ?>
+        <div style="font-size:0.76rem; color:var(--text-3); margin-top:6px;">
+          Serapan Pagu RKA: <strong><?= $budget['persen'] ?>%</strong> (Sisa: <?= rupiah($budget['sisa']) ?>)
+        </div>
+      <?php endif; ?>
+    </div>
+    <div>
+      <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">Pejabat Pelaksana & Kwitansi</div>
+      <div style="font-size:0.84rem; margin-top:4px;"><strong>PPTK:</strong> <?= esc($header['nama_pptk'] ?: '-') ?> (<?= esc($header['nip_pptk'] ?: '-') ?>)</div>
+      <div style="font-size:0.84rem;"><strong>Penerima:</strong> <?= esc($header['nama_penerima'] ?: '-') ?> (<?= esc($header['jabatan_penerima'] ?: '-') ?>)</div>
+      <div style="font-size:0.82rem; color:var(--text-3);"><strong>Tanggal Bayar:</strong> <?= tgl_indo($header['payment_date']) ?></div>
+    </div>
+    <div style="background:var(--accent-soft); padding:14px 16px; border-radius:var(--radius-sm);">
+      <div style="font-size:0.75rem; color:var(--accent); text-transform:uppercase; font-weight:700;">Total Dibayarkan (<?= (int) $header['total_employees'] ?> Pegawai)</div>
+      <div style="font-size:1.45rem; font-weight:800; color:var(--accent); margin-top:2px;"><?= rupiah($header['total_amount']) ?></div>
+      <div style="font-size:0.76rem; color:var(--text-2); font-style:italic; margin-top:2px;">Terbilang: <?= esc(terbilang($header['total_amount'])) ?></div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel Workflow Pencairan SPP / SPM / SP2D SIPD-RI -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+    <h3 style="font-size:0.98rem; font-weight:700; margin:0;">
+      <i class="bi bi-diagram-3"></i> Alur Verifikasi & Pencairan SIPD-RI (SPP &rarr; SPM &rarr; SP2D)
+    </h3>
+    <span style="font-size:0.78rem; color:var(--text-3);">Status Saat Ini: <?= workflow_badge($wf) ?></span>
+  </div>
+
+  <form action="<?= site_url('payment/workflow/' . $header['id']) ?>" method="post">
+    <?= csrf_field() ?>
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label">Tahapan Pencairan</label>
+        <select name="workflow_status" class="form-select">
+          <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>1. Draft Operator SKPD</option>
+          <option value="verified" <?= $wf === 'verified' ? 'selected' : '' ?>>2. Terverifikasi Kasubbag Keuangan</option>
+          <option value="spm" <?= $wf === 'spm' ? 'selected' : '' ?>>3. SPM Diajukan ke BPKAD</option>
+          <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>4. SP2D Terbit / Cair Bank Kalsel</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nomor SPP / SPM SIPD</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP">
+          <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nomor & Tanggal SP2D Cair</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" name="no_sp2d" class="form-control" value="<?= esc($header['no_sp2d'] ?? '') ?>" placeholder="No. SP2D BPKAD">
+          <input type="date" name="tgl_sp2d" class="form-control" style="max-width:155px;" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2-circle"></i> Simpan Status & Dokumen SP2D</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <h3 style="font-size:1rem; font-weight:700;">Daftar Nominatif Pegawai Penerima (<?= count($details) ?> Orang)</h3>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:45px;">No</th>
+          <th>Nama Pegawai, NIP & Rekening</th>
+          <th>Jabatan / Gol</th>
+          <th class="text-right">Gaji Pokok</th>
+          <th class="text-right">Tunjangan</th>
+          <th class="text-right">Pajak</th>
+          <th class="text-right">IWP / BPJS</th>
+          <th class="text-right">Potongan Lain</th>
+          <th class="text-right">Jumlah Bersih</th>
+          <th class="text-center">Slip QR</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php
+          $sGapok = 0; $sTunj = 0; $sPjk = 0; $sIwp = 0; $sPot = 0; $sNet = 0;
+          foreach ($details as $i => $d):
+            $sGapok += (float) $d['gaji_pokok'];
+            $sTunj  += (float) $d['tunjangan'];
+            $sPjk   += (float) $d['pajak'];
+            $sIwp   += (float) $d['iwp'];
+            $sPot   += (float) $d['potongan'];
+            $sNet   += (float) $d['total_amount'];
+        ?>
+        <tr>
+          <td><?= $i + 1 ?></td>
+          <td>
+            <div style="font-weight:700;"><?= esc($d['nama']) ?></div>
+            <div style="font-size:0.75rem; color:var(--text-3);">NIP: <?= esc($d['nip']) ?></div>
+            <?php if (! empty($d['no_rekening'])): ?>
+              <div style="font-size:0.73rem; color:var(--success);"><i class="bi bi-bank"></i> <?= esc($d['nama_bank'] ?: 'BANK KALSEL') ?> — <?= esc($d['no_rekening']) ?></div>
+            <?php else: ?>
+              <div style="font-size:0.73rem; color:var(--warning);">Rekening belum diisi</div>
+            <?php endif; ?>
+          </td>
+          <td>
+            <div style="font-size:0.81rem;"><?= esc($d['jabatan'] ?: '-') ?></div>
+            <?php if (! empty($d['golru'])): ?>
+              <span class="badge badge-info"><?= esc($d['golru']) ?></span>
+            <?php endif; ?>
+          </td>
+          <td class="text-right"><?= rupiah($d['gaji_pokok']) ?></td>
+          <td class="text-right"><?= rupiah($d['tunjangan']) ?></td>
+          <td class="text-right"><?= rupiah($d['pajak']) ?></td>
+          <td class="text-right"><?= rupiah($d['iwp']) ?></td>
+          <td class="text-right"><?= rupiah($d['potongan']) ?></td>
+          <td class="text-right" style="font-weight:800; color:var(--success);"><?= rupiah($d['total_amount']) ?></td>
+          <td class="text-center">
+            <a href="<?= site_url('payment/print-slip/' . $header['id'] . '/' . $d['employee_id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Slip Gaji Ber-QR Code">
+              <i class="bi bi-qr-code"></i> Slip
+            </a>
+          </td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--field); font-weight:800;">
+          <td colspan="3" class="text-right">JUMLAH TOTAL</td>
+          <td class="text-right"><?= rupiah($sGapok) ?></td>
+          <td class="text-right"><?= rupiah($sTunj) ?></td>
+          <td class="text-right"><?= rupiah($sPjk) ?></td>
+          <td class="text-right"><?= rupiah($sIwp) ?></td>
+          <td class="text-right"><?= rupiah($sPot) ?></td>
+          <td class="text-right" style="color:var(--success);"><?= rupiah($sNet) ?></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+<?= $this->endSection() ?>

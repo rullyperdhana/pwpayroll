@@ -1,0 +1,593 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AuditLogger;
+use App\Libraries\PegawaiExcelImporter;
+use App\Libraries\TaxCalculator;
+use App\Models\MutasiModel;
+use App\Models\PegawaiModel;
+use App\Models\SkpdModel;
+use ZipArchive;
+
+class PegawaiController extends BaseController
+{
+    public function index()
+    {
+        if (! $this->canAccess('pegawai')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Data Pegawai.');
+        }
+
+        $pegawaiModel = new PegawaiModel();
+        $skpdModel    = new SkpdModel();
+
+        $search      = trim((string) $this->request->getGet('q'));
+        $scope       = trim((string) $this->request->getGet('scope'));
+        $statusAktif = trim((string) $this->request->getGet('status_aktif')) ?: null;
+
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
+                ? (int) $this->request->getGet('skpd_id')
+                : null;
+            $skpdIds = ($skpdId && $scope === 'tree') ? $skpdModel->getSubtreeIds($skpdId) : null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
+                ? (int) $this->request->getGet('skpd_id')
+                : null;
+            if ($reqSkpd && $this->canAccessSkpd($reqSkpd)) {
+                $skpdId  = $reqSkpd;
+                $skpdIds = ($scope === 'tree') ? $skpdModel->getSubtreeIds($reqSkpd) : null;
+            } else {
+                $skpdId  = null;
+                $skpdIds = $this->allowedSkpdIds;
+            }
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, 25, $skpdIds, $statusAktif);
+
+        return $this->render('pegawai/index', [
+            'title'         => 'Data Pegawai PPPK-PW',
+            'activeMenu'    => 'pegawai',
+            'pegawaiList'   => $pegawaiList,
+            'pager'         => $pegawaiModel->pager,
+            'totalPegawai'  => $pegawaiModel->pager->getTotal('default'),
+            'search'        => $search,
+            'filterSkpd'    => $skpdId,
+            'filterScope'   => $scope,
+            'filterStatus'  => $statusAktif,
+            'skpdList'      => $this->getScopedSkpdDropdown(),
+            'allSkpdList'   => $skpdModel->getOrderedForDropdown(),
+        ]);
+    }
+
+    public function form(?int $id = null)
+    {
+        $act = $id ? 'edit' : 'create';
+        if (! $this->can($act, 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} data pegawai.");
+        }
+
+        $pegawaiModel = new PegawaiModel();
+
+        $pegawai = null;
+        if ($id) {
+            $pegawai = $pegawaiModel->find($id);
+            if (! $pegawai) {
+                return redirect()->to('/pegawai')->with('error', 'Data pegawai tidak ditemukan.');
+            }
+            if (! $this->canAccessSkpd((int) $pegawai['idskpd'])) {
+                return redirect()->to('/pegawai')->with('error', 'Akses ditolak ke pegawai SKPD lain.');
+            }
+        }
+
+        return $this->render('pegawai/form', [
+            'title'       => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
+            'activeMenu'  => 'pegawai',
+            'pegawai'     => $pegawai,
+            'skpdList'    => $this->getScopedSkpdDropdown(),
+            'ptkpOptions' => TaxCalculator::PTKP_OPTIONS,
+        ]);
+    }
+
+    public function save()
+    {
+        $id  = (int) $this->request->getPost('id');
+        $act = $id > 0 ? 'edit' : 'create';
+        if (! $this->can($act, 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} data pegawai.");
+        }
+
+        $pegawaiModel = new PegawaiModel();
+        $skpdModel    = new SkpdModel();
+        $nip  = trim((string) $this->request->getPost('nip'));
+        $nama = trim((string) $this->request->getPost('nama'));
+
+        if ($nip === '' || $nama === '') {
+            return redirect()->back()->withInput()->with('error', 'NIP dan Nama Lengkap pegawai wajib diisi.');
+        }
+
+        if ($this->isSuper || $this->isKoordinator) {
+            $idskpd = (int) ($this->request->getPost('idskpd') ?: $this->userSkpdId);
+            if (! $this->canAccessSkpd($idskpd)) {
+                return redirect()->back()->withInput()->with('error', 'SKPD yang dipilih di luar kewenangan Anda.');
+            }
+        } else {
+            $idskpd = (int) $this->userSkpdId;
+        }
+
+        $existing = null;
+        if ($id > 0) {
+            $existing = $pegawaiModel->find($id);
+            if (! $existing) {
+                return redirect()->to('/pegawai')->with('error', 'Data pegawai tidak ditemukan.');
+            }
+            if (! $this->canAccessSkpd((int) $existing['idskpd'])) {
+                return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+            }
+        }
+
+        $skpdRow     = $skpdModel->find($idskpd);
+        $namaSkpd    = $skpdRow['nama_skpd'] ?? '';
+        $statusAktif = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
+        $tglNonaktif = trim((string) $this->request->getPost('tgl_nonaktif')) ?: null;
+        if ($statusAktif === 'Aktif') {
+            $tglNonaktif = null;
+        } elseif ($tglNonaktif === null) {
+            $tglNonaktif = date('Y-m-d');
+        }
+
+        $payload = [
+            'idskpd'        => $idskpd,
+            'nip'           => $nip,
+            'nama'          => $nama,
+            'tempat_lahir'  => trim((string) $this->request->getPost('tempat_lahir')),
+            'tgl_lahir'     => $this->request->getPost('tgl_lahir') ?: null,
+            'jk'            => trim((string) $this->request->getPost('jk')),
+            'status'        => trim((string) $this->request->getPost('status')) ?: 'PPPK Paruh Waktu',
+            'agama'         => trim((string) $this->request->getPost('agama')),
+            'nik'           => trim((string) $this->request->getPost('nik')),
+            'golru'         => trim((string) $this->request->getPost('golru')),
+            'tmt_golru'     => $this->request->getPost('tmt_golru') ?: null,
+            'jabatan'       => trim((string) $this->request->getPost('jabatan')),
+            'eselon'        => trim((string) $this->request->getPost('eselon')),
+            'jenis_jabatan' => trim((string) $this->request->getPost('jenis_jabatan')),
+            'tmt_jabatan'   => $this->request->getPost('tmt_jabatan') ?: null,
+            'skpd'          => $namaSkpd,
+            'upt'           => trim((string) $this->request->getPost('upt')),
+            'satker'        => trim((string) $this->request->getPost('satker')),
+            'mk_thn'        => trim((string) $this->request->getPost('mk_thn')) ?: '0',
+            'mk_bln'        => trim((string) $this->request->getPost('mk_bln')) ?: '0',
+            'tk_ijazah'     => trim((string) $this->request->getPost('tk_ijazah')),
+            'nm_pendidikan' => trim((string) $this->request->getPost('nm_pendidikan')),
+            'th_lulus'      => trim((string) $this->request->getPost('th_lulus')),
+            'keterangan'    => trim((string) $this->request->getPost('keterangan')),
+            'no_rekening'   => trim((string) $this->request->getPost('no_rekening')) ?: null,
+            'nama_bank'     => trim((string) ($this->request->getPost('nama_bank') ?: 'BANK KALSEL')),
+            'nama_rekening' => trim((string) ($this->request->getPost('nama_rekening') ?: $nama)),
+            'npwp'          => trim((string) $this->request->getPost('npwp')) ?: null,
+            'no_bpjs'       => trim((string) $this->request->getPost('no_bpjs')) ?: null,
+            'status_ptkp'   => trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0')),
+            'status_aktif'  => $statusAktif,
+            'tgl_nonaktif'  => $tglNonaktif,
+            'gapok'         => (float) ($this->request->getPost('gapok') ?: 0),
+            'tunjangan'     => (float) ($this->request->getPost('tunjangan') ?: 0),
+            'pajak'         => (float) ($this->request->getPost('pajak') ?: 0),
+            'iwp'           => (float) ($this->request->getPost('iwp') ?: 0),
+            'potongan'      => (float) ($this->request->getPost('potongan') ?: 0),
+            'updated_at'    => date('Y-m-d H:i:s'),
+        ];
+
+        if ($id > 0 && $existing) {
+            $pegawaiModel->update($id, $payload);
+
+            $auditFields = ['idskpd', 'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'no_rekening', 'status_ptkp', 'status_aktif'];
+            $oldDiff     = [];
+            $newDiff     = [];
+            foreach ($auditFields as $af) {
+                if ((string) ($existing[$af] ?? '') !== (string) ($payload[$af] ?? '')) {
+                    $oldDiff[$af] = $existing[$af] ?? null;
+                    $newDiff[$af] = $payload[$af] ?? null;
+                }
+            }
+            if (! empty($newDiff)) {
+                AuditLogger::log(
+                    'UPDATE_PEGAWAI',
+                    "Memperbarui komponen gaji/data pegawai {$nama} ({$nip})",
+                    'pegawai_pw',
+                    $id,
+                    $oldDiff,
+                    $newDiff
+                );
+            }
+
+            return redirect()->to('/pegawai')->with('success', 'Data pegawai ' . $nama . ' berhasil diperbarui.');
+        }
+
+        $payload['created_at'] = date('Y-m-d H:i:s');
+        $newId = (int) $pegawaiModel->insert($payload, true);
+
+        AuditLogger::log(
+            'CREATE_PEGAWAI',
+            "Menambahkan pegawai baru {$nama} ({$nip}) pada {$namaSkpd}",
+            'pegawai_pw',
+            $newId,
+            null,
+            ['nip' => $nip, 'idskpd' => $idskpd, 'gapok' => $payload['gapok']]
+        );
+
+        return redirect()->to('/pegawai')->with('success', 'Pegawai baru ' . $nama . ' berhasil ditambahkan.');
+    }
+
+    /**
+     * AJAX endpoint for TaxCalculator preview on employee form.
+     */
+    public function previewTax()
+    {
+        $gapok = (float) ($this->request->getGet('gapok') ?: 0);
+        $tunj  = (float) ($this->request->getGet('tunjangan') ?: 0);
+        $ptkp  = trim((string) ($this->request->getGet('ptkp') ?: 'TK/0'));
+        $pot   = (float) ($this->request->getGet('potongan') ?: 0);
+
+        return $this->response->setJSON([
+            'success' => true,
+            'data'    => TaxCalculator::calculateComponents($gapok, $tunj, $ptkp, $pot),
+        ]);
+    }
+
+    /**
+     * Bulk recalculate PPh 21 TER (and optionally 1% IWP) for employees in selected/scoped SKPD.
+     */
+    public function recalculateTaxBulk()
+    {
+        $targetSkpdId = (int) ($this->request->getPost('skpd_id') ?: 0);
+        $includeIwp   = $this->request->getPost('recalc_iwp') === '1';
+
+        $db      = \Config\Database::connect();
+        $builder = $db->table('pegawai_pw')->where('status_aktif', 'Aktif');
+
+        if ($this->isSuper) {
+            if ($targetSkpdId > 0) {
+                $builder->where('idskpd', $targetSkpdId);
+            }
+        } elseif ($this->isKoordinator) {
+            if ($targetSkpdId > 0 && $this->canAccessSkpd($targetSkpdId)) {
+                $builder->where('idskpd', $targetSkpdId);
+            } else {
+                $builder->whereIn('idskpd', $this->allowedSkpdIds ?: [0]);
+            }
+        } else {
+            $builder->where('idskpd', (int) $this->userSkpdId);
+        }
+
+        $rows    = $builder->get()->getResultArray();
+        $updated = 0;
+
+        $db->transStart();
+        foreach ($rows as $r) {
+            $calc = TaxCalculator::calculateComponents(
+                (float) ($r['gapok'] ?? 0),
+                (float) ($r['tunjangan'] ?? 0),
+                (string) ($r['status_ptkp'] ?: 'TK/0'),
+                (float) ($r['potongan'] ?? 0)
+            );
+            $upd = ['pajak' => $calc['pajak']];
+            if ($includeIwp) {
+                $upd['iwp'] = $calc['iwp'];
+            }
+            $db->table('pegawai_pw')->where('id', (int) $r['id'])->update($upd);
+            $updated++;
+        }
+        $db->transComplete();
+
+        AuditLogger::log(
+            'BULK_RECALC_TAX',
+            "Hitung massal PPh 21 TER" . ($includeIwp ? ' & IWP 1%' : '') . " untuk {$updated} pegawai",
+            'pegawai_pw',
+            $targetSkpdId ?: null
+        );
+
+        return redirect()->back()->with('success', "Perhitungan otomatis PPh 21 (TER)" . ($includeIwp ? ' & IWP 1%' : '') . " berhasil diterapkan pada {$updated} pegawai aktif.");
+    }
+
+    /**
+     * Riwayat Mutasi & Status Keaktifan Pegawai page.
+     */
+    public function mutasiIndex()
+    {
+        if (! $this->canAccess('mutasi')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Mutasi & Status BUP.');
+        }
+
+        $mutasiModel = new MutasiModel();
+        $pegModel    = new PegawaiModel();
+        $search      = trim((string) $this->request->getGet('q')) ?: null;
+
+        $bupWarnings = $pegModel->getBupWarnings($this->activeYear, $this->allowedSkpdIds, 50);
+
+        return $this->render('pegawai/mutasi', [
+            'title'       => 'Mutasi & Status Keaktifan Pegawai',
+            'activeMenu'  => 'mutasi',
+            'list'        => $mutasiModel->getList($this->allowedSkpdIds, $search, 200),
+            'bupWarnings' => $bupWarnings,
+            'search'      => $search ?? '',
+        ]);
+    }
+
+    /**
+     * Execute employee SKPD mutation or status change without deleting historical payroll rows.
+     */
+    public function processMutasi()
+    {
+        if (! $this->can('create', 'mutasi')) {
+            return redirect()->to('/mutasi')->with('error', 'Akses ditolak: Anda tidak memiliki izin memproses mutasi pegawai.');
+        }
+
+        $pegId        = (int) $this->request->getPost('pegawai_id');
+        $jenis        = trim((string) $this->request->getPost('jenis_perubahan'));
+        $keSkpdId     = (int) ($this->request->getPost('ke_skpd_id') ?: 0);
+        $statusBaru   = trim((string) ($this->request->getPost('status_baru') ?: 'Aktif'));
+        $noSk         = trim((string) $this->request->getPost('no_sk')) ?: null;
+        $tglEfektif   = trim((string) ($this->request->getPost('tgl_efektif') ?: date('Y-m-d')));
+        $keterangan   = trim((string) $this->request->getPost('keterangan')) ?: null;
+
+        $pegModel = new PegawaiModel();
+        $peg      = $pegModel->find($pegId);
+        if (! $peg || ! $this->canAccessSkpd((int) $peg['idskpd'])) {
+            return redirect()->back()->with('error', 'Pegawai tidak ditemukan atau di luar akses SKPD Anda.');
+        }
+
+        $dariSkpdId    = (int) $peg['idskpd'];
+        $statusSebelum = (string) ($peg['status_aktif'] ?? 'Aktif');
+        $skpdModel     = new SkpdModel();
+
+        $updateData = ['updated_at' => date('Y-m-d H:i:s')];
+
+        if ($jenis === 'Mutasi SKPD') {
+            if ($keSkpdId <= 0 || $keSkpdId === $dariSkpdId) {
+                return redirect()->back()->with('error', 'Pilih SKPD / Unit Kerja tujuan yang berbeda dari SKPD asal.');
+            }
+            $skpdTujuan = $skpdModel->find($keSkpdId);
+            if (! $skpdTujuan) {
+                return redirect()->back()->with('error', 'SKPD tujuan tidak ditemukan.');
+            }
+            $updateData['idskpd']       = $keSkpdId;
+            $updateData['skpd']         = $skpdTujuan['nama_skpd'];
+            $updateData['status_aktif'] = 'Aktif';
+            $updateData['tgl_nonaktif'] = null;
+            $statusBaru                 = 'Aktif';
+        } else {
+            $keSkpdId                   = $dariSkpdId;
+            $updateData['status_aktif'] = $statusBaru;
+            $updateData['tgl_nonaktif'] = ($statusBaru === 'Aktif') ? null : $tglEfektif;
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $pegModel->update($pegId, $updateData);
+
+        (new MutasiModel())->insert([
+            'pegawai_id'      => $pegId,
+            'nip'             => $peg['nip'],
+            'nama_pegawai'    => $peg['nama'],
+            'jenis_perubahan' => $jenis,
+            'dari_skpd_id'    => $dariSkpdId,
+            'ke_skpd_id'      => $keSkpdId,
+            'status_sebelum'  => $statusSebelum,
+            'status_sesudah'  => $statusBaru,
+            'no_sk'           => $noSk,
+            'tgl_efektif'     => $tglEfektif,
+            'keterangan'      => $keterangan,
+            'created_by'      => (int) $this->session->get('user_id'),
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+
+        $db->transComplete();
+
+        AuditLogger::log(
+            'MUTASI_PEGAWAI',
+            "{$jenis}: {$peg['nama']} ({$peg['nip']}) -> Status: {$statusBaru}",
+            'pegawai_pw',
+            $pegId,
+            ['idskpd' => $dariSkpdId, 'status_aktif' => $statusSebelum],
+            ['idskpd' => $keSkpdId, 'status_aktif' => $statusBaru, 'no_sk' => $noSk]
+        );
+
+        return redirect()->back()->with('success', "Perubahan mutasi/status pegawai {$peg['nama']} berhasil disimpan dan tercatat dalam riwayat.");
+    }
+
+    public function delete(int $id)
+    {
+        if (! $this->can('delete', 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin menghapus data pegawai.');
+        }
+
+        $pegawaiModel = new PegawaiModel();
+        $pegawai      = $pegawaiModel->find($id);
+        if (! $pegawai) {
+            return redirect()->to('/pegawai')->with('error', 'Data pegawai tidak ditemukan.');
+        }
+        if (! $this->canAccessSkpd((int) $pegawai['idskpd'])) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+        }
+
+        // Prevent deleting if historical payroll rows exist -> advise status nonaktif instead
+        $db     = \Config\Database::connect();
+        $hasPay = (int) $db->table('tb_payment_detail')->where('employee_id', $id)->countAllResults();
+        if ($hasPay > 0) {
+            return redirect()->to('/pegawai')->with(
+                'error',
+                "Pegawai {$pegawai['nama']} sudah memiliki riwayat pembayaran gaji. Gunakan menu Mutasi / Ubah Status (BUP/Berhenti) agar histori SPJ tetap utuh."
+            );
+        }
+
+        $pegawaiModel->delete($id);
+
+        AuditLogger::log(
+            'DELETE_PEGAWAI',
+            "Menghapus data pegawai {$pegawai['nama']} ({$pegawai['nip']})",
+            'pegawai_pw',
+            $id,
+            ['nip' => $pegawai['nip'], 'nama' => $pegawai['nama']]
+        );
+
+        return redirect()->to('/pegawai')->with('success', 'Data pegawai ' . $pegawai['nama'] . ' berhasil dihapus.');
+    }
+
+    public function export()
+    {
+        if (! $this->can('export', 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengunduh data pegawai.');
+        }
+
+        $pegawaiModel = new PegawaiModel();
+        $skpdModel    = new SkpdModel();
+        $search       = trim((string) $this->request->getGet('q'));
+        $scope        = trim((string) $this->request->getGet('scope'));
+        $statusAktif  = trim((string) $this->request->getGet('status_aktif')) ?: null;
+
+        if ($this->isSuper) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdIds = ($skpdId && $scope === 'tree') ? $skpdModel->getSubtreeIds($skpdId) : null;
+        } elseif ($this->isKoordinator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? (($scope === 'tree') ? $skpdModel->getSubtreeIds($skpdId) : null) : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif);
+
+        $filename = 'Data_Pegawai_PPPK_PW_' . date('Ymd_His') . '.xls';
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody(view('pegawai/export_excel', ['rows' => $rows]));
+    }
+
+    public function importExcel()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Fitur Import Excel hanya dapat diakses oleh Admin / Superadmin.');
+        }
+
+        $file = $this->request->getFile('excel_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return redirect()->to('/pegawai')->with('error', 'Harap pilih berkas Excel (.xlsx) yang valid untuk diimpor.');
+        }
+
+        $ext = strtolower($file->getClientExtension());
+        if ($ext !== 'xlsx') {
+            return redirect()->to('/pegawai')->with('error', 'Format berkas harus Microsoft Excel (.xlsx) sesuai template resmi.');
+        }
+
+        $mode = $this->request->getPost('import_mode') === 'replace' ? 'replace' : 'upsert';
+
+        $tmpDir = WRITEPATH . 'uploads';
+        if (! is_dir($tmpDir)) {
+            mkdir($tmpDir, 0775, true);
+        }
+        $tmpName = $file->getRandomName();
+        $file->move($tmpDir, $tmpName);
+        $fullPath = $tmpDir . DIRECTORY_SEPARATOR . $tmpName;
+
+        try {
+            @set_time_limit(180);
+            $importer = new PegawaiExcelImporter();
+            $stats    = $importer->importFile($fullPath, $mode);
+            @unlink($fullPath);
+
+            AuditLogger::log(
+                'IMPORT_PEGAWAI_EXCEL',
+                "Import Excel mode={$mode}: total={$stats['total']}, baru={$stats['inserted']}, update={$stats['updated']}",
+                'pegawai_pw'
+            );
+
+            $msg = sprintf(
+                'Import Excel selesai! Total diproses: %s pegawai (%s ditambahkan baru, %s diperbarui)%s.',
+                number_format($stats['total'], 0, ',', '.'),
+                number_format($stats['inserted'], 0, ',', '.'),
+                number_format($stats['updated'], 0, ',', '.'),
+                $stats['unmapped'] > 0 ? ' — ' . $stats['unmapped'] . ' baris belum terpetakan SKPD-nya' : ''
+            );
+
+            return redirect()->to('/pegawai')->with('success', $msg);
+        } catch (\Throwable $e) {
+            @unlink($fullPath);
+            return redirect()->to('/pegawai')->with('error', 'Gagal mengimpor file Excel: ' . $e->getMessage());
+        }
+    }
+
+    public function downloadTemplate()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+        }
+
+        $headers = [
+            'NO', 'NIP', 'NAMA', 'TEMPAT_LAHIR', 'TGL_LAHIR', 'JK', 'STATUS', 'AGAMA',
+            'GOLRU', 'TMT_GOLRU', 'JABATAN', 'ESELON', 'JENIS_JABATAN', 'TMT_JABATAN',
+            'SKPD', 'UPT', 'SATKER', 'MK_THN', 'MK_BLN', 'TK_IJAZAH', 'NM_PENDIDIKAN',
+            'TH_LULUS', 'USIA', 'USIA_BUP', 'KETERANGAN', 'GAPOK',
+            'TUNJANGAN', 'PAJAK', 'IWP', 'POTONGAN',
+            'NO_REKENING', 'NAMA_BANK', 'NPWP', 'NO_BPJS', 'STATUS_PTKP',
+        ];
+        $sample = [
+            '1', '199001012025211001', 'CONTOH NAMA PEGAWAI, S.Kom', 'BANJARMASIN', '01-01-1990',
+            'LAKI - LAKI', 'PPPK PARUH WAKTU', 'ISLAM', 'IX', '01-11-2026',
+            'PENATA LAYANAN OPERASIONAL', '-', 'PELAKSANA', '01-11-2026',
+            'BADAN PENGELOLAAN KEUANGAN DAN ASET DAERAH', '-', 'SUB BAGIAN UMUM DAN KEPEGAWAIAN',
+            '0', '0', 'S-1', 'TEKNIK INFORMATIKA', '2014', '37 TAHUN 0 BULAN', '58 TAHUN', '', '3400000',
+            '0', '0', '34000', '0',
+            '0010001234567', 'BANK KALSEL', '1234567890123456', '0001234567890', 'TK/0',
+        ];
+
+        $colName = static function (int $idx): string {
+            $s = '';
+            $n = $idx + 1;
+            while ($n > 0) {
+                $m = ($n - 1) % 26;
+                $s = chr(65 + $m) . $s;
+                $n = intdiv($n - $m, 26);
+            }
+            return $s;
+        };
+
+        $buildRowXml = static function (int $rNum, array $vals) use ($colName): string {
+            $xml = '<row r="' . $rNum . '">';
+            foreach ($vals as $i => $v) {
+                $ref = $colName($i) . $rNum;
+                $xml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></is></c>';
+            }
+            return $xml . '</row>';
+        };
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetData>' . $buildRowXml(1, $headers) . $buildRowXml(2, $sample) . '</sheetData>'
+            . '</worksheet>';
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'tpl_pw_') . '.xlsx';
+        $zip = new ZipArchive();
+        $zip->open($tmpFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Worksheet" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        $bytes = (string) file_get_contents($tmpFile);
+        @unlink($tmpFile);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="Template_Pegawai_PW.xlsx"')
+            ->setBody($bytes);
+    }
+}

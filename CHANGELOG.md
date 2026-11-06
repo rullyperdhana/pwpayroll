@@ -9,6 +9,29 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.1.1] - 2026-11-06
+
+### 🔄 Perubahan Alur Kerja & Pemisahan Wewenang (Workflow Separation)
+- **Pemisahan Wewenang SKPD vs Admin BPKAD pada Pencairan Gaji, THR, & Gaji-13**:
+  - **Pihak SKPD (Operator & Koordinator)**:
+    - Hanya berwenang menyusun daftar nominatif dan melakukan **Verifikasi Kebenaran Daftar Gaji** (`draft` &rarr; `verified` / Diajukan ke BPKAD).
+    - Berwenang mengisi atau memperbarui Nomor Dokumen SPP dan SPM SKPD.
+    - Dilarang keras mengubah status menjadi `sp2d` atau menginput Nomor & Tanggal SP2D.
+    - Field SP2D ditampilkan sebagai informasi berstatus menunggu verifikasi dari BPKAD.
+  - **Pihak Admin BPKAD / Superadmin**:
+    - Berwenang meneliti berkas pengajuan SKPD yang sudah berstatus `verified`.
+    - Berwenang mengesahkan pencairan menjadi **`sp2d` (SP2D Cair / Siap Bayar)**.
+    - Berwenang menginput dan memperbarui **Nomor SP2D BPKAD** dan **Tanggal SP2D**.
+    - Berwenang menolak atau mengembalikan berkas ke `draft` jika terdapat koreksi.
+- **Proteksi Keamanan Backend**:
+  - Penolakan otomatis pada controller `PaymentController`, `ThrController`, dan `Gaji13Controller` jika pengguna dengan peran SKPD mencoba mengubah status transaksi menjadi `sp2d` secara langsung.
+  - Validasi wajib isi Nomor SP2D saat Admin BPKAD mengubah status menjadi SP2D Cair.
+- **Penyempurnaan Antarmuka (UI/UX)**:
+  - Header panel dinamis dengan identitas wewenang (*Wewenang SKPD* vs *Wewenang Admin BPKAD*).
+  - Tampilan indikator status SP2D yang jelas bagi SKPD saat menunggu maupun setelah SP2D diterbitkan.
+
+---
+
 ## [v2.1.0] - 2026-11-06
 
 ### 🚀 Fitur Baru & Peningkatan (Added & Improved)

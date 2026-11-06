@@ -17,6 +17,8 @@ abstract class BaseController extends Controller
 {
     protected $session;
     protected bool $isSuper = false;
+    protected bool $isAdminBpkad = false;
+    protected bool $isSkpdRole = false;
     protected bool $isKoordinator = false;
     protected bool $canVerify = false;
     protected ?int $userSkpdId = null;
@@ -38,6 +40,8 @@ abstract class BaseController extends Controller
         $this->session       = service('session');
         $role                = (string) $this->session->get('role');
         $this->isSuper       = in_array($role, ['superadmin', 'admin'], true);
+        $this->isAdminBpkad  = in_array($role, ['superadmin', 'admin'], true);
+        $this->isSkpdRole    = in_array($role, ['operator', 'koordinator'], true);
         $this->isKoordinator = ($role === 'koordinator');
         $this->canVerify     = in_array($role, ['superadmin', 'admin', 'koordinator'], true);
 
@@ -134,6 +138,8 @@ abstract class BaseController extends Controller
                 'profile_photo' => $this->session->get('profile_photo'),
             ],
             'isSuper'         => $this->isSuper,
+            'isAdminBpkad'    => $this->isAdminBpkad,
+            'isSkpdRole'      => $this->isSkpdRole,
             'isKoordinator'   => $this->isKoordinator,
             'canVerify'       => $canAction('verify', 'payment'),
             'canFilterSkpd'   => ($this->isSuper || $this->isKoordinator),

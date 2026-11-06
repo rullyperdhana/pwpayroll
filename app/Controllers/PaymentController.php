@@ -308,34 +308,77 @@ class PaymentController extends BaseController
     }
 
     /**
-     * Update SPP / SPM / SP2D status & document numbers.
+     * Update status verifikasi SKPD & pencairan SP2D oleh BPKAD.
+     * SKPD: Verifikasi kebenaran daftar gaji (draft -> verified).
+     * BPKAD: Penerbitan dan penginputan data SP2D (verified -> spm -> sp2d).
      */
     public function updateWorkflow(int $id)
     {
-        if (! $this->can('verify', 'payment')) {
-            return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi workflow SP2D.');
-        }
-
         $paymentModel = new PaymentModel();
         $header       = $paymentModel->getFullHeader($id);
         if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
             return redirect()->to('/payment')->with('error', 'Data tidak ditemukan atau akses ditolak.');
         }
 
-        $newStatus = trim((string) $this->request->getPost('workflow_status'));
-        if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
-            $newStatus = 'draft';
-        }
+        $currentStatus = $header['workflow_status'] ?? 'draft';
+        $newStatus     = trim((string) $this->request->getPost('workflow_status'));
 
-        // Only Koordinator / Admin / Superadmin can unlock an already disbursed SP2D back to draft
-        if (($header['workflow_status'] ?? 'draft') === 'sp2d' && $newStatus !== 'sp2d' && ! $this->canVerify) {
-            return redirect()->back()->with('error', 'Transaksi berstatus SP2D Cair hanya dapat dibuka kembali oleh Koordinator SKPD / Admin BPKAD.');
-        }
+        if ($this->isSkpdRole) {
+            // KEWENANGAN SKPD: HANYA SAMPAI VERIFIKASI BAHWA DAFTAR SUDAH BENAR
+            if (! $this->can('verify', 'payment') && ! $this->can('create', 'payment')) {
+                return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin memverifikasi daftar gaji.');
+            }
 
-        $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: null;
-        $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: null;
-        $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
-        $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+            if ($newStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Akses ditolak: Pihak SKPD hanya berwenang memverifikasi kebenaran daftar gaji. Penginputan dan penerbitan SP2D merupakan wewenang Admin BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified'], true)) {
+                $newStatus = 'draft';
+            }
+
+            if ($currentStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Daftar gaji telah berstatus SP2D Cair dan terkunci. Hubungi Admin BPKAD jika memerlukan pembatalan atau revisi.');
+            }
+
+            // SKPD dapat memperbarui nomor SPP dan SPM SKPD
+            $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: ($header['no_spp'] ?? null);
+            $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: ($header['no_spm'] ?? null);
+            // SP2D tetap tidak berubah (hanya BPKAD yang berhak mengisi)
+            $noSp2d  = $header['no_sp2d'] ?? null;
+            $tglSp2d = $header['tgl_sp2d'] ?? null;
+
+            $actionMessage = ($newStatus === 'verified')
+                ? 'Daftar gaji berhasil diverifikasi oleh SKPD dan siap diajukan untuk penerbitan SP2D BPKAD.'
+                : 'Status daftar gaji dikembalikan ke Draft SKPD untuk perbaikan data.';
+        } else {
+            // KEWENANGAN ADMIN BPKAD / SUPERADMIN: KONTROL PENUH ATAS SP2D
+            if (! $this->can('verify', 'payment')) {
+                return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+                $newStatus = 'draft';
+            }
+
+            $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: ($header['no_spp'] ?? null);
+            $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: ($header['no_spm'] ?? null);
+            $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
+            $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+
+            if ($newStatus === 'sp2d') {
+                if (empty($noSp2d)) {
+                    return redirect()->back()->with('error', 'Harap masukkan Nomor SP2D BPKAD untuk mengesahkan status SP2D Cair.');
+                }
+                if (empty($tglSp2d)) {
+                    $tglSp2d = date('Y-m-d');
+                }
+            }
+
+            $actionMessage = ($newStatus === 'sp2d')
+                ? 'Data SP2D berhasil dicatat dan status pencairan gaji disahkan menjadi SP2D Cair.'
+                : 'Status pencairan gaji berhasil diperbarui oleh Admin BPKAD.';
+        }
 
         $upd = [
             'workflow_status' => $newStatus,
@@ -347,7 +390,7 @@ class PaymentController extends BaseController
             'updated_at'      => date('Y-m-d H:i:s'),
         ];
 
-        if (in_array($newStatus, ['verified', 'sp2d'], true) && $this->canVerify) {
+        if (in_array($newStatus, ['verified', 'sp2d'], true)) {
             $upd['verified_by'] = (int) $this->session->get('user_id');
             $upd['verified_at'] = date('Y-m-d H:i:s');
         }
@@ -359,11 +402,11 @@ class PaymentController extends BaseController
             "Memperbarui status pencairan Gaji #{$id} ({$header['nama_skpd']}) menjadi " . workflow_label($newStatus),
             'tb_payment',
             $id,
-            ['workflow_status' => $header['workflow_status'] ?? 'draft', 'no_sp2d' => $header['no_sp2d'] ?? null],
+            ['workflow_status' => $currentStatus, 'no_sp2d' => $header['no_sp2d'] ?? null],
             ['workflow_status' => $newStatus, 'no_spp' => $noSpp, 'no_spm' => $noSpm, 'no_sp2d' => $noSp2d]
         );
 
-        return redirect()->to('/payment/detail/' . $id)->with('success', 'Status pencairan & nomor dokumen SPP/SPM/SP2D berhasil diperbarui.');
+        return redirect()->to('/payment/detail/' . $id)->with('success', $actionMessage);
     }
 
     /**

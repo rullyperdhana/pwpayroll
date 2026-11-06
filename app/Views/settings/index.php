@@ -204,11 +204,25 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.1.0 -->
+      <!-- Versi 2.1.1 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.1</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Pemisahan Wewenang Workflow Penggajian (SKPD vs BPKAD)</strong>: SKPD hanya berwenang memeriksa dan menandai <em>Terverifikasi Benar</em>. Wewenang penerbitan, pengesahan, dan input Nomor &amp; Tanggal SP2D dialihkan sepenuhnya ke Admin BPKAD.</li>
+          <li><strong>Proteksi Akses Berlapis</strong>: Validasi backend otomatis menolak upaya pengubahan status ke SP2D oleh akun SKPD.</li>
+          <li><strong>Tampilan Alur Dinamis</strong>: Panel status terpisah yang informatif pada modul Gaji Bulanan, THR, dan Gaji Ke-13.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.1.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.9;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fitur RBAC &amp; Mobile</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

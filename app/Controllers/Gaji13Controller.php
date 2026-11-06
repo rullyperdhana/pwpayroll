@@ -254,36 +254,78 @@ class Gaji13Controller extends BaseController
         ]);
     }
 
+    /**
+     * Update status verifikasi SKPD & pencairan SP2D Gaji Ke-13 oleh BPKAD.
+     */
     public function updateWorkflow(int $id)
     {
-        if (! $this->can('verify', 'gaji13')) {
-            return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi workflow SP2D Gaji Ke-13.');
-        }
-
         $model  = new Gaji13Model();
         $header = $model->getFullHeader($id);
         if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
             return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
         }
 
-        $newStatus = trim((string) $this->request->getPost('workflow_status'));
-        if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
-            $newStatus = 'draft';
-        }
-        if (($header['workflow_status'] ?? 'draft') === 'sp2d' && $newStatus !== 'sp2d' && ! $this->canVerify) {
-            return redirect()->back()->with('error', 'Transaksi SP2D Cair hanya dapat dibuka kembali oleh Koordinator SKPD / Admin.');
+        $currentStatus = $header['workflow_status'] ?? 'draft';
+        $newStatus     = trim((string) $this->request->getPost('workflow_status'));
+
+        if ($this->isSkpdRole) {
+            if (! $this->can('verify', 'gaji13') && ! $this->can('create', 'gaji13')) {
+                return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin memverifikasi daftar Gaji Ke-13.');
+            }
+
+            if ($newStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Akses ditolak: Pihak SKPD hanya berwenang memverifikasi kebenaran daftar Gaji Ke-13. Input data SP2D dilakukan oleh Admin BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified'], true)) {
+                $newStatus = 'draft';
+            }
+
+            if ($currentStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Daftar Gaji Ke-13 telah terbit SP2D dan terkunci.');
+            }
+
+            $noSp2d    = $header['no_sp2d'] ?? null;
+            $tglSp2d   = $header['tgl_sp2d'] ?? null;
+            $actionMsg = ($newStatus === 'verified')
+                ? 'Daftar Gaji Ke-13 berhasil diverifikasi oleh SKPD dan siap diajukan untuk penerbitan SP2D BPKAD.'
+                : 'Status daftar Gaji Ke-13 dikembalikan ke Draft SKPD untuk perbaikan.';
+        } else {
+            if (! $this->can('verify', 'gaji13')) {
+                return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+                $newStatus = 'draft';
+            }
+
+            $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
+            $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+
+            if ($newStatus === 'sp2d') {
+                if (empty($noSp2d)) {
+                    return redirect()->back()->with('error', 'Harap isi Nomor SP2D BPKAD untuk status SP2D Cair.');
+                }
+                if (empty($tglSp2d)) {
+                    $tglSp2d = date('Y-m-d');
+                }
+            }
+
+            $actionMsg = ($newStatus === 'sp2d')
+                ? 'Data SP2D berhasil dicatat dan status pencairan Gaji Ke-13 disahkan menjadi SP2D Cair.'
+                : 'Status pencairan Gaji Ke-13 diperbarui oleh Admin BPKAD.';
         }
 
         $model->update($id, [
             'workflow_status' => $newStatus,
-            'no_sp2d'         => trim((string) $this->request->getPost('no_sp2d')) ?: null,
-            'tgl_sp2d'        => trim((string) $this->request->getPost('tgl_sp2d')) ?: null,
+            'no_sp2d'         => $noSp2d,
+            'tgl_sp2d'        => $tglSp2d,
             'updated_at'      => date('Y-m-d H:i:s'),
         ]);
 
         AuditLogger::log('WORKFLOW_GAJI13', "Update status Gaji Ke-13 #{$id} -> " . workflow_label($newStatus), 'tb_gaji13', $id);
 
-        return redirect()->to('/gaji13/detail/' . $id)->with('success', 'Status pencairan Gaji Ke-13 diperbarui.');
+        return redirect()->to('/gaji13/detail/' . $id)->with('success', $actionMsg);
     }
 
     public function exportBankCms(int $id)

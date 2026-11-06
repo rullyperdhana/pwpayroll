@@ -73,45 +73,129 @@
   </div>
 </div>
 
-<!-- Panel Workflow Pencairan SPP / SPM / SP2D SIPD-RI -->
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-    <h3 style="font-size:0.98rem; font-weight:700; margin:0;">
-      <i class="bi bi-diagram-3"></i> Alur Verifikasi & Pencairan SIPD-RI (SPP &rarr; SPM &rarr; SP2D)
-    </h3>
-    <span style="font-size:0.78rem; color:var(--text-3);">Status Saat Ini: <?= workflow_badge($wf) ?></span>
+<!-- Panel Workflow Verifikasi SKPD vs Pencairan SP2D BPKAD -->
+<div class="card" style="border-left: 4px solid <?= ($isAdminBpkad ? 'var(--accent)' : 'var(--primary)') ?>;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <div>
+      <h3 style="font-size:1rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+        <?php if ($isAdminBpkad): ?>
+          <i class="bi bi-bank" style="color:var(--accent);"></i> Penerbitan Dokumen &amp; Pengesahan SP2D (Wewenang Admin BPKAD)
+        <?php else: ?>
+          <i class="bi bi-shield-check" style="color:var(--primary);"></i> Verifikasi Kebenaran Daftar Gaji (Wewenang SKPD)
+        <?php endif; ?>
+      </h3>
+      <p style="font-size:0.8rem; color:var(--text-3); margin-top:3px; margin-bottom:0;">
+        <?php if ($isAdminBpkad): ?>
+          Sebagai Admin BPKAD, Anda bertugas meneliti daftar nominatif SKPD, menerbitkan SP2D, dan mencatat Nomor serta Tanggal pencairan SP2D.
+        <?php else: ?>
+          Pihak SKPD bertanggung jawab memverifikasi kebenaran nominatif pegawai, nomor rekening, dan besaran gaji. Data SP2D dicatat oleh Admin BPKAD.
+        <?php endif; ?>
+      </p>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <span style="font-size:0.75rem; color:var(--text-3);">Status:</span>
+      <?= workflow_badge($wf) ?>
+    </div>
   </div>
 
   <form action="<?= site_url('payment/workflow/' . $header['id']) ?>" method="post">
     <?= csrf_field() ?>
-    <div class="grid-3">
-      <div class="form-group">
-        <label class="form-label">Tahapan Pencairan</label>
-        <select name="workflow_status" class="form-select">
-          <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>1. Draft Operator SKPD</option>
-          <option value="verified" <?= $wf === 'verified' ? 'selected' : '' ?>>2. Terverifikasi Kasubbag Keuangan</option>
-          <option value="spm" <?= $wf === 'spm' ? 'selected' : '' ?>>3. SPM Diajukan ke BPKAD</option>
-          <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>4. SP2D Terbit / Cair Bank Kalsel</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Nomor SPP / SPM SIPD</label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP">
-          <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM">
+
+    <?php if ($isAdminBpkad): ?>
+      <!-- TAMPILAN ADMIN BPKAD: INPUT LENGKAP TERMASUK SP2D -->
+      <div class="grid-3" style="align-items:flex-end;">
+        <div class="form-group">
+          <label class="form-label">Status Pencairan (BPKAD)</label>
+          <select name="workflow_status" class="form-select">
+            <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>1. Draft SKPD (Kembalikan / Revisi)</option>
+            <option value="verified" <?= $wf === 'verified' ? 'selected' : '' ?>>2. Terverifikasi Benar oleh SKPD</option>
+            <option value="spm" <?= $wf === 'spm' ? 'selected' : '' ?>>3. SPM Terbit</option>
+            <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>4. SP2D Terbit / Cair (Selesai)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nomor SPP / SPM</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP">
+            <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nomor &amp; Tanggal SP2D BPKAD <span style="color:var(--error);">*</span></label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" name="no_sp2d" class="form-control" value="<?= esc($header['no_sp2d'] ?? '') ?>" placeholder="Nomor SP2D BPKAD">
+            <input type="date" name="tgl_sp2d" class="form-control" style="max-width:150px;" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
+          </div>
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Nomor & Tanggal SP2D Cair</label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" name="no_sp2d" class="form-control" value="<?= esc($header['no_sp2d'] ?? '') ?>" placeholder="No. SP2D BPKAD">
-          <input type="date" name="tgl_sp2d" class="form-control" style="max-width:155px;" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
+      <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2-circle"></i> Simpan Status &amp; Data SP2D BPKAD
+        </button>
+      </div>
+
+    <?php else: ?>
+      <!-- TAMPILAN SKPD: HANYA SAMPAI VERIFIKASI BAHWA DAFTAR SUDAH BENAR -->
+      <div class="grid-3" style="align-items:flex-start;">
+        <div class="form-group">
+          <label class="form-label">Verifikasi Internal SKPD</label>
+          <?php if ($wf === 'sp2d'): ?>
+            <div style="background:var(--field); border:1px solid var(--border); padding:9px 12px; border-radius:var(--radius-sm); font-size:0.88rem; font-weight:700; color:var(--success);">
+              <i class="bi bi-lock-fill"></i> SP2D Telah Terbit / Cair
+            </div>
+            <input type="hidden" name="workflow_status" value="sp2d">
+          <?php else: ?>
+            <select name="workflow_status" class="form-select">
+              <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>Draft Internal (Masih Perlu Perbaikan)</option>
+              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Ajukan ke BPKAD)</option>
+            </select>
+          <?php endif; ?>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nomor SPP / SPM SKPD (Opsional)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP" <?= $wf === 'sp2d' ? 'readonly' : '' ?>>
+            <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM" <?= $wf === 'sp2d' ? 'readonly' : '' ?>>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Data SP2D BPKAD</label>
+          <div style="background:var(--field); border:1px solid var(--border); padding:9px 12px; border-radius:var(--radius-sm); font-size:0.83rem;">
+            <?php if (! empty($header['no_sp2d'])): ?>
+              <div style="font-weight:700; color:var(--success);">
+                <i class="bi bi-check-circle-fill"></i> No. SP2D: <?= esc($header['no_sp2d']) ?>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-3); margin-top:2px;">
+                Tanggal: <?= tgl_indo($header['tgl_sp2d']) ?> (Diterbitkan oleh Admin BPKAD)
+              </div>
+            <?php else: ?>
+              <div style="color:var(--text-3); font-style:italic;">
+                <i class="bi bi-hourglass-split"></i> Belum Diterbitkan BPKAD
+              </div>
+              <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">
+                Nomor &amp; tanggal SP2D akan diinput oleh BPKAD setelah verifikasi.
+              </div>
+            <?php endif; ?>
+          </div>
         </div>
       </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end;">
-      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2-circle"></i> Simpan Status & Dokumen SP2D</button>
-    </div>
+
+      <?php if ($wf !== 'sp2d'): ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+          <small class="text-muted"><i class="bi bi-info-circle"></i> Pastikan seluruh data pegawai dan nominal telah sesuai sebelum menandai terverifikasi.</small>
+          <button type="submit" class="btn <?= $wf === 'draft' ? 'btn-success' : 'btn-primary' ?>">
+            <?php if ($wf === 'draft'): ?>
+              <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar &amp; Ajukan ke BPKAD)
+            <?php else: ?>
+              <i class="bi bi-save"></i> Perbarui Status Verifikasi SKPD
+            <?php endif; ?>
+          </button>
+        </div>
+      <?php endif; ?>
+    <?php endif; ?>
+
   </form>
 </div>
 

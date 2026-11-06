@@ -263,29 +263,67 @@ class ThrController extends BaseController
         ]);
     }
 
+    /**
+     * Update status verifikasi SKPD & pencairan SP2D THR oleh BPKAD.
+     */
     public function updateWorkflow(int $id)
     {
-        if (! $this->can('verify', 'thr')) {
-            return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi workflow SP2D THR.');
-        }
-
         $model  = new ThrModel();
         $header = $model->getFullHeader($id);
         if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
             return redirect()->to('/thr')->with('error', 'Data tidak ditemukan atau akses ditolak.');
         }
 
-        $newStatus = trim((string) $this->request->getPost('workflow_status'));
-        if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
-            $newStatus = 'draft';
-        }
+        $currentStatus = $header['workflow_status'] ?? 'draft';
+        $newStatus     = trim((string) $this->request->getPost('workflow_status'));
 
-        if (($header['workflow_status'] ?? 'draft') === 'sp2d' && $newStatus !== 'sp2d' && ! $this->canVerify) {
-            return redirect()->back()->with('error', 'Transaksi THR berstatus SP2D Cair hanya dapat dibuka kembali oleh Koordinator SKPD / Admin.');
-        }
+        if ($this->isSkpdRole) {
+            if (! $this->can('verify', 'thr') && ! $this->can('create', 'thr')) {
+                return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin memverifikasi daftar THR.');
+            }
 
-        $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
-        $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+            if ($newStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Akses ditolak: Pihak SKPD hanya berwenang memverifikasi kebenaran daftar THR. Input data SP2D dilakukan oleh Admin BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified'], true)) {
+                $newStatus = 'draft';
+            }
+
+            if ($currentStatus === 'sp2d') {
+                return redirect()->back()->with('error', 'Daftar THR telah terbit SP2D dan terkunci.');
+            }
+
+            $noSp2d    = $header['no_sp2d'] ?? null;
+            $tglSp2d   = $header['tgl_sp2d'] ?? null;
+            $actionMsg = ($newStatus === 'verified')
+                ? 'Daftar THR berhasil diverifikasi oleh SKPD dan siap diajukan untuk penerbitan SP2D BPKAD.'
+                : 'Status daftar THR dikembalikan ke Draft SKPD untuk perbaikan.';
+        } else {
+            if (! $this->can('verify', 'thr')) {
+                return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
+            }
+
+            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+                $newStatus = 'draft';
+            }
+
+            $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
+            $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
+
+            if ($newStatus === 'sp2d') {
+                if (empty($noSp2d)) {
+                    return redirect()->back()->with('error', 'Harap isi Nomor SP2D BPKAD untuk status SP2D Cair.');
+                }
+                if (empty($tglSp2d)) {
+                    $tglSp2d = date('Y-m-d');
+                }
+            }
+
+            $actionMsg = ($newStatus === 'sp2d')
+                ? 'Data SP2D berhasil dicatat dan status pencairan THR disahkan menjadi SP2D Cair.'
+                : 'Status pencairan THR berhasil diperbarui oleh Admin BPKAD.';
+        }
 
         $model->update($id, [
             'workflow_status' => $newStatus,
@@ -299,11 +337,11 @@ class ThrController extends BaseController
             "Memperbarui status pencairan THR #{$id} ({$header['nama_skpd']}) menjadi " . workflow_label($newStatus),
             'tb_thr',
             $id,
-            ['workflow_status' => $header['workflow_status'] ?? 'draft'],
+            ['workflow_status' => $currentStatus, 'no_sp2d' => $header['no_sp2d'] ?? null],
             ['workflow_status' => $newStatus, 'no_sp2d' => $noSp2d]
         );
 
-        return redirect()->to('/thr/detail/' . $id)->with('success', 'Status pencairan & SP2D THR berhasil diperbarui.');
+        return redirect()->to('/thr/detail/' . $id)->with('success', $actionMsg);
     }
 
     public function exportBankCms(int $id)

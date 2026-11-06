@@ -9,6 +9,39 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.4.0] - 2026-11-07
+
+### 🚀 Fitur Baru: Pengelolaan SK Pensiun & Proteksi Penguncian Daftar Gaji Otomatis
+- **Pencatatan Data & Unggah Berkas SK Pensiun**:
+  - Penambahan kolom `no_sk_pensiun`, `tgl_sk_pensiun`, `tmt_pensiun`, dan `file_sk_pensiun` pada tabel `pegawai_pw`, serta kolom `tgl_sk` dan `file_sk` pada `riwayat_mutasi_pegawai`.
+  - Formulir penetapan pensiun terintegrasi pada **Modal Mutasi/Perubahan Status** (`/pegawai` & `/mutasi`) dan **Form Master Pegawai** (`/pegawai/edit`), otomatis terbuka saat status `Pensiun/BUP` dipilih.
+  - Mendukung unggah berkas fisik SK (PDF, JPG, PNG maks 10MB) yang tersimpan di `public/uploads/sk_pensiun/` dengan penamaan standar `SK_PENSIUN_{NIP}_{TIMESTAMP}.ext`.
+  - Endpoint aman `/pegawai/sk-pensiun/(:segment)` dengan otorisasi hak akses untuk melihat/mengunduh dokumen SK asli.
+- **Tampilan Informasi Status & Tombol Aksi Langsung**:
+  - Tabel Master Pegawai menampilkan badge merah `Pensiun/BUP`, tanggal TMT pensiun, serta tombol cepat membuka berkas SK.
+  - Tabel Early Warning BUP (`/mutasi`) dilengkapi tombol aksi langsung *"Tetapkan Pensiun & SK"* dengan pre-fill tanggal TMT BUP.
+  - Tabel Riwayat Mutasi (`/mutasi`) menampilkan rincian tanggal SK dan tautan berkas dokumen SK pensiun pendukung.
+- **Proteksi Penguncian Penggajian (Salary Lockout Guaranteed)**:
+  - **Pengecualian Otomatis**: Endpoint `employeesForRka` pada modul Gaji Bulanan, Gaji Ke-13, THR, dan Gaji Susulan secara otomatis menyaring dan mengecualikan seluruh pegawai berstatus `Pensiun/BUP` atau Nonaktif.
+  - **Validasi Keras Server-side**: Pada method `store()` di seluruh modul penggajian, sistem memvalidasi integritas status keaktifan langsung ke basis data riil — jika terdapat pegawai berstatus pensiun yang diajukan, pembuatan daftar gaji otomatis ditolak dan dibatalkan dengan pesan galat informatif.
+
+### 🌟 Peningkatan Besar: Perencanaan Anggaran Dual Budgeting (DPA SKPD vs DPA PPKD) & Rincian Jabatan Spesifik
+- **Pemisahan Penganggaran APBD (Dual Budgeting Segregation)**:
+  - **Pagu Belanja Gaji Pokok (6.322 Pegawai Aktif)**: Dianggarkan pada masing-masing **DPA SKPD Induk beserta Unit Turunannya** (Rp 248.335.135.500 / 12 bln, Rp 269 M / 13 bln, Rp 289 M / 14 bln).
+  - **Pagu Premi Jaminan Sosial Pemda**: Disentralisasikan pada **DPA PPKD BPKAD** (BPJS 4%: Rp 9.931.874.920, JKK 0,24%: Rp 595.912.496, JKM 0,72%: Rp 1.787.737.487 -> Total Pagu PPKD: Rp 12.315.524.903).
+  - Grand Total Kebutuhan APBD: **Rp 260.650.660.403**.
+- **Penjabaran Hierarkis SKPD Induk & Seluruh Unit Turunannya**:
+  - Pohon hierarki 41 SKPD Induk dan 69 Unit Turunan (Kantor Induk, UPTD, Balai, Biro Sekretariat Daerah, dan UPPD Samsat Bakeuda).
+  - Dilengkapi rollup jumlah jiwa dan pagu gaji lengkap (1 bulan, 12 bulan, 13 bulan, dan 14 bulan).
+- **Rincian Jabatan Spesifik (`↳ •`)**:
+  - Menampilkan rincian jabatan riil (`pegawai_pw.jabatan`) di bawah setiap unit kerja dengan jumlah jiwa dan pagu per jabatan.
+  - Dilengkapi kontrol tombol toggle *"Tampilkan / Sembunyikan Rincian Jabatan"*, tombol Buka/Tutup Semua Turunan, dan filter pencarian instan cerdas.
+- **Dokumen Cetak Resmi A4 & Ekspor CSV Hierarkis**:
+  - Lembar Cetak Kertas Kerja A4 Landscape resmi memuat pohon penjabaran gaji SKPD dan rincian jabatan.
+  - Ekspor CSV `Gaji per SKPD & Turunan (CSV)` (`mode=gaji_skpd_tree`) memuat 443 baris data hierarki riil hingga ke tingkat jabatan.
+
+---
+
 ## [v2.3.1] - 2026-11-06
 
 ### 🔧 Penyempurnaan: Volume Koefisien Bulan & Kontrol Input Form Perencanaan Anggaran

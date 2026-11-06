@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.3.1-blue.svg?style=flat-square" alt="Version v2.3.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.4.0-blue.svg?style=flat-square" alt="Version v2.4.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -75,6 +75,25 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
 - Pencatatan seluruh aksi pengguna (*create, update, delete, verify, export, login*) ke dalam tabel `audit_logs` beserta IP address dan user agent.
 - Proteksi CSRF Token, enkripsi session, dan proteksi SQL Injection aktif di seluruh endpoint.
 - Antarmuka responsif dengan sidebar navigasi drawer yang mendukung perangkat layar sentuh dan ponsel (*Mobile-Ready*).
+
+### 10. 🏛️ Perencanaan Anggaran Dual Budgeting (DPA SKPD vs DPA PPKD) & Rincian Jabatan Spesifik
+- **Pemisahan Penganggaran APBD Otomatis**:
+  - **Pagu Belanja Gaji Pokok (6.322 Pegawai Aktif)**: Dianggarkan pada masing-masing **DPA SKPD Induk beserta Unit Turunannya** (UPTD, Balai, Biro, UPPD Samsat) sebesar Rp 248.335.135.500 (12 bln), Rp 269 M (13 bln), dan Rp 289 M (14 bln).
+  - **Pagu Premi Jaminan Sosial Pemda**: Disentralisasikan penuh pada **DPA PPKD BPKAD** (BPJS 4%: Rp 9,93 Miliar, JKK 0,24%: Rp 595,9 Juta, JKM 0,72%: Rp 1,78 Miliar -> Total Pagu PPKD: **Rp 12.315.524.903**).
+  - **Total Belanja APBD**: Terhitung presisi sebesar **Rp 260.650.660.403**.
+- **Penjabaran Hierarki Pohon SKPD & Rincian Jabatan**:
+  - Struktur pohon 41 SKPD Induk dan 69 Unit Turunan dengan agregasi rollup jiwa dan pagu.
+  - Penjabaran baris rincian jabatan (`↳ • [Nama Jabatan]`) di bawah tiap unit dengan jumlah jiwa, gaji 1 bln, 12 bln, 13 bln, dan 14 bln.
+  - Tombol interaktif buka/tutup rincian jabatan, pencarian terintegrasi, cetak lembar kerja resmi A4, dan ekspor CSV format SIPD 443 baris data riil.
+
+### 11. 🔒 Pengelolaan SK Pensiun & Proteksi Penguncian Daftar Gaji Otomatis
+- **Pencatatan & Unggah Berkas SK Pensiun**:
+  - Kolom nomor SK, tanggal SK, TMT pensiun, serta unggah berkas fisik SK (PDF, JPG, PNG) pada Modal Mutasi dan Form Master Pegawai.
+  - Penyimpanan berkas aman di `public/uploads/sk_pensiun/` dengan endpoint unduh terotentikasi `/pegawai/sk-pensiun/(:segment)`.
+  - Tombol aksi *"Tetapkan Pensiun & SK"* langsung pada tabel Early Warning BUP (`/mutasi`).
+- **Proteksi Penguncian Penggajian (Salary Lockout)**:
+  - Pegawai berstatus `Pensiun/BUP` otomatis disaring dan dikecualikan dari pemilihan pegawai saat pembuatan daftar gaji.
+  - Validasi ketat sisi server (`store()`) pada Gaji Bulanan, Gaji Ke-13, THR, dan Gaji Susulan secara otomatis menolak pembuatan daftar gaji jika terdapat pegawai berstatus pensiun.
 
 ---
 

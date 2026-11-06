@@ -23,6 +23,9 @@
     <a href="<?= site_url('thr/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Cetak Daftar THR
     </a>
+    <a href="<?= site_url('thr/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-primary" style="background:#0284C7; border-color:#0284C7;">
+      <i class="bi bi-file-earmark-text"></i> Cetak Rekap (Kulit Gaji)
+    </a>
     <a href="<?= site_url('thr/export-bank/' . $header['id']) ?>" class="btn btn-success">
       <i class="bi bi-bank"></i> Export CMS Bank Kalsel
     </a>

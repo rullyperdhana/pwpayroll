@@ -518,6 +518,20 @@ class PaymentController extends BaseController
         return view('payment/print_daftar', $data);
     }
 
+    /**
+     * Cetak Rekapitulasi Pembayaran Gaji (Kulit Gaji SIMGAJI).
+     */
+    public function printRekap(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $data = array_merge($data, $this->buildRekapSummary($data['details']));
+        return view('payment/print_rekap', $data);
+    }
+
     public function printKwitansi(int $id)
     {
         $data = $this->loadAuthorizedPayment($id);
@@ -590,6 +604,76 @@ class PaymentController extends BaseController
             'header'        => $header,
             'details'       => $paymentModel->getDetails($id),
             'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+        ];
+    }
+
+    private function buildRekapSummary(array $details): array
+    {
+        $rekapGolru  = [];
+        $rekapSatker = [];
+        $totGp = 0; $totTj = 0; $totPjk = 0; $totIwp = 0; $totPot = 0; $totNet = 0;
+
+        foreach ($details as $d) {
+            $g   = trim((string) ($d['golru'] ?: '-'));
+            $s   = trim((string) ($d['satker'] ?: ($d['upt'] ?: 'Induk SKPD')));
+            $gp  = (float) $d['gaji_pokok'];
+            $tj  = (float) $d['tunjangan'];
+            $pjk = (float) $d['pajak'];
+            $iwp = (float) $d['iwp'];
+            $pot = (float) $d['potongan'];
+            $net = (float) $d['total_amount'];
+
+            $totGp  += $gp;
+            $totTj  += $tj;
+            $totPjk += $pjk;
+            $totIwp += $iwp;
+            $totPot += $pot;
+            $totNet += $net;
+
+            if (! isset($rekapGolru[$g])) {
+                $rekapGolru[$g] = [
+                    'golru' => $g,
+                    'count' => 0,
+                    'gp'    => 0,
+                    'tj'    => 0,
+                    'bruto' => 0,
+                    'pajak' => 0,
+                    'iwp'   => 0,
+                    'pot'   => 0,
+                    'net'   => 0,
+                ];
+            }
+            $rekapGolru[$g]['count']++;
+            $rekapGolru[$g]['gp']    += $gp;
+            $rekapGolru[$g]['tj']    += $tj;
+            $rekapGolru[$g]['bruto'] += ($gp + $tj);
+            $rekapGolru[$g]['pajak'] += $pjk;
+            $rekapGolru[$g]['iwp']   += $iwp;
+            $rekapGolru[$g]['pot']   += $pot;
+            $rekapGolru[$g]['net']   += $net;
+
+            if (! isset($rekapSatker[$s])) {
+                $rekapSatker[$s] = ['satker' => $s, 'count' => 0, 'net' => 0];
+            }
+            $rekapSatker[$s]['count']++;
+            $rekapSatker[$s]['net'] += $net;
+        }
+
+        ksort($rekapGolru);
+        ksort($rekapSatker);
+
+        return [
+            'summary' => [
+                'tot_gp'      => $totGp,
+                'tot_tj'      => $totTj,
+                'tot_bruto'   => $totGp + $totTj,
+                'tot_pajak'   => $totPjk,
+                'tot_iwp'     => $totIwp,
+                'tot_pot'     => $totPot,
+                'tot_net'     => $totNet,
+                'rekapGolru'  => $rekapGolru,
+                'rekapSatker' => $rekapSatker,
+            ],
         ];
     }
 }

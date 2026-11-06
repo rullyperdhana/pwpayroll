@@ -119,6 +119,7 @@
               <div style="display:inline-flex; gap:5px;">
                 <a href="<?= site_url('thr/detail/' . $row['id']) ?>" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> Detail</a>
                 <a href="<?= site_url('thr/print-daftar/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar"><i class="bi bi-printer"></i></a>
+                <a href="<?= site_url('thr/print-rekap/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Rekap (Kulit Gaji)"><i class="bi bi-file-earmark-text"></i></a>
                 <?php if (($row['workflow_status'] ?? 'draft') !== 'sp2d'): ?>
                 <form action="<?= site_url('thr/delete/' . $row['id']) ?>" method="post" onsubmit="return confirm('Hapus pembayaran THR ini?');" style="margin:0;">
                   <?= csrf_field() ?>

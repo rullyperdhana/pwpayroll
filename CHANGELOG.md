@@ -9,6 +9,31 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.2.0] - 2026-11-06
+
+### 📑 Modul Baru: Cetak Rekapitulasi Pembayaran Gaji (Kulit Gaji SIMGAJI)
+- **Dokumen Sampul Berkas Penggajian Resmi (Kulit Gaji)**:
+  - Menghadirkan dokumen sampul rekapitulasi eksekutif (*Executive Summary / Cover Sheet*) yang menjadi lembar muka berkas SPP/SPM/SP2D sesuai standar penatausahaan SIMGAJI dan audit BPK/Inspektorat.
+  - Tersedia terintegrasi pada seluruh modul penggajian:
+    - **Gaji Bulanan**: `/payment/print-rekap/(:num)`
+    - **THR Keagamaan**: `/thr/print-rekap/(:num)`
+    - **Gaji Ke-13**: `/gaji13/print-rekap/(:num)`
+- **Muatan Komprehensif Lembar Kulit Gaji**:
+  1. **Kop Dinas 3 Baris & Metadata APBD**: Nama SKPD, kode Sub-Kegiatan, tanggal bayar, pejabat PPTK, Bendahara Pengeluaran, dan nomor SP2D BPKAD.
+  2. **Ikhtisar Komponen Belanja Pegawai**:
+     - *Bagian A*: Total Gaji Pokok, Tunjangan, dan Total Bruto.
+     - *Bagian B*: Potongan Pajak PPh 21 TER, IWP 1% (BPJS Kesehatan), Potongan Lainnya, dan Total Potongan.
+     - *Bagian C*: Total Bersih yang Dibayarkan (Highlight) dan teks Terbilang resmi rupiah.
+  3. **Tabel Rekapitulasi Beban per Golongan Ruang**: Pengelompokan jumlah jiwa, gaji pokok, tunjangan, pajak, dan penerimaan bersih per Golongan PPPK.
+  4. **Lembar Pengesahan Tanda Tangan 3 Pihak**: Pengguna Anggaran (Kepala SKPD), PPTK, dan Bendahara Pengeluaran.
+- **Standarisasi Kertas & Proteksi Status**:
+  - Diformat proporsional pada kertas **A4 Portrait** (muat 1 lembar bersih).
+  - Otomatis memuat watermark dan pita peringatan **`DRAF`** jika status masih draft; dokumen menjadi bersih saat berstatus *Terverifikasi SKPD* atau *SP2D Cair*.
+- **Integrasi Tombol Cetak**:
+  - Tombol aksi *"Cetak Rekap (Kulit Gaji)"* di bilah atas halaman detail dan ikon dokumen rekap pada tabel daftar modul.
+
+---
+
 ## [v2.1.3] - 2026-11-06
 
 ### 🖨️ Standarisasi Kertas A4 & Proteksi Watermark DRAF Otomatis

@@ -15,6 +15,9 @@
     <a href="<?= site_url('gaji13/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Cetak Daftar Gaji Ke-13
     </a>
+    <a href="<?= site_url('gaji13/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-primary" style="background:#0284C7; border-color:#0284C7;">
+      <i class="bi bi-file-earmark-text"></i> Cetak Rekap (Kulit Gaji)
+    </a>
     <a href="<?= site_url('gaji13/export-bank/' . $header['id']) ?>" class="btn btn-success">
       <i class="bi bi-bank"></i> Export CMS Bank Kalsel
     </a>

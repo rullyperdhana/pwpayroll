@@ -204,11 +204,25 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.1.3 -->
+      <!-- Versi 2.2.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.3</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Dokumen Cetak Baru: Rekapitulasi Gaji (Kulit Gaji SIMGAJI)</strong>: Menghadirkan dokumen sampul rekapitulasi eksekutif (*Kulit Gaji*) yang memuat ikhtisar komponen belanja pegawai (Gaji Pokok, Tunjangan, PPh 21 TER, IWP BPJS), tabel rekapitulasi beban per golongan ruang, dan lembar pengesahan tanda tangan 3 pejabat (Kepala SKPD, PPTK, Bendahara Pengeluaran).</li>
+          <li><strong>Terintegrasi di Seluruh Modul Penggajian</strong>: Tersedia pada Gaji Bulanan (<code>/payment/print-rekap</code>), THR (<code>/thr/print-rekap</code>), dan Gaji Ke-13 (<code>/gaji13/print-rekap</code>) dengan tombol aksi langsung di halaman rincian dan tabel daftar.</li>
+          <li><strong>Standar Kertas A4 &amp; Proteksi Status</strong>: Diformat pas 1 lembar A4 Portrait serta terintegrasi otomatis dengan proteksi watermark <strong>DRAF</strong> saat status masih berupa draft.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.1.3 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.9;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.3</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kertas A4 &amp; DRAF</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

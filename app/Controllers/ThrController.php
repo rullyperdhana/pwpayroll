@@ -420,6 +420,85 @@ class ThrController extends BaseController
         ]);
     }
 
+    public function printRekap(int $id)
+    {
+        if (! $this->can('export', 'thr')) {
+            return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak rekap THR.');
+        }
+
+        $model  = new ThrModel();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/thr')->with('error', 'Data tidak ditemukan.');
+        }
+
+        $details  = $model->getDetails($id);
+        $repModel = new ReportSettingModel();
+        $summary  = $this->buildRekapSummary($details);
+
+        return view('thr/print_rekap', [
+            'header'        => $header,
+            'details'       => $details,
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+            'summary'       => $summary,
+        ]);
+    }
+
+    private function buildRekapSummary(array $details): array
+    {
+        $rekapGolru = [];
+        $totGp = 0; $totBruto = 0; $totPjk = 0; $totIwp = 0; $totPot = 0; $totNet = 0;
+
+        foreach ($details as $d) {
+            $g   = trim((string) ($d['golru'] ?: '-'));
+            $gp  = (float) $d['gaji_pokok'];
+            $br  = (float) ($d['thr_bruto'] ?? $gp);
+            $pjk = (float) $d['pajak'];
+            $iwp = (float) $d['iwp'];
+            $pot = (float) $d['potongan'];
+            $net = (float) $d['total_amount'];
+
+            $totGp    += $gp;
+            $totBruto += $br;
+            $totPjk   += $pjk;
+            $totIwp   += $iwp;
+            $totPot   += $pot;
+            $totNet   += $net;
+
+            if (! isset($rekapGolru[$g])) {
+                $rekapGolru[$g] = [
+                    'golru' => $g,
+                    'count' => 0,
+                    'gp'    => 0,
+                    'bruto' => 0,
+                    'pajak' => 0,
+                    'iwp'   => 0,
+                    'pot'   => 0,
+                    'net'   => 0,
+                ];
+            }
+            $rekapGolru[$g]['count']++;
+            $rekapGolru[$g]['gp']    += $gp;
+            $rekapGolru[$g]['bruto'] += $br;
+            $rekapGolru[$g]['pajak'] += $pjk;
+            $rekapGolru[$g]['iwp']   += $iwp;
+            $rekapGolru[$g]['pot']   += $pot;
+            $rekapGolru[$g]['net']   += $net;
+        }
+
+        ksort($rekapGolru);
+
+        return [
+            'tot_gp'     => $totGp,
+            'tot_bruto'  => $totBruto,
+            'tot_pajak'  => $totPjk,
+            'tot_iwp'    => $totIwp,
+            'tot_pot'    => $totPot,
+            'tot_net'    => $totNet,
+            'rekapGolru' => $rekapGolru,
+        ];
+    }
+
     public function delete(int $id)
     {
         if (! $this->can('delete', 'thr')) {

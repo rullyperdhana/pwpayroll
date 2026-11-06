@@ -23,6 +23,9 @@
     <a href="<?= site_url('payment/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Cetak Daftar Gaji
     </a>
+    <a href="<?= site_url('payment/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-primary" style="background:#0284C7; border-color:#0284C7;">
+      <i class="bi bi-file-earmark-text"></i> Cetak Rekap (Kulit Gaji)
+    </a>
     <a href="<?= site_url('payment/print-kwitansi/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-receipt-cutoff"></i> Cetak Kwitansi
     </a>

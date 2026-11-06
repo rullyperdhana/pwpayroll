@@ -54,7 +54,7 @@
         <select name="month" class="form-control form-control-sm">
           <option value="0" <?= (int) $filter['month'] === 0 ? 'selected' : '' ?>>-- Semua Bulan (Tahunan) --</option>
           <?php for ($m = 1; $m <= 12; $m++): ?>
-            <option value="<?= $m ?>" <?= (int) $filter['month'] === $m ? 'selected' : '' ?>><?= nama_bulan($m) ?></option>
+            <option value="<?= $m ?>" <?= (int) $filter['month'] === $m ? 'selected' : '' ?>><?= bulan_indo($m) ?></option>
           <?php endfor; ?>
         </select>
       </div>
@@ -148,7 +148,7 @@
       </button>
     </div>
     <div style="font-size:0.8rem; color:var(--text-3);">
-      Periode: <strong>TA <?= $filter['year'] ?></strong> <?= $filter['month'] > 0 ? '— Bulan ' . nama_bulan($filter['month']) : '(Akumulasi Tahunan)' ?>
+      Periode: <strong>TA <?= $filter['year'] ?></strong> <?= $filter['month'] > 0 ? '— Bulan ' . bulan_indo($filter['month']) : '(Akumulasi Tahunan)' ?>
     </div>
   </div>
 
@@ -306,3 +306,4 @@
   }
 </script>
 <?= $this->endSection() ?>
+

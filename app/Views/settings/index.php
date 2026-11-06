@@ -204,11 +204,23 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.2.2 -->
+      <!-- Versi 2.2.3 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.2</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.3</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Perbaikan Bug Helper Bulan pada Menu Rekon IWP</strong>: Memperbaiki kendala pemanggilan nama bulan pada formulir filter dan cetak laporan <code>/rekon-iwp</code>, serta mendaftarkan <code>nama_bulan()</code> dan <code>bulan_indo()</code> secara permanen di helper sistem.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.2.2 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.2</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Rekon BPJS &amp; IWP</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

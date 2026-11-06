@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.2.3] - 2026-11-06
+
+### 🐛 Perbaikan Bug (Patch): Helper Nama Bulan pada Rekon IWP
+- **Penanganan Fungsi `nama_bulan()` / `bulan_indo()`**:
+  - Memperbaiki `Call to undefined function nama_bulan()` pada view [`app/Views/rekon_iwp/index.php`](file:///Users/rullyperdhana/Documents/pwpayroll/app/Views/rekon_iwp/index.php) dan [`app/Views/rekon_iwp/print.php`](file:///Users/rullyperdhana/Documents/pwpayroll/app/Views/rekon_iwp/print.php) dengan menyelaraskannya ke fungsi standar `bulan_indo()`.
+  - Mendaftarkan fungsi `nama_bulan(int $bulan)` secara permanen sebagai alias resmi di [`app/Helpers/payroll_helper.php`](file:///Users/rullyperdhana/Documents/pwpayroll/app/Helpers/payroll_helper.php) untuk mencegah error serupa di masa mendatang.
+
+---
+
 ## [v2.2.2] - 2026-11-06
 
 ### 🛡️ Menu Khusus Rekonsiliasi IWP BPJS Kesehatan Admin & Penyesuaian Kulit Gaji

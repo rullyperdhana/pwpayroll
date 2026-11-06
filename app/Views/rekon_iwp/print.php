@@ -7,7 +7,7 @@
   $nipBend    = $reportSetting['nip_bendahara'] ?: '-';
   $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
 
-  $periodeLabel = 'TA ' . $filter['year'] . ($filter['month'] > 0 ? ' — Bulan ' . nama_bulan($filter['month']) : ' (Akumulasi Tahunan)');
+  $periodeLabel = 'TA ' . $filter['year'] . ($filter['month'] > 0 ? ' — Bulan ' . bulan_indo($filter['month']) : ' (Akumulasi Tahunan)');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -78,7 +78,7 @@
     </tr>
     <tr>
       <td class="meta-lbl">Bulan Pembayaran</td>
-      <td><?= $filter['month'] > 0 ? nama_bulan($filter['month']) : 'Akumulasi 12 Bulan (Tahunan)' ?></td>
+      <td><?= $filter['month'] > 0 ? bulan_indo($filter['month']) : 'Akumulasi 12 Bulan (Tahunan)' ?></td>
       <td class="meta-lbl">Dasar Pengenaan Iuran (Bruto)</td>
       <td><strong><?= rupiah($summary['total_bruto']) ?></strong></td>
     </tr>
@@ -222,7 +222,7 @@
         NIP. <?= esc($nipBend) ?>
       </td>
       <td>
-        Banjarbaru, <?= date('d') . ' ' . nama_bulan((int) date('m')) . ' ' . date('Y') ?><br>
+        Banjarbaru, <?= date('d') . ' ' . bulan_indo((int) date('m')) . ' ' . date('Y') ?><br>
         Pihak II (Pengelola Jaminan),<br>
         <strong>BPJS Kesehatan Kantor Cabang Banjarmasin</strong>
         <div class="sign-space"></div>
@@ -238,3 +238,4 @@
   </div>
 </body>
 </html>
+

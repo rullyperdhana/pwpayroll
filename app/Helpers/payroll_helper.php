@@ -30,6 +30,13 @@ if (! function_exists('bulan_indo')) {
     }
 }
 
+if (! function_exists('nama_bulan')) {
+    function nama_bulan(int $bulan): string
+    {
+        return bulan_indo($bulan);
+    }
+}
+
 if (! function_exists('tgl_indo')) {
     function tgl_indo(?string $tanggal): string
     {

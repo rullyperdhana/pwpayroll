@@ -9,6 +9,24 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.1.2] - 2026-11-06
+
+### ⚡ Penyederhanaan Alur Workflow (Streamlined 3-Tier Workflow)
+- **Penghapusan Status & Input Dokumen SPM**:
+  - Berdasarkan alur perbendaharaan daerah (SIPD-RI), penyusunan SPP dan SPM di SKPD baru dapat diproses setelah daftar nominatif gaji di aplikasi PW-PAYROLL berstatus benar/terverifikasi dan dicetak sebagai dokumen lampiran wajib.
+  - Menghilangkan status perantara `spm` (*SPM Terbit / SPM Diajukan*) yang sebelumnya redundan pada seluruh modul penggajian (`tb_payment`, `tb_thr`, `tb_gaji13`).
+  - Alur status resmi disederhanakan menjadi 3 tingkatan yang terukur:
+    1. **`draft` (Draft SKPD)**: Penyusunan nominatif pegawai, perhitungan gaji/tunjangan/potongan pajak PPh 21 TER, dan perbaikan data internal oleh SKPD.
+    2. **`verified` (Terverifikasi SKPD)**: Verifikasi kebenaran daftar nominatif oleh pihak SKPD; daftar gaji sah dan siap menjadi lampiran pengajuan ke BPKAD.
+    3. **`sp2d` (SP2D Cair BPKAD)**: Pengesahan dan pencatatan Nomor SP2D serta Tanggal SP2D oleh Admin BPKAD setelah pencairan dana oleh Kas Daerah.
+- **Pembersihan Antarmuka & Controller**:
+  - Menghapus input Nomor SPM dari antarmuka verifikasi SKPD dan panel Admin BPKAD.
+  - Memperbarui filter pencarian status pada tabel Gaji Bulanan (`/payment`) menjadi: *Draft SKPD*, *Terverifikasi SKPD*, dan *SP2D Cair*.
+  - Menyelaraskan matriks monitoring kepatuhan 12 bulan (`/monitoring`) dengan status 3-tier (*SP2D Cair*, *Terverifikasi SKPD*, *Draft SKPD*).
+  - Menjaga kompatibilitas database untuk riwayat data terdahulu.
+
+---
+
 ## [v2.1.1] - 2026-11-06
 
 ### 🔄 Perubahan Alur Kerja & Pemisahan Wewenang (Workflow Separation)

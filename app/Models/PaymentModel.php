@@ -53,7 +53,6 @@ class PaymentModel extends Model
                 ->orLike('r.kode_sub_giat', $search)
                 ->orLike('p.nama_penerima', $search)
                 ->orLike('p.no_sp2d', $search)
-                ->orLike('p.no_spm', $search)
                 ->groupEnd();
         }
 

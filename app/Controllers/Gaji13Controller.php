@@ -295,7 +295,7 @@ class Gaji13Controller extends BaseController
                 return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
             }
 
-            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+            if (! in_array($newStatus, ['draft', 'verified', 'sp2d'], true)) {
                 $newStatus = 'draft';
             }
 

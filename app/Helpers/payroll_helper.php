@@ -114,10 +114,9 @@ if (! function_exists('workflow_label')) {
     function workflow_label(?string $status): string
     {
         return match ($status) {
-            'verified' => 'Terverifikasi Keuangan',
-            'spm'      => 'SPM Diajukan',
-            'sp2d'     => 'SP2D Cair',
-            default    => 'Draft Operator',
+            'sp2d'            => 'SP2D Cair',
+            'verified', 'spm' => 'Terverifikasi SKPD',
+            default           => 'Draft SKPD',
         };
     }
 }
@@ -126,10 +125,9 @@ if (! function_exists('workflow_badge')) {
     function workflow_badge(?string $status): string
     {
         return match ($status) {
-            'sp2d'     => '<span class="badge badge-success"><i class="bi bi-check-circle-fill" style="margin-right:4px;"></i>SP2D Cair</span>',
-            'spm'      => '<span class="badge badge-info"><i class="bi bi-send-check-fill" style="margin-right:4px;"></i>SPM Diajukan</span>',
-            'verified' => '<span class="badge badge-info"><i class="bi bi-shield-check" style="margin-right:4px;"></i>Terverifikasi</span>',
-            default    => '<span class="badge badge-warning"><i class="bi bi-pencil-square" style="margin-right:4px;"></i>Draft</span>',
+            'sp2d'            => '<span class="badge badge-success"><i class="bi bi-check-circle-fill" style="margin-right:4px;"></i>SP2D Cair</span>',
+            'verified', 'spm' => '<span class="badge badge-info"><i class="bi bi-shield-check" style="margin-right:4px;"></i>Terverifikasi SKPD</span>',
+            default           => '<span class="badge badge-warning"><i class="bi bi-pencil-square" style="margin-right:4px;"></i>Draft SKPD</span>',
         };
     }
 }

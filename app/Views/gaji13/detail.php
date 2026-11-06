@@ -73,8 +73,7 @@
           <select name="workflow_status" class="form-select">
             <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>1. Draft SKPD (Kembalikan)</option>
             <option value="verified" <?= $wf === 'verified' ? 'selected' : '' ?>>2. Terverifikasi Benar oleh SKPD</option>
-            <option value="spm" <?= $wf === 'spm' ? 'selected' : '' ?>>3. SPM Terbit</option>
-            <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>4. SP2D Terbit / Cair (Selesai)</option>
+            <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>3. SP2D Terbit / Cair (Selesai)</option>
           </select>
         </div>
         <div style="flex:1; min-width:200px;">
@@ -100,7 +99,7 @@
           <?php else: ?>
             <select name="workflow_status" class="form-select">
               <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>Draft Internal (Masih Perlu Koreksi)</option>
-              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Ajukan ke BPKAD)</option>
+              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Selesai SKPD - Siap Diajukan)</option>
             </select>
           <?php endif; ?>
         </div>

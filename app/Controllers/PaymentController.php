@@ -310,7 +310,7 @@ class PaymentController extends BaseController
     /**
      * Update status verifikasi SKPD & pencairan SP2D oleh BPKAD.
      * SKPD: Verifikasi kebenaran daftar gaji (draft -> verified).
-     * BPKAD: Penerbitan dan penginputan data SP2D (verified -> spm -> sp2d).
+     * BPKAD: Penerbitan dan penginputan data SP2D (verified -> sp2d).
      */
     public function updateWorkflow(int $id)
     {
@@ -341,9 +341,8 @@ class PaymentController extends BaseController
                 return redirect()->back()->with('error', 'Daftar gaji telah berstatus SP2D Cair dan terkunci. Hubungi Admin BPKAD jika memerlukan pembatalan atau revisi.');
             }
 
-            // SKPD dapat memperbarui nomor SPP dan SPM SKPD
-            $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: ($header['no_spp'] ?? null);
-            $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: ($header['no_spm'] ?? null);
+            $noSpp   = $header['no_spp'] ?? null;
+            $noSpm   = $header['no_spm'] ?? null;
             // SP2D tetap tidak berubah (hanya BPKAD yang berhak mengisi)
             $noSp2d  = $header['no_sp2d'] ?? null;
             $tglSp2d = $header['tgl_sp2d'] ?? null;
@@ -357,12 +356,12 @@ class PaymentController extends BaseController
                 return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
             }
 
-            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+            if (! in_array($newStatus, ['draft', 'verified', 'sp2d'], true)) {
                 $newStatus = 'draft';
             }
 
-            $noSpp   = trim((string) $this->request->getPost('no_spp')) ?: ($header['no_spp'] ?? null);
-            $noSpm   = trim((string) $this->request->getPost('no_spm')) ?: ($header['no_spm'] ?? null);
+            $noSpp   = $header['no_spp'] ?? null;
+            $noSpm   = $header['no_spm'] ?? null;
             $noSp2d  = trim((string) $this->request->getPost('no_sp2d')) ?: null;
             $tglSp2d = trim((string) $this->request->getPost('tgl_sp2d')) ?: null;
 

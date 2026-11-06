@@ -70,9 +70,8 @@
       <label class="form-label">Status Pencairan</label>
       <select name="wf" class="form-select">
         <option value="">-- Semua Status --</option>
-        <option value="draft" <?= ($filterWorkflow ?? '') === 'draft' ? 'selected' : '' ?>>Draft Operator</option>
-        <option value="verified" <?= ($filterWorkflow ?? '') === 'verified' ? 'selected' : '' ?>>Terverifikasi</option>
-        <option value="spm" <?= ($filterWorkflow ?? '') === 'spm' ? 'selected' : '' ?>>SPM Diajukan</option>
+        <option value="draft" <?= ($filterWorkflow ?? '') === 'draft' ? 'selected' : '' ?>>Draft SKPD</option>
+        <option value="verified" <?= ($filterWorkflow ?? '') === 'verified' ? 'selected' : '' ?>>Terverifikasi SKPD</option>
         <option value="sp2d" <?= ($filterWorkflow ?? '') === 'sp2d' ? 'selected' : '' ?>>SP2D Cair</option>
       </select>
     </div>
@@ -126,8 +125,6 @@
               <?= workflow_badge($p['workflow_status'] ?? 'draft') ?>
               <?php if (! empty($p['no_sp2d'])): ?>
                 <div style="font-size:0.73rem; color:var(--text-2); margin-top:3px;">SP2D: <code><?= esc($p['no_sp2d']) ?></code></div>
-              <?php elseif (! empty($p['no_spm'])): ?>
-                <div style="font-size:0.73rem; color:var(--text-3); margin-top:3px;">SPM: <code><?= esc($p['no_spm']) ?></code></div>
               <?php endif; ?>
             </td>
             <td class="text-center">

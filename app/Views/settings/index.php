@@ -204,11 +204,25 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.1.1 -->
+      <!-- Versi 2.1.2 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.1</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.2</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Penyederhanaan Workflow (Penghapusan Status SPM)</strong>: Mengeliminasi status SPM yang redundan, diselaraskan dengan kenyataan operasional bahwa dokumen SPP/SPM di SIPD-RI baru dapat disusun setelah daftar nominatif berstatus terverifikasi dan dicetak sebagai lampiran.</li>
+          <li><strong>Alur Status 3-Tier yang Bersih</strong>: Alur pencairan kini terdiri dari 3 tahap tegas: <em>Draft SKPD</em> &rarr; <em>Terverifikasi SKPD (Siap Lampiran)</em> &rarr; <em>SP2D Cair (Admin BPKAD)</em>.</li>
+          <li><strong>Penyelarasan Seluruh Modul</strong>: Modul Gaji Bulanan, THR, Gaji Ke-13, dan Matriks Monitoring Kepatuhan 12 Bulan telah dibersihkan dari opsi status dan input Nomor SPM.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.1.1 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.9;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.1</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Pemisahan Wewenang</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

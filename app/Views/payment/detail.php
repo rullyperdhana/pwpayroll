@@ -109,26 +109,19 @@
           <select name="workflow_status" class="form-select">
             <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>1. Draft SKPD (Kembalikan / Revisi)</option>
             <option value="verified" <?= $wf === 'verified' ? 'selected' : '' ?>>2. Terverifikasi Benar oleh SKPD</option>
-            <option value="spm" <?= $wf === 'spm' ? 'selected' : '' ?>>3. SPM Terbit</option>
-            <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>4. SP2D Terbit / Cair (Selesai)</option>
+            <option value="sp2d" <?= $wf === 'sp2d' ? 'selected' : '' ?>>3. SP2D Terbit / Cair (Selesai)</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Nomor SPP / SPM</label>
-          <div style="display:flex; gap:8px;">
-            <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP">
-            <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM">
-          </div>
+          <label class="form-label">Nomor SP2D BPKAD <span style="color:var(--error);">*</span></label>
+          <input type="text" name="no_sp2d" class="form-control" value="<?= esc($header['no_sp2d'] ?? '') ?>" placeholder="Contoh: 0012/SP2D-GJ/BPKAD/2027">
         </div>
         <div class="form-group">
-          <label class="form-label">Nomor &amp; Tanggal SP2D BPKAD <span style="color:var(--error);">*</span></label>
-          <div style="display:flex; gap:8px;">
-            <input type="text" name="no_sp2d" class="form-control" value="<?= esc($header['no_sp2d'] ?? '') ?>" placeholder="Nomor SP2D BPKAD">
-            <input type="date" name="tgl_sp2d" class="form-control" style="max-width:150px;" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
-          </div>
+          <label class="form-label">Tanggal Terbit SP2D</label>
+          <input type="date" name="tgl_sp2d" class="form-control" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
         </div>
       </div>
-      <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
         <button type="submit" class="btn btn-primary">
           <i class="bi bi-check2-circle"></i> Simpan Status &amp; Data SP2D BPKAD
         </button>
@@ -147,16 +140,29 @@
           <?php else: ?>
             <select name="workflow_status" class="form-select">
               <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>Draft Internal (Masih Perlu Perbaikan)</option>
-              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Ajukan ke BPKAD)</option>
+              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Selesai SKPD - Siap Lampiran)</option>
             </select>
           <?php endif; ?>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Nomor SPP / SPM SKPD (Opsional)</label>
-          <div style="display:flex; gap:8px;">
-            <input type="text" name="no_spp" class="form-control" value="<?= esc($header['no_spp'] ?? '') ?>" placeholder="No. SPP" <?= $wf === 'sp2d' ? 'readonly' : '' ?>>
-            <input type="text" name="no_spm" class="form-control" value="<?= esc($header['no_spm'] ?? '') ?>" placeholder="No. SPM" <?= $wf === 'sp2d' ? 'readonly' : '' ?>>
+          <label class="form-label">Status Verifikator SKPD</label>
+          <div style="background:var(--field); border:1px solid var(--border); padding:9px 12px; border-radius:var(--radius-sm); font-size:0.83rem;">
+            <?php if (! empty($header['verified_at'])): ?>
+              <div style="font-weight:700; color:var(--primary);">
+                <i class="bi bi-shield-check"></i> Telah Diverifikasi Benar
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-3); margin-top:2px;">
+                Waktu: <?= tgl_indo($header['verified_at']) ?>
+              </div>
+            <?php else: ?>
+              <div style="color:var(--text-3); font-style:italic;">
+                <i class="bi bi-clock"></i> Belum diverifikasi final
+              </div>
+              <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">
+                Daftar ini akan menjadi lampiran pengajuan ke BPKAD.
+              </div>
+            <?php endif; ?>
           </div>
         </div>
 
@@ -187,7 +193,7 @@
           <small class="text-muted"><i class="bi bi-info-circle"></i> Pastikan seluruh data pegawai dan nominal telah sesuai sebelum menandai terverifikasi.</small>
           <button type="submit" class="btn <?= $wf === 'draft' ? 'btn-success' : 'btn-primary' ?>">
             <?php if ($wf === 'draft'): ?>
-              <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar &amp; Ajukan ke BPKAD)
+              <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar &amp; Siap Diajukan)
             <?php else: ?>
               <i class="bi bi-save"></i> Perbarui Status Verifikasi SKPD
             <?php endif; ?>

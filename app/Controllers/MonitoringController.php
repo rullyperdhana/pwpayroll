@@ -57,9 +57,9 @@ class MonitoringController extends BaseController
                    SUM(p.total_employees) AS paid_emp,
                    SUM(p.total_amount) AS paid_amount,
                    MAX(CASE p.workflow_status
-                       WHEN 'sp2d' THEN 4
-                       WHEN 'spm' THEN 3
+                       WHEN 'sp2d' THEN 3
                        WHEN 'verified' THEN 2
+                       WHEN 'spm' THEN 2
                        ELSE 1
                    END) AS status_rank
             FROM tb_payment p
@@ -71,8 +71,7 @@ class MonitoringController extends BaseController
         $payRows = $db->query($paySql, [$year])->getResultArray();
 
         $rankToStatus = [
-            4 => 'sp2d',
-            3 => 'spm',
+            3 => 'sp2d',
             2 => 'verified',
             1 => 'draft',
         ];

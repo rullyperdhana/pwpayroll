@@ -304,7 +304,7 @@ class ThrController extends BaseController
                 return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin verifikasi perbendaharaan BPKAD.');
             }
 
-            if (! in_array($newStatus, ['draft', 'verified', 'spm', 'sp2d'], true)) {
+            if (! in_array($newStatus, ['draft', 'verified', 'sp2d'], true)) {
                 $newStatus = 'draft';
             }
 

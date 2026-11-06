@@ -236,7 +236,7 @@
             <th class="text-center" style="width:100px;" title="Boleh mengubah / edit data">Ubah<br><small style="font-weight:400;">(Edit)</small></th>
             <th class="text-center" style="width:100px;" title="Boleh menghapus data">Hapus<br><small style="font-weight:400;">(Delete)</small></th>
             <th class="text-center" style="width:110px;" title="Boleh mengunduh laporan Excel/Cetak/CMS Bank">Ekspor/Cetak<br><small style="font-weight:400;">(Export)</small></th>
-            <th class="text-center" style="width:120px;" title="Boleh approval &amp; verifikasi alur SPP/SPM/SP2D">Verifikasi<br><small style="font-weight:400;">(Approval)</small></th>
+            <th class="text-center" style="width:120px;" title="Boleh verifikasi daftar SKPD dan pengesahan SP2D BPKAD">Verifikasi<br><small style="font-weight:400;">(Approval)</small></th>
           </tr>
         </thead>
         <tbody>

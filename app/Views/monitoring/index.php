@@ -98,8 +98,8 @@
 
     <div style="display:flex; gap:10px; align-items:center; font-size:0.76rem; flex-wrap:wrap;">
       <span class="m-pill m-sp2d" style="width:auto; padding:3px 8px;">SP2D Cair</span>
-      <span class="m-pill m-proc" style="width:auto; padding:3px 8px;">Verif / SPM</span>
-      <span class="m-pill m-draft" style="width:auto; padding:3px 8px;">Draft</span>
+      <span class="m-pill m-proc" style="width:auto; padding:3px 8px;">Terverifikasi SKPD</span>
+      <span class="m-pill m-draft" style="width:auto; padding:3px 8px;">Draft SKPD</span>
       <span style="color:var(--text-3);">— Belum Input</span>
     </div>
   </div>
@@ -145,7 +145,7 @@
               <?php else:
                 $st  = $cell['status'];
                 $cls = $st === 'sp2d' ? 'm-sp2d' : (in_array($st, ['verified', 'spm'], true) ? 'm-proc' : 'm-draft');
-                $lbl = $st === 'sp2d' ? 'SP2D' : ($st === 'spm' ? 'SPM' : ($st === 'verified' ? 'VERIF' : 'DRAFT'));
+                $lbl = $st === 'sp2d' ? 'SP2D' : (in_array($st, ['verified', 'spm'], true) ? 'VERIF' : 'DRAFT');
                 $href = $cell['tx_count'] === 1
                     ? site_url('payment/detail/' . $cell['payment_id'])
                     : site_url('payment?skpd_id=' . $u['id_skpd'] . '&month=' . $m);

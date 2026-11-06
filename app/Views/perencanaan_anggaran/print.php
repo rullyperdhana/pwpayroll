@@ -147,18 +147,22 @@
       </tr>
     </thead>
     <tbody>
+      <!-- I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU -->
+      <tr style="background:#F0FDF4; font-weight:bold;">
+        <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#166534;">
+          I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU (AKUN BAS 5.1.02.02.0002.00008 s/d 00013) &mdash; Koefisien: <?= $filter['durasi_upah'] ?> Bulan
+        </td>
+      </tr>
       <?php foreach ($rekapRumpun as $cr): ?>
         <?php if ($cr['count'] === 0) continue; ?>
-
-        <!-- 1. BPJS 4% -->
         <tr>
-          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_bpjs']) ?></td>
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_upah']) ?></td>
           <td>
-            <strong><?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <strong><?= esc('Belanja Gaji / Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Gaji PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
-            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_bpjs']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Pemda)</span>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_upah']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Gaji Flat Riil Database (<?= esc($cr['spesifikasi_upah']) ?>)</span>
             <?php if (! empty($cr['jabatan_breakdown'])): ?>
               <br><span style="font-size:6.8pt; color:#1F2937; font-weight:bold;">Komposisi Jabatan:</span>
               <span style="font-size:6.8pt; color:#4B5563;">
@@ -172,13 +176,53 @@
               </span>
             <?php endif; ?>
           </td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan</td>
+          <td class="ctr">Orang / Bulan</td>
+          <td class="num"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
+          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_upah'], false) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <tr style="background:#F0FDF4; font-weight:bold;">
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#166534;">SUB TOTAL BELANJA GAJI PPPK PARUH WAKTU:</td>
+        <td class="num" style="font-weight:bold; color:#166534; padding:4px 8px;"><?= rupiah($summary['total_upah'], false) ?></td>
+      </tr>
+
+      <!-- II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4%) -->
+      <tr style="background:#EFF6FF; font-weight:bold;">
+        <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#1E40AF;">
+          II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00014 s/d 00021) &mdash; Koefisien: <?= $filter['durasi_bpjs'] ?> Bulan
+        </td>
+      </tr>
+      <?php foreach ($rekapRumpun as $cr): ?>
+        <?php if ($cr['count'] === 0) continue; ?>
+        <tr>
+          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_bpjs']) ?></td>
+          <td>
+            <strong><?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
+            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
+            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_bpjs']) ?></span><br>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Pemda)</span>
+          </td>
           <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan</td>
           <td class="ctr">Orang / Bulan</td>
           <td class="num"><?= rupiah($cr['avg_bpjs_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_bpjs'], false) ?></td>
         </tr>
+      <?php endforeach; ?>
+      <tr style="background:#EFF6FF; font-weight:bold;">
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#1E40AF;">SUB TOTAL IURAN JAMINAN KESEHATAN (4% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#1E40AF; padding:4px 8px;"><?= rupiah($summary['total_bpjs'], false) ?></td>
+      </tr>
 
-        <!-- 2. JKK 0,24% -->
+      <!-- III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24%) -->
+      <tr style="background:#FFFBEB; font-weight:bold;">
+        <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#92400E;">
+          III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029) &mdash; Koefisien: <?= $filter['durasi_jkk'] ?> Bulan
+        </td>
+      </tr>
+      <?php foreach ($rekapRumpun as $cr): ?>
+        <?php if ($cr['count'] === 0) continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkk']) ?></td>
           <td>
@@ -192,8 +236,20 @@
           <td class="num"><?= rupiah($cr['avg_jkk_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkk'], false) ?></td>
         </tr>
+      <?php endforeach; ?>
+      <tr style="background:#FFFBEB; font-weight:bold;">
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#92400E;">SUB TOTAL IURAN JKK (0,24% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#92400E; padding:4px 8px;"><?= rupiah($summary['total_jkk'], false) ?></td>
+      </tr>
 
-        <!-- 3. JKM 0,72% -->
+      <!-- IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72%) -->
+      <tr style="background:#FEF2F2; font-weight:bold;">
+        <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#991B1B;">
+          IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037) &mdash; Koefisien: <?= $filter['durasi_jkm'] ?> Bulan
+        </td>
+      </tr>
+      <?php foreach ($rekapRumpun as $cr): ?>
+        <?php if ($cr['count'] === 0) continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkm']) ?></td>
           <td>
@@ -207,22 +263,11 @@
           <td class="num"><?= rupiah($cr['avg_jkm_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkm'], false) ?></td>
         </tr>
-
-        <!-- 4. Upah/Jasa Tenaga -->
-        <tr style="border-bottom:2px solid #000;">
-          <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_upah']) ?></td>
-          <td>
-            <strong><?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
-            <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_upah']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Honorarium Upah Flat Riil Sesuai Database</span>
-          </td>
-          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan</td>
-          <td class="ctr">Orang / Bulan</td>
-          <td class="num"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
-          <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_upah'], false) ?></td>
-        </tr>
       <?php endforeach; ?>
+      <tr style="background:#FEF2F2; font-weight:bold;">
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#991B1B;">SUB TOTAL IURAN JKM (0,72% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#991B1B; padding:4px 8px;"><?= rupiah($summary['total_jkm'], false) ?></td>
+      </tr>
     </tbody>
     <tfoot>
       <tr style="background:#F1F5F9; font-weight:bold;">

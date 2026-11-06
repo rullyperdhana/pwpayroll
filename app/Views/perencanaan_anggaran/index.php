@@ -41,6 +41,9 @@
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'rka']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-table" style="color:#2563EB; margin-right:6px;"></i> Format RKA SIPD-RI (CSV)
         </a>
+        <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'gaji']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
+          <i class="bi bi-cash-stack" style="color:#059669; margin-right:6px;"></i> Khusus Anggaran Gaji (CSV)
+        </a>
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'skpd']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-buildings" style="color:#10B981; margin-right:6px;"></i> Rekap per SKPD (CSV)
         </a>
@@ -63,13 +66,15 @@
     <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Basis data database riil</div>
   </div>
 
-  <!-- Belanja Upah (1 Tahun) -->
+  <!-- Belanja Gaji PPPK-PW (1 Tahun) -->
   <div class="card stat-card" style="padding:14px; border-left:4px solid #3B82F6;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Belanja Upah/Honor</div>
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Anggaran Belanja Gaji</div>
     <div style="font-size:1.25rem; font-weight:900; color:#2563EB; margin-top:2px;">
       <?= rupiah($summary['total_upah']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Koefisien: <?= $filter['durasi_upah'] ?> Bulan (Flat Riil)</div>
+    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">
+      <?= rupiah($summary['total_gaji_bln']) ?>/bln (&times; <?= $filter['durasi_upah'] ?> Bulan)
+    </div>
   </div>
 
   <!-- BPJS 4% Pemda -->
@@ -105,7 +110,7 @@
     <div style="font-size:1.35rem; font-weight:900; color:#059669; margin-top:2px;">
       <?= rupiah($summary['grand_total']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Upah + BPJS 4% + JKK + JKM</div>
+    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Gaji + BPJS 4% + JKK + JKM</div>
   </div>
 </div>
 
@@ -116,16 +121,22 @@
       <div style="font-weight:700; font-size:0.9rem; color:var(--text); display:flex; align-items:center; gap:6px;">
         <i class="bi bi-sliders2"></i> Parameter Simulasi Anggaran TA <?= $filter['year'] ?>
       </div>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span style="font-size:0.75rem; color:var(--text-3); font-weight:600;">Pilihan Cepat Volume:</span>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 12, 12, 12)" title="Setel Seragam 12 Bulan Penuh (Standar Penganggaran Tahunan)">
-          <i class="bi bi-calendar-check" style="color:#059669;"></i> Seragam 12 Bln
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-size:0.75rem; color:var(--text-3); font-weight:600;">Pilihan Cepat:</span>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 12, 12, 12)" title="Setel Gaji 12 Bulan Penuh (Standar Tahunan)">
+          <i class="bi bi-calendar-check" style="color:#059669;"></i> 12 Bln (Reguler)
         </button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 10, 12, 12)" title="BPJS 10 Bln, Upah/JKK/JKM 12 Bln">
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(13, 12, 12, 12)" title="Setel Gaji 13 Bulan (Termasuk Gaji ke-13)">
+          <i class="bi bi-cash" style="color:#2563EB;"></i> 13 Bln (+ Gaji 13)
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(14, 12, 12, 12)" title="Setel Gaji 14 Bulan (Termasuk Gaji ke-13 & THR)">
+          <i class="bi bi-gift" style="color:#7C3AED;"></i> 14 Bln (+ THR)
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="setPlanPreset(12, 10, 12, 12)" title="BPJS 10 Bln, Gaji/JKK/JKM 12 Bln">
           <i class="bi bi-calendar-range" style="color:#2563EB;"></i> BPJS 10 Bln
         </button>
-        <a href="<?= site_url('perencanaan-anggaran?year=' . $filter['year'] . '&preset=historic') ?>" class="btn btn-xs btn-secondary" title="Gunakan Pola Persis Dokumen SIPD Sebelumnya (BPJS Operator & Penata 9 bln, Guru & Nakes 10 bln, JKK/JKM 12 bln)">
-          <i class="bi bi-file-earmark-text" style="color:#D97706;"></i> Pola SIPD Sebelumnya (9 &amp; 10 Bln)
+        <a href="<?= site_url('perencanaan-anggaran?year=' . $filter['year'] . '&preset=historic') ?>" class="btn btn-xs btn-secondary" title="Gunakan Pola Persis Dokumen SIPD Sebelumnya (BPJS Operator & Penata 9 bln, Guru & Nakes 10 bln, JKK/JKM/Gaji 12 bln)">
+          <i class="bi bi-file-earmark-text" style="color:#D97706;"></i> Pola SIPD 9 &amp; 10 Bln
         </a>
       </div>
     </div>
@@ -141,9 +152,9 @@
         </select>
       </div>
 
-      <!-- Koefisien Bulan Upah -->
+      <!-- Koefisien Bulan Gaji -->
       <div class="form-group" style="margin:0;">
-        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan Upah/Honor</label>
+        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan Gaji (1-14)</label>
         <div style="display:flex; align-items:center; gap:4px;">
           <input type="number" name="durasi_upah" min="1" max="14" value="<?= $filter['durasi_upah'] ?>" class="form-control form-control-sm">
           <span style="font-size:0.8rem; color:var(--text-3);">Bln</span>
@@ -216,6 +227,9 @@
       <button type="button" class="btn btn-sm btn-primary" id="btnTabRka" onclick="switchPlanTab('rka')">
         <i class="bi bi-table"></i> Kertas Kerja RKA SIPD (<?= count($rekapRumpun) ?> Rumpun)
       </button>
+      <button type="button" class="btn btn-sm btn-secondary" id="btnTabGaji" onclick="switchPlanTab('gaji')">
+        <i class="bi bi-cash-stack"></i> Kalkulasi Anggaran Gaji (<?= rupiah($summary['total_upah'], false) ?>)
+      </button>
       <button type="button" class="btn btn-sm btn-secondary" id="btnTabJabatan" onclick="switchPlanTab('jabatan')">
         <i class="bi bi-diagram-3"></i> Rekap per Jabatan (<?= count($rekapJabatanSpesifik) ?>)
       </button>
@@ -269,11 +283,87 @@
           </tr>
         </thead>
         <tbody>
+          <!-- ======================================================== -->
+          <!-- I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU (6 RUMPUN) -->
+          <!-- ======================================================== -->
+          <tr style="background:#F0FDF4; border-top:2px solid #16A34A; border-bottom:1px solid #BBF7D0;">
+            <td colspan="6" style="padding:10px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-weight:900; color:#166534; font-size:0.92rem;">
+                  <i class="bi bi-cash-stack" style="margin-right:6px;"></i> I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU (AKUN BAS 5.1.02.02.0002.00008 s/d 00013)
+                </span>
+                <span style="font-size:0.75rem; color:#15803D; font-weight:700;">
+                  Koefisien: <?= $filter['durasi_upah'] ?> Bulan &bull; Gaji Flat Database Riil (Gapok + Tunjangan)
+                </span>
+              </div>
+            </td>
+          </tr>
           <?php foreach ($rekapRumpun as $cr): ?>
             <?php if ($cr['count'] === 0) continue; ?>
+            <tr style="background:rgba(22, 163, 74, 0.02); border-bottom:1px solid var(--border);">
+              <td style="font-weight:700; font-family:monospace; color:#15803D;">
+                <?= esc($cr['kode_upah']) ?>
+              </td>
+              <td>
+                <div style="font-weight:800; color:var(--text);"><?= esc('Belanja Gaji / Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></div>
+                <div style="font-size:0.75rem; color:#15803D; margin-top:2px; font-weight:700;">
+                  [#] <?= esc('Belanja Gaji PPPK Paruh Waktu pada ' . $cr['label']) ?>
+                </div>
+                <div style="font-size:0.72rem; color:var(--text-3);">
+                  Sumber Dana: <strong><?= esc($cr['sumber_dana']) ?></strong>
+                </div>
+                <div style="font-size:0.75rem; font-weight:600; margin-top:3px; color:var(--text);">
+                  [-] <?= esc($cr['sub_upah']) ?>
+                </div>
+                <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
+                  Spesifikasi: Gaji Flat Riil Database (<?= esc($cr['spesifikasi_upah']) ?>)
+                </div>
+                <?php if (! empty($cr['jabatan_breakdown'])): ?>
+                  <div style="margin-top:6px; font-size:0.72rem; color:var(--text-2); background:rgba(22, 163, 74, 0.06); padding:4px 8px; border-radius:4px; border-left:3px solid #16A34A;">
+                    <strong style="color:var(--text);"><i class="bi bi-people-fill"></i> Komposisi <?= count($cr['jabatan_breakdown']) ?> Jabatan Riil (<?= number_format($cr['count'], 0, ',', '.') ?> Jiwa):</strong>
+                    <?php
+                      $jItems = [];
+                      foreach ($cr['jabatan_breakdown'] as $jName => $jCnt) {
+                          $jItems[] = '<span style="font-weight:600;">' . esc($jName) . '</span> (' . number_format($jCnt, 0, ',', '.') . ' orang)';
+                      }
+                      echo implode(' &bull; ', $jItems);
+                    ?>
+                  </div>
+                <?php endif; ?>
+              </td>
+              <td class="text-center" style="font-weight:700; white-space:nowrap;">
+                <?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan
+              </td>
+              <td class="text-center" style="color:var(--text-3);">Orang / Bulan</td>
+              <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
+              <td class="text-right" style="font-weight:800; color:#15803D; font-family:monospace;"><?= rupiah($cr['anggaran_upah']) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          <tr style="background:#F0FDF4; font-weight:800; border-bottom:2px solid #BBF7D0;">
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#166534;">SUB TOTAL BELANJA GAJI PPPK PARUH WAKTU:</td>
+            <td class="text-right" style="font-weight:900; color:#166534; font-family:monospace; padding:10px 14px; font-size:1rem;">
+              <?= rupiah($summary['total_upah']) ?>
+            </td>
+          </tr>
 
-            <!-- 1. BPJS Kesehatan 4% Pemda -->
-            <tr style="background:rgba(37, 99, 235, 0.03);">
+          <!-- ======================================================== -->
+          <!-- II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4% PEMDA)     -->
+          <!-- ======================================================== -->
+          <tr style="background:#EFF6FF; border-top:2px solid #2563EB; border-bottom:1px solid #BFDBFE;">
+            <td colspan="6" style="padding:10px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-weight:900; color:#1E40AF; font-size:0.92rem;">
+                  <i class="bi bi-shield-plus" style="margin-right:6px;"></i> II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00014 s/d 00021)
+                </span>
+                <span style="font-size:0.75rem; color:#1D4ED8; font-weight:700;">
+                  Koefisien: <?= $filter['durasi_bpjs'] ?> Bulan &bull; Plafon Maks Upah Rp 12.000.000 (Perpres 64/2020)
+                </span>
+              </div>
+            </td>
+          </tr>
+          <?php foreach ($rekapRumpun as $cr): ?>
+            <?php if ($cr['count'] === 0) continue; ?>
+            <tr style="background:rgba(37, 99, 235, 0.02); border-bottom:1px solid var(--border);">
               <td style="font-weight:700; font-family:monospace; color:var(--primary);">
                 <?= esc($cr['kode_bpjs']) ?>
               </td>
@@ -291,18 +381,6 @@
                 <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
                   Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Beban Pemda)
                 </div>
-                <?php if (! empty($cr['jabatan_breakdown'])): ?>
-                  <div style="margin-top:6px; font-size:0.72rem; color:var(--text-2); background:rgba(37, 99, 235, 0.06); padding:4px 8px; border-radius:4px; border-left:3px solid #2563EB;">
-                    <strong style="color:var(--text);"><i class="bi bi-people-fill"></i> Komposisi <?= count($cr['jabatan_breakdown']) ?> Jabatan Riil (<?= number_format($cr['count'], 0, ',', '.') ?> Jiwa):</strong>
-                    <?php
-                      $jItems = [];
-                      foreach ($cr['jabatan_breakdown'] as $jName => $jCnt) {
-                          $jItems[] = '<span style="font-weight:600;">' . esc($jName) . '</span> (' . number_format($jCnt, 0, ',', '.') . ' orang)';
-                      }
-                      echo implode(' &bull; ', $jItems);
-                    ?>
-                  </div>
-                <?php endif; ?>
               </td>
               <td class="text-center" style="font-weight:700; white-space:nowrap;">
                 <?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan
@@ -311,9 +389,32 @@
               <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_bpjs_bln'], false) ?></td>
               <td class="text-right" style="font-weight:800; color:#2563EB; font-family:monospace;"><?= rupiah($cr['anggaran_bpjs']) ?></td>
             </tr>
+          <?php endforeach; ?>
+          <tr style="background:#EFF6FF; font-weight:800; border-bottom:2px solid #BFDBFE;">
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#1E40AF;">SUB TOTAL IURAN JAMINAN KESEHATAN (4% PEMDA):</td>
+            <td class="text-right" style="font-weight:900; color:#1E40AF; font-family:monospace; padding:10px 14px; font-size:1rem;">
+              <?= rupiah($summary['total_bpjs']) ?>
+            </td>
+          </tr>
 
-            <!-- 2. Jaminan Kecelakaan Kerja (JKK 0,24%) -->
-            <tr style="background:rgba(245, 158, 11, 0.03);">
+          <!-- ======================================================== -->
+          <!-- III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24%)   -->
+          <!-- ======================================================== -->
+          <tr style="background:#FFFBEB; border-top:2px solid #D97706; border-bottom:1px solid #FDE68A;">
+            <td colspan="6" style="padding:10px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-weight:900; color:#92400E; font-size:0.92rem;">
+                  <i class="bi bi-shield-check" style="margin-right:6px;"></i> III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
+                </span>
+                <span style="font-size:0.75rem; color:#B45309; font-weight:700;">
+                  Koefisien: <?= $filter['durasi_jkk'] ?> Bulan &bull; Tarif 0,24% dari Gaji Pokok (PP 70/2015)
+                </span>
+              </div>
+            </td>
+          </tr>
+          <?php foreach ($rekapRumpun as $cr): ?>
+            <?php if ($cr['count'] === 0) continue; ?>
+            <tr style="background:rgba(245, 158, 11, 0.02); border-bottom:1px solid var(--border);">
               <td style="font-weight:700; font-family:monospace; color:#D97706;">
                 <?= esc($cr['kode_jkk']) ?>
               </td>
@@ -339,9 +440,32 @@
               <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_jkk_bln'], false) ?></td>
               <td class="text-right" style="font-weight:800; color:#D97706; font-family:monospace;"><?= rupiah($cr['anggaran_jkk']) ?></td>
             </tr>
+          <?php endforeach; ?>
+          <tr style="background:#FFFBEB; font-weight:800; border-bottom:2px solid #FDE68A;">
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#92400E;">SUB TOTAL IURAN JKK (0,24% PEMDA):</td>
+            <td class="text-right" style="font-weight:900; color:#92400E; font-family:monospace; padding:10px 14px; font-size:1rem;">
+              <?= rupiah($summary['total_jkk']) ?>
+            </td>
+          </tr>
 
-            <!-- 3. Jaminan Kematian (JKM 0,72%) -->
-            <tr style="background:rgba(239, 68, 68, 0.03);">
+          <!-- ======================================================== -->
+          <!-- IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72%)           -->
+          <!-- ======================================================== -->
+          <tr style="background:#FEF2F2; border-top:2px solid #DC2626; border-bottom:1px solid #FECACA;">
+            <td colspan="6" style="padding:10px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-weight:900; color:#991B1B; font-size:0.92rem;">
+                  <i class="bi bi-heart-pulse" style="margin-right:6px;"></i> IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037)
+                </span>
+                <span style="font-size:0.75rem; color:#B91C1C; font-weight:700;">
+                  Koefisien: <?= $filter['durasi_jkm'] ?> Bulan &bull; Tarif 0,72% dari Gaji Pokok (PP 70/2015)
+                </span>
+              </div>
+            </td>
+          </tr>
+          <?php foreach ($rekapRumpun as $cr): ?>
+            <?php if ($cr['count'] === 0) continue; ?>
+            <tr style="background:rgba(239, 68, 68, 0.02); border-bottom:1px solid var(--border);">
               <td style="font-weight:700; font-family:monospace; color:#DC2626;">
                 <?= esc($cr['kode_jkm']) ?>
               </td>
@@ -367,35 +491,13 @@
               <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_jkm_bln'], false) ?></td>
               <td class="text-right" style="font-weight:800; color:#DC2626; font-family:monospace;"><?= rupiah($cr['anggaran_jkm']) ?></td>
             </tr>
-
-            <!-- 4. Belanja Jasa Tenaga (Upah Flat) -->
-            <tr style="border-bottom:2px solid var(--border);">
-              <td style="font-weight:700; font-family:monospace; color:var(--text);">
-                <?= esc($cr['kode_upah']) ?>
-              </td>
-              <td>
-                <div style="font-weight:800; color:var(--text);"><?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></div>
-                <div style="font-size:0.75rem; color:var(--text-2); margin-top:2px; font-weight:700;">
-                  [#] <?= esc('Belanja Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?>
-                </div>
-                <div style="font-size:0.72rem; color:var(--text-3);">
-                  Sumber Dana: <strong><?= esc($cr['sumber_dana']) ?></strong>
-                </div>
-                <div style="font-size:0.75rem; font-weight:600; margin-top:3px; color:var(--text);">
-                  [-] <?= esc($cr['sub_upah']) ?>
-                </div>
-                <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
-                  Spesifikasi: Upah Flat Sesuai Database Riil
-                </div>
-              </td>
-              <td class="text-center" style="font-weight:700; white-space:nowrap;">
-                <?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan
-              </td>
-              <td class="text-center" style="color:var(--text-3);">Orang / Bulan</td>
-              <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
-              <td class="text-right" style="font-weight:800; color:var(--text); font-family:monospace;"><?= rupiah($cr['anggaran_upah']) ?></td>
-            </tr>
           <?php endforeach; ?>
+          <tr style="background:#FEF2F2; font-weight:800; border-bottom:2px solid #FECACA;">
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#991B1B;">SUB TOTAL IURAN JKM (0,72% PEMDA):</td>
+            <td class="text-right" style="font-weight:900; color:#991B1B; font-family:monospace; padding:10px 14px; font-size:1rem;">
+              <?= rupiah($summary['total_jkm']) ?>
+            </td>
+          </tr>
         </tbody>
         <tfoot>
           <tr style="background:var(--card-hover); font-weight:900; font-size:0.95rem;">
@@ -409,7 +511,196 @@
     </div>
   </div>
 
-  <!-- TAB 2: REKAPITULASI PER JABATAN SPESIFIK -->
+  <!-- TAB KHUSUS: KALKULASI ANGGARAN BELANJA GAJI PPPK PARUH WAKTU -->
+  <div id="tabContentGaji" style="display:none; padding:0;">
+    <div style="padding:14px 20px; background:#F0FDF4; border-bottom:1px solid #BBF7D0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <div style="font-weight:800; font-size:1.05rem; color:#166534; display:flex; align-items:center; gap:8px;">
+          <i class="bi bi-cash-stack"></i> Kalkulasi Proyeksi Anggaran Belanja Gaji PPPK Paruh Waktu
+        </div>
+        <div style="font-size:0.8rem; color:#15803D; margin-top:2px;">
+          Perhitungan kebutuhan alokasi belanja gaji pokok flat berbasis database riil untuk seluruh <strong><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa</strong> pegawai aktif.
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span style="font-size:0.75rem; color:#166534; font-weight:700;">Simulasi Jumlah Bulan Gaji:</span>
+        <button type="button" class="btn btn-xs <?= (int) $filter['durasi_upah'] === 12 ? 'btn-success' : 'btn-secondary' ?>" onclick="setPlanPreset(12, <?= $filter['durasi_bpjs'] ?>, <?= $filter['durasi_jkk'] ?>, <?= $filter['durasi_jkm'] ?>)">
+          12 Bulan (Reguler)
+        </button>
+        <button type="button" class="btn btn-xs <?= (int) $filter['durasi_upah'] === 13 ? 'btn-primary' : 'btn-secondary' ?>" onclick="setPlanPreset(13, <?= $filter['durasi_bpjs'] ?>, <?= $filter['durasi_jkk'] ?>, <?= $filter['durasi_jkm'] ?>)">
+          13 Bulan (+ Gaji 13)
+        </button>
+        <button type="button" class="btn btn-xs <?= (int) $filter['durasi_upah'] === 14 ? 'btn-warning' : 'btn-secondary' ?>" onclick="setPlanPreset(14, <?= $filter['durasi_bpjs'] ?>, <?= $filter['durasi_jkk'] ?>, <?= $filter['durasi_jkm'] ?>)">
+          14 Bulan (+ Gaji 13 &amp; THR)
+        </button>
+      </div>
+    </div>
+
+    <!-- KARTU KOMPARASI 3 SKEMA PEMBAYARAN GAJI -->
+    <div style="padding:16px 20px; background:var(--card); border-bottom:1px solid var(--border);">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+        <!-- Card 1: Gaji Bulanan -->
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Kebutuhan Gaji 1 Bulan</div>
+          <div style="font-size:1.35rem; font-weight:900; color:var(--text); margin-top:3px;">
+            <?= rupiah($summary['total_gaji_bln']) ?>
+          </div>
+          <div style="font-size:0.73rem; color:var(--text-3); margin-top:2px;">
+            Rata-rata: <strong><?= rupiah($summary['total_pegawai'] > 0 ? $summary['total_gaji_bln'] / $summary['total_pegawai'] : 0, false) ?></strong> / pegawai
+          </div>
+        </div>
+
+        <!-- Card 2: Skema 12 Bulan -->
+        <div style="background:rgba(22, 163, 74, 0.05); border:1px solid #BBF7D0; border-radius:8px; padding:12px 16px; border-left:4px solid #16A34A;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; text-transform:uppercase; color:#15803D; font-weight:700;">Skema 12 Bulan (Reguler)</span>
+            <?php if ((int) $filter['durasi_upah'] === 12): ?><span class="badge badge-success" style="font-size:0.65rem;">AKTIF</span><?php endif; ?>
+          </div>
+          <div style="font-size:1.35rem; font-weight:900; color:#166534; margin-top:3px;">
+            <?= rupiah($summary['total_gaji_12bln']) ?>
+          </div>
+          <div style="font-size:0.73rem; color:#15803D; margin-top:2px;">
+            Standar gaji flat 12 bulan penuh (Jan - Des)
+          </div>
+        </div>
+
+        <!-- Card 3: Skema 13 Bulan (+ Gaji 13) -->
+        <div style="background:rgba(37, 99, 235, 0.05); border:1px solid #BFDBFE; border-radius:8px; padding:12px 16px; border-left:4px solid #2563EB;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; text-transform:uppercase; color:#1D4ED8; font-weight:700;">Skema 13 Bulan (+ Gaji 13)</span>
+            <?php if ((int) $filter['durasi_upah'] === 13): ?><span class="badge badge-primary" style="font-size:0.65rem;">AKTIF</span><?php endif; ?>
+          </div>
+          <div style="font-size:1.35rem; font-weight:900; color:#1E40AF; margin-top:3px;">
+            <?= rupiah($summary['total_gaji_13bln']) ?>
+          </div>
+          <div style="font-size:0.73rem; color:#1D4ED8; margin-top:2px;">
+            Tambahan 1 bulan gaji: <strong>+<?= rupiah($summary['total_gaji_bln']) ?></strong>
+          </div>
+        </div>
+
+        <!-- Card 4: Skema 14 Bulan (+ Gaji 13 & THR) -->
+        <div style="background:rgba(124, 58, 237, 0.05); border:1px solid #DDD6FE; border-radius:8px; padding:12px 16px; border-left:4px solid #7C3AED;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; text-transform:uppercase; color:#6D28D9; font-weight:700;">Skema 14 Bulan (+ THR)</span>
+            <?php if ((int) $filter['durasi_upah'] === 14): ?><span class="badge badge-warning" style="font-size:0.65rem;">AKTIF</span><?php endif; ?>
+          </div>
+          <div style="font-size:1.35rem; font-weight:900; color:#5B21B6; margin-top:3px;">
+            <?= rupiah($summary['total_gaji_14bln']) ?>
+          </div>
+          <div style="font-size:0.73rem; color:#6D28D9; margin-top:2px;">
+            Tambahan Gaji 13 &amp; THR: <strong>+<?= rupiah($summary['total_gaji_bln'] * 2) ?></strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABEL 1: REKAPITULASI ANGGARAN GAJI 6 RUMPUN SIPD -->
+    <div style="padding:14px 20px 8px 20px; font-weight:800; font-size:0.9rem; color:var(--text); border-bottom:1px solid var(--border); background:var(--card-hover);">
+      <i class="bi bi-diagram-3"></i> Rekapitulasi Anggaran Belanja Gaji Menurut 6 Rumpun Akun RKA SIPD-RI
+    </div>
+    <div class="table-responsive">
+      <table class="table" style="margin:0; font-size:0.85rem;">
+        <thead>
+          <tr style="background:var(--field);">
+            <th style="width:40px;">No</th>
+            <th>Rumpun Akun Belanja Gaji SIPD-RI</th>
+            <th class="text-center" style="width:75px;">Jiwa</th>
+            <th class="text-right">Rata-rata Gaji/Bln</th>
+            <th class="text-right">Total Gaji / Bulan</th>
+            <th class="text-right" style="color:#166534;">Anggaran 12 Bulan</th>
+            <th class="text-right" style="color:#1E40AF;">Anggaran 13 Bulan (+Gaji 13)</th>
+            <th class="text-right" style="color:#5B21B6;">Anggaran 14 Bulan (+THR)</th>
+            <th class="text-center" style="width:65px;">Porsi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php $noRg = 1; foreach ($rekapRumpun as $cr): ?>
+            <?php if ($cr['count'] === 0) continue; ?>
+            <?php $porsi = $summary['total_gaji_bln'] > 0 ? ($cr['tot_gaji_bln'] / $summary['total_gaji_bln']) * 100 : 0; ?>
+            <tr>
+              <td class="text-center"><?= $noRg++ ?></td>
+              <td>
+                <div style="font-weight:700; color:var(--text);"><?= esc($cr['label']) ?></div>
+                <div style="font-size:0.72rem; color:var(--text-3); font-family:monospace;"><?= esc($cr['kode_upah']) ?></div>
+              </td>
+              <td class="text-center" style="font-weight:700;"><?= number_format($cr['count'], 0, ',', '.') ?></td>
+              <td class="text-right" style="font-family:monospace;"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
+              <td class="text-right" style="font-family:monospace; font-weight:700;"><?= rupiah($cr['tot_gaji_bln']) ?></td>
+              <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;"><?= rupiah($cr['gaji_12bln']) ?></td>
+              <td class="text-right" style="font-family:monospace; color:#1E40AF;"><?= rupiah($cr['gaji_13bln']) ?></td>
+              <td class="text-right" style="font-family:monospace; color:#5B21B6;"><?= rupiah($cr['gaji_14bln']) ?></td>
+              <td class="text-center"><span class="badge badge-secondary" style="font-size:0.7rem;"><?= number_format($porsi, 1) ?>%</span></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+          <tr style="background:var(--card-hover); font-weight:900; border-top:2px solid var(--border);">
+            <td colspan="2" class="text-right">TOTAL KEBUTUHAN GAJI SE-PEMDA:</td>
+            <td class="text-center" style="color:var(--primary); font-size:0.95rem;"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?></td>
+            <td class="text-right" style="font-family:monospace;"><?= rupiah($summary['total_pegawai'] > 0 ? $summary['total_gaji_bln'] / $summary['total_pegawai'] : 0, false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:var(--text); font-size:0.95rem;"><?= rupiah($summary['total_gaji_bln']) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#166534; font-size:0.95rem;"><?= rupiah($summary['total_gaji_12bln']) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#1E40AF; font-size:0.95rem;"><?= rupiah($summary['total_gaji_13bln']) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#5B21B6; font-size:0.95rem;"><?= rupiah($summary['total_gaji_14bln']) ?></td>
+            <td class="text-center">100%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- TABEL 2: RINCIAN ANGGARAN GAJI PER JABATAN RIIL (19 JABATAN) -->
+    <div style="padding:14px 20px 8px 20px; font-weight:800; font-size:0.9rem; color:var(--text); border-bottom:1px solid var(--border); border-top:2px solid var(--border); background:var(--card-hover);">
+      <i class="bi bi-people"></i> Rincian Anggaran Belanja Gaji Menurut 19 Jabatan Riil di Database
+    </div>
+    <div class="table-responsive">
+      <table class="table" style="margin:0; font-size:0.85rem;">
+        <thead>
+          <tr style="background:var(--field);">
+            <th style="width:40px;">No</th>
+            <th>Nama Jabatan Riil Pegawai PPPK-PW</th>
+            <th style="width:160px;">Rumpun SIPD</th>
+            <th class="text-center" style="width:70px;">Jiwa</th>
+            <th class="text-right">Gaji Min</th>
+            <th class="text-right">Gaji Max</th>
+            <th class="text-right">Rata-rata Gaji</th>
+            <th class="text-right">Kebutuhan Gaji / Bulan</th>
+            <th class="text-right" style="color:#166534;">Anggaran Gaji 12 Bulan</th>
+            <th class="text-right" style="color:#1E40AF;">Anggaran Gaji 13 Bulan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php $noJg = 1; foreach ($rekapJabatanSpesifik as $rj): ?>
+            <tr>
+              <td class="text-center"><?= $noJg++ ?></td>
+              <td style="font-weight:700; color:var(--text);"><?= esc($rj['jabatan']) ?></td>
+              <td><span class="badge badge-secondary" style="font-size:0.7rem;"><?= esc(strtoupper($rj['cluster_key'])) ?></span></td>
+              <td class="text-center" style="font-weight:700;"><?= number_format($rj['count'], 0, ',', '.') ?></td>
+              <td class="text-right" style="font-family:monospace;"><?= rupiah($rj['min_bruto'], false) ?></td>
+              <td class="text-right" style="font-family:monospace;"><?= rupiah($rj['max_bruto'], false) ?></td>
+              <td class="text-right" style="font-family:monospace;"><?= rupiah($rj['avg_bruto'], false) ?></td>
+              <td class="text-right" style="font-family:monospace; font-weight:700;"><?= rupiah($rj['tot_bruto_bln']) ?></td>
+              <td class="text-right" style="font-family:monospace; font-weight:700; color:#166534;"><?= rupiah($rj['gaji_12bln']) ?></td>
+              <td class="text-right" style="font-family:monospace; color:#1E40AF;"><?= rupiah($rj['gaji_13bln']) ?></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+          <tr style="background:var(--card-hover); font-weight:900; border-top:2px solid var(--border);">
+            <td colspan="3" class="text-right">TOTAL KESELURUHAN (19 JABATAN RIIL):</td>
+            <td class="text-center" style="color:var(--primary); font-size:0.95rem;"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa</td>
+            <td class="text-right" style="font-family:monospace;">Rp 1.915.500</td>
+            <td class="text-right" style="font-family:monospace;">Rp 6.000.000</td>
+            <td class="text-right" style="font-family:monospace;"><?= rupiah($summary['total_pegawai'] > 0 ? $summary['total_gaji_bln'] / $summary['total_pegawai'] : 0, false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:var(--text); font-size:0.95rem;"><?= rupiah($summary['total_gaji_bln']) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#166534; font-size:0.95rem;"><?= rupiah($summary['total_gaji_12bln']) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#1E40AF; font-size:0.95rem;"><?= rupiah($summary['total_gaji_13bln']) ?></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: REKAPITULASI PER JABATAN SPESIFIK -->
   <div id="tabContentJabatan" style="display:none; padding:0;">
     <div class="table-responsive">
       <table class="table" style="margin:0;">
@@ -693,7 +984,7 @@
   }
 
   function switchPlanTab(tabKey) {
-    var tabs = ['rka', 'jabatan', 'skpd', 'detail', 'skenario'];
+    var tabs = ['rka', 'gaji', 'jabatan', 'skpd', 'detail', 'skenario'];
     tabs.forEach(function(t) {
       var btn = document.getElementById('btnTab' + t.charAt(0).toUpperCase() + t.slice(1));
       var content = document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1));

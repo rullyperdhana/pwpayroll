@@ -331,12 +331,15 @@ class PerencanaanAnggaranModel extends Model
         // Rincian Pegawai Ringkas (By Name)
         $detailPegawai = [];
 
-        $totJiwa   = 0;
-        $totUpahTh = 0.0;
-        $totBpjsTh = 0.0;
-        $totJkkTh  = 0.0;
-        $totJkmTh  = 0.0;
-        $totGrand  = 0.0;
+        $totJiwa     = 0;
+        $totUpahTh   = 0.0;
+        $totBpjsTh   = 0.0;
+        $totJkkTh    = 0.0;
+        $totJkmTh    = 0.0;
+        $totGrand    = 0.0;
+        $totGajiBln  = 0.0;
+        $totGapokBln = 0.0;
+        $totTunjBln  = 0.0;
 
         foreach ($pegawaiList as $p) {
             $rawJab = trim((string) ($p['jabatan'] ?: 'Petugas Layanan Operasional'));
@@ -366,11 +369,14 @@ class PerencanaanAnggaranModel extends Model
             $totTh  = $upahTh + $bpjsTh + $jkkTh + $jkmTh;
 
             $totJiwa++;
-            $totUpahTh += $upahTh;
-            $totBpjsTh += $bpjsTh;
-            $totJkkTh  += $jkkTh;
-            $totJkmTh  += $jkmTh;
-            $totGrand  += $totTh;
+            $totUpahTh   += $upahTh;
+            $totBpjsTh   += $bpjsTh;
+            $totJkkTh    += $jkkTh;
+            $totJkmTh    += $jkmTh;
+            $totGrand    += $totTh;
+            $totGajiBln  += $br;
+            $totGapokBln += $gp;
+            $totTunjBln  += $tj;
 
             // 1. Akumulasi ke Rumpun Cluster SIPD
             $rekapRumpun[$cKey]['count']++;
@@ -405,11 +411,16 @@ class PerencanaanAnggaranModel extends Model
                     'count'         => 0,
                     'avg_bruto'     => 0.0,
                     'tot_bruto_bln' => 0.0,
+                    'min_bruto'     => PHP_FLOAT_MAX,
+                    'max_bruto'     => 0.0,
                     'anggaran_upah' => 0.0,
                     'anggaran_bpjs' => 0.0,
                     'anggaran_jkk'  => 0.0,
                     'anggaran_jkm'  => 0.0,
                     'total_anggaran'=> 0.0,
+                    'gaji_12bln'    => 0.0,
+                    'gaji_13bln'    => 0.0,
+                    'gaji_14bln'    => 0.0,
                 ];
             }
             $rekapJabatanSpesifik[$rawJab]['count']++;
@@ -419,6 +430,12 @@ class PerencanaanAnggaranModel extends Model
             $rekapJabatanSpesifik[$rawJab]['anggaran_jkk']  += $jkkTh;
             $rekapJabatanSpesifik[$rawJab]['anggaran_jkm']  += $jkmTh;
             $rekapJabatanSpesifik[$rawJab]['total_anggaran']+= $totTh;
+            if ($br < $rekapJabatanSpesifik[$rawJab]['min_bruto']) {
+                $rekapJabatanSpesifik[$rawJab]['min_bruto'] = $br;
+            }
+            if ($br > $rekapJabatanSpesifik[$rawJab]['max_bruto']) {
+                $rekapJabatanSpesifik[$rawJab]['max_bruto'] = $br;
+            }
 
             // 3. Akumulasi per SKPD
             $sid = (int) ($p['idskpd'] ?? 0);
@@ -468,6 +485,11 @@ class PerencanaanAnggaranModel extends Model
             if (! empty($r['jabatan_breakdown'])) {
                 arsort($r['jabatan_breakdown']);
             }
+            $r['tot_gaji_bln'] = $r['tot_bruto_bln'];
+            $r['gaji_12bln']   = $r['tot_bruto_bln'] * 12;
+            $r['gaji_13bln']   = $r['tot_bruto_bln'] * 13;
+            $r['gaji_14bln']   = $r['tot_bruto_bln'] * 14;
+
             if ($r['count'] > 0) {
                 $r['avg_bruto_bln'] = round($r['tot_bruto_bln'] / $r['count']);
                 $r['avg_bpjs_bln']  = round($r['tot_bpjs_bln'] / $r['count']);
@@ -484,6 +506,15 @@ class PerencanaanAnggaranModel extends Model
         }
         unset($r);
 
+        // Perhitungan rata-rata dan proyeksi gaji untuk rekap jabatan spesifik
+        foreach ($rekapJabatanSpesifik as &$rj) {
+            $rj['avg_bruto']  = $rj['count'] > 0 ? round($rj['tot_bruto_bln'] / $rj['count']) : 0;
+            $rj['gaji_12bln'] = $rj['tot_bruto_bln'] * 12;
+            $rj['gaji_13bln'] = $rj['tot_bruto_bln'] * 13;
+            $rj['gaji_14bln'] = $rj['tot_bruto_bln'] * 14;
+        }
+        unset($rj);
+
         // Sorting
         ksort($rekapJabatanSpesifik);
         uasort($rekapSkpd, fn ($a, $b) => strcmp($a['kode_skpd'], $b['kode_skpd']));
@@ -492,14 +523,20 @@ class PerencanaanAnggaranModel extends Model
             'tahun_anggaran' => $year,
             'sumber_dana'    => $sumberDana,
             'summary'        => [
-                'total_pegawai' => $totJiwa,
-                'total_upah'    => $totUpahTh,
-                'total_bpjs'    => $totBpjsTh,
-                'total_jkk'     => $totJkkTh,
-                'total_jkm'     => $totJkmTh,
-                'grand_total'   => $totGrand,
-                'total_skpd'    => count($rekapSkpd),
-                'total_jabatan' => count($rekapJabatanSpesifik),
+                'total_pegawai'    => $totJiwa,
+                'total_gaji_bln'   => $totGajiBln,
+                'total_gapok_bln'  => $totGapokBln,
+                'total_tunj_bln'   => $totTunjBln,
+                'total_gaji_12bln' => $totGajiBln * 12,
+                'total_gaji_13bln' => $totGajiBln * 13,
+                'total_gaji_14bln' => $totGajiBln * 14,
+                'total_upah'       => $totUpahTh,
+                'total_bpjs'       => $totBpjsTh,
+                'total_jkk'        => $totJkkTh,
+                'total_jkm'        => $totJkmTh,
+                'grand_total'      => $totGrand,
+                'total_skpd'       => count($rekapSkpd),
+                'total_jabatan'    => count($rekapJabatanSpesifik),
             ],
             'rekapRumpun'          => array_values($rekapRumpun),
             'rekapJabatanSpesifik' => array_values($rekapJabatanSpesifik),

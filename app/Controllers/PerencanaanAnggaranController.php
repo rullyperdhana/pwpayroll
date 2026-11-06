@@ -206,6 +206,31 @@ class PerencanaanAnggaranController extends BaseController
                     number_format($rs['total_anggaran'], 2, ',', ''),
                 ], ';');
             }
+        } elseif ($mode === 'gaji') {
+            // Ekspor Khusus Anggaran Gaji PPPK Paruh Waktu
+            fputcsv($out, [
+                'No', 'Nama Jabatan PPPK-PW', 'Rumpun SIPD', 'Jumlah Jiwa',
+                'Gaji Terendah (Rp)', 'Gaji Tertinggi (Rp)', 'Rata-rata Gaji/Bln (Rp)',
+                'Kebutuhan Gaji 1 Bulan (Rp)', 'Anggaran Gaji 12 Bulan (Rp)',
+                'Anggaran Gaji 13 Bulan / Termasuk Gaji 13 (Rp)',
+                'Anggaran Gaji 14 Bulan / Termasuk Gaji 13 & THR (Rp)'
+            ], ';');
+            $no = 1;
+            foreach ($calcData['rekapJabatanSpesifik'] as $rj) {
+                fputcsv($out, [
+                    $no++,
+                    $rj['jabatan'],
+                    strtoupper($rj['cluster_key']),
+                    $rj['count'],
+                    number_format($rj['min_bruto'], 2, ',', ''),
+                    number_format($rj['max_bruto'], 2, ',', ''),
+                    number_format($rj['avg_bruto'], 2, ',', ''),
+                    number_format($rj['tot_bruto_bln'], 2, ',', ''),
+                    number_format($rj['gaji_12bln'], 2, ',', ''),
+                    number_format($rj['gaji_13bln'], 2, ',', ''),
+                    number_format($rj['gaji_14bln'], 2, ',', ''),
+                ], ';');
+            }
         } elseif ($mode === 'jabatan') {
             // Ekspor Rekap Jabatan Spesifik
             fputcsv($out, ['No', 'Nama Jabatan Pegawai PPPK-PW', 'Rumpun SIPD', 'Jumlah Jiwa', 'Rata-rata Upah/Bulan (Rp)', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', 'JKK 0,24% Pemda (Rp)', 'JKM 0,72% Pemda (Rp)', 'Total Anggaran (Rp)'], ';');

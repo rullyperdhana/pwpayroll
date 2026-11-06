@@ -144,6 +144,10 @@
       </div>
     </div>
     <?php endif; ?>
+
+    <footer style="text-align:center; padding:24px 0 10px; font-size:0.78rem; color:var(--text-3);">
+      PW-PAYROLL <?= app_version() ?> &middot; Pemerintah Provinsi Kalimantan Selatan &middot; TA <?= date('Y') ?>
+    </footer>
   </div>
 </body>
 </html>

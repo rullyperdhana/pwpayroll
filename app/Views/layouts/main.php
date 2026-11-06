@@ -29,7 +29,7 @@
     <div class="sidebar-header">
       <div class="logo-badge"><i class="bi bi-wallet2"></i></div>
       <div style="flex:1; min-width:0;">
-        <div class="app-name">PW-PAYROLL</div>
+        <div class="app-name">PW-PAYROLL <span class="version-pill"><?= app_version() ?></span></div>
         <div class="sub-name">Pemprov Kalimantan Selatan</div>
       </div>
       <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" title="Tutup Menu">
@@ -164,6 +164,11 @@
       <a href="<?= site_url('logout') ?>" class="btn btn-secondary btn-icon" title="Keluar" onclick="return confirm('Keluar dari aplikasi PW-PAYROLL?')">
         <i class="bi bi-box-arrow-right"></i>
       </a>
+    </div>
+
+    <div class="sidebar-version-info">
+      <span>PW-PAYROLL <?= app_version() ?></span>
+      <span class="badge" style="font-size:0.65rem; background:var(--field); color:var(--text-3); border:1px solid var(--border);" title="Rilis <?= app_build_date() ?>">TA <?= esc($activeYear) ?></span>
     </div>
   </aside>
 

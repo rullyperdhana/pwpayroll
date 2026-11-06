@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.1.0-blue.svg?style=flat-square" alt="Version v2.1.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -188,11 +189,28 @@ pwpayroll/
 │   └── .htaccess            # Pengaturan rewrite Apache
 ├── writable/                # Cache, Session, Logs, Debugbar (Tidak dipublikasikan)
 ├── database_schema.sql      # Template skema & data master bersih (Siap pakai)
+├── CHANGELOG.md             # Catatan rilis & riwayat versi aplikasi
 ├── .env.example             # Contoh template konfigurasi environment
 ├── .gitignore               # Konfigurasi proteksi berkas rahasia
 ├── composer.json            # Daftar pustaka PHP dependensi
 └── README.md                # Dokumentasi teknis proyek
 ```
+
+---
+
+## 🏷️ Standar Versi & Riwayat Perubahan (Changelog)
+
+Aplikasi ini menerapkan standar resmi **[Semantic Versioning 2.0.0](https://semver.org/lang/id/)** (`vMAJOR.MINOR.PATCH`) untuk memudahkan pemeliharaan dan pelacakan riwayat perbaikan:
+
+| Tipe Versi | Format | Contoh | Kapan Digunakan |
+| :--- | :--- | :--- | :--- |
+| **MAJOR** | `vX.0.0` | `v3.0.0` | Perubahan arsitektur besar / pembaharuan regulasi APBD yang tidak kompatibel ke belakang |
+| **MINOR** | `v0.X.0` | `v2.2.0` | Penambahan modul baru, fitur baru, atau peningkatan fungsional yang kompatibel |
+| **PATCH** | `v0.0.X` | `v2.1.1` | Perbaikan bug (*bug fixes*), penambalan keamanan, pemeliharaan kode, atau penyempurnaan UI |
+
+- **Konfigurasi Versi Terpusat**: Versi didefinisikan pada konstanta `APP_VERSION` dan `APP_BUILD_DATE` di [`app/Config/Constants.php`](file:///Users/rullyperdhana/Documents/pwpayroll/app/Config/Constants.php), serta dapat dipanggil di seluruh view/controller via helper `app_version()`.
+- **Visibilitas Antarmuka**: Nomor versi tampil konsisten pada Sidebar, Halaman Login, Halaman Pengaturan Sistem, dan Portal Mandiri Pegawai.
+- **Riwayat Perubahan**: Seluruh log perubahan terdokumentasi lengkap di berkas [**`CHANGELOG.md`**](CHANGELOG.md) dan dapat diakses langsung dari tombol modal **Catatan Versi** di menu `/settings`.
 
 ---
 

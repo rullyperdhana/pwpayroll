@@ -132,7 +132,30 @@ a { color: var(--accent); text-decoration: none; }
   font-size: 1.25rem;
   flex-shrink: 0;
 }
-.app-name { font-weight: 800; font-size: 1.1rem; color: var(--text); letter-spacing: -.02em; }
+.app-name { font-weight: 800; font-size: 1.1rem; color: var(--text); letter-spacing: -.02em; display: flex; align-items: center; gap: 6px; }
+.version-pill {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(79, 70, 229, 0.25);
+  letter-spacing: 0;
+}
+.sidebar-version-info {
+  padding: 8px 16px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--text-3);
+  border-top: 1px dashed var(--border);
+  background: rgba(0, 0, 0, 0.02);
+}
+[data-theme="dark"] .sidebar-version-info {
+  background: rgba(255, 255, 255, 0.02);
+}
 .sub-name { font-size: 0.73rem; color: var(--text-3); font-weight: 500; }
 
 .sidebar-menu {

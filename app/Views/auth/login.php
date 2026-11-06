@@ -62,8 +62,9 @@
         </p>
       </div>
 
-      <div style="font-size:0.82rem; opacity:.8;">
-        &copy; <?= date('Y') ?> Pemerintah Provinsi Kalimantan Selatan &middot; CodeIgniter 4 &amp; MySQL
+      <div style="font-size:0.82rem; opacity:.85; display:flex; justify-content:space-between; align-items:center;">
+        <span>&copy; <?= date('Y') ?> Pemerintah Provinsi Kalimantan Selatan</span>
+        <span style="background:rgba(255,255,255,.18); padding:3px 9px; border-radius:999px; font-weight:700; font-size:0.75rem;">PW-PAYROLL <?= app_version() ?></span>
       </div>
     </section>
 
@@ -128,6 +129,9 @@
               &middot;
             <?php endif; ?>
             <a href="<?= site_url('verify-slip') ?>">Cek QR Slip</a>
+          </div>
+          <div style="text-align:center; font-size:0.73rem; color:var(--text-3); margin-top:4px;">
+            PW-PAYROLL <?= app_version() ?> (Rilis: <?= app_build_date() ?>)
           </div>
         </div>
       </div>

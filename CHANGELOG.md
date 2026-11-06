@@ -1,0 +1,73 @@
+# Catatan Perubahan (Changelog) — PW-PAYROLL
+
+Semua perubahan penting, pembaruan fitur, dan perbaikan bug pada aplikasi **PW-PAYROLL** (Sistem Penggajian PPPK Paruh Waktu Pemerintah Provinsi Kalimantan Selatan) didokumentasikan di berkas ini.
+
+Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https://semver.org/lang/id/)**:
+- **MAJOR (`vX.0.0`)**: Perubahan arsitektur besar / pembaharuan regulasi APBD yang mengubah alur secara signifikan.
+- **MINOR (`v0.X.0`)**: Penambahan modul baru, fitur baru, atau peningkatan fungsional yang kompatibel ke belakang.
+- **PATCH (`v0.0.X`)**: Perbaikan bug (*bug fixes*), penambalan keamanan, pemeliharaan kode, atau penyempurnaan UI.
+
+---
+
+## [v2.1.0] - 2026-11-06
+
+### 🚀 Fitur Baru & Peningkatan (Added & Improved)
+- **Role-Based Access Control (RBAC) Dinamis**:
+  - Matriks hak akses interaktif mencakup 16 modul sistem dengan 6 jenis aksi (*View, Create, Edit, Delete, Export, Verify*).
+  - Fitur *Custom User Overrides*: Memungkinkan pemberian hak akses khusus per-pengguna secara individual yang menimpa izin default peran.
+  - Pustaka inti [`app/Libraries/PermissionManager.php`](file:///Users/rullyperdhana/Documents/pwpayroll/app/Libraries/PermissionManager.php) dan helper `can_access_menu()` serta `can_action()`.
+  - Tabel database baru: `role_permissions` dan `user_permissions`.
+- **Pengelompokan Navigasi Side Menu Berdasarkan Fungsi**:
+  - Penataan ulang menu ke dalam 4 kategori hierarkis:
+    1. **Eksekutif & Pengawasan**: Dashboard Utama & Matriks Kepatuhan 12 Bulan.
+    2. **Kepegawaian (SDM)**: Data Pegawai PPPK-PW & Riwayat Mutasi / Deteksi Usia Pensiun (BUP).
+    3. **Penggajian (Payroll)**: Gaji Bulanan, THR Keagamaan, Gaji Ke-13, dan Gaji Susulan / Rapel.
+    4. **Master & Administrasi**: SKPD, Kegiatan & Sub-Kegiatan SIPD, PPTK, RKA, Manajemen Pengguna & Hak Akses, Audit Trail, Pengaturan & Backup Database.
+- **Dukungan Responsif Perangkat Mobile (Mobile-Ready)**:
+  - Perbaikan tombol toggle hamburger dan transisi mulus sidebar collapse pada desktop.
+  - Implementasi *drawer navigation* mobile dengan backdrop transparan dan gesture penutupan otomatis saat tautan diklik.
+  - Optimalisasi tabel berdimensi lebar dengan pembungkus *responsive table scroll*.
+- **Kontrol Sentral Pendaftaran Operator SKPD**:
+  - Fitur saklar buka/tutup form registrasi mandiri (`/register`) dari menu Pengaturan Global Superadmin.
+- **Skema Database Bersih & Bebas Data Rahasia**:
+  - Penyediaan berkas `database_schema.sql` (379 KB) yang mencakup struktur 24 tabel, master nomenklatur 119 SKPD Kalsel, master kegiatan APBD, 64 izin RBAC default, dan 1 akun superadmin standar tanpa memuat data pribadi pegawai.
+- **Sistem Versi Terpusat**:
+  - Pengenalan konstanta `APP_VERSION`, `APP_BUILD_DATE`, `APP_CODENAME` dan helper `app_version()` di seluruh tampilan aplikasi.
+
+### 🔒 Keamanan & Privasi (Security)
+- Pengecualian berkas rahasia (`*.sql` riil, `*.xlsx` kepegawaian, `REMOTE/`, `.env`) melalui konfigurasi ketat `.gitignore`.
+- Sanitasi kredensial bawaan dan placeholder contoh pada antarmuka login.
+
+---
+
+## [v2.0.0] - 2026-11-05
+
+### 🚀 Pembaruan Besar (Major Release)
+- **Modernisasi Arsitektur & Framework**:
+  - Migrasi menyeluruh ke **CodeIgniter 4.7.5** dan **PHP 8.2+ / 8.3**.
+  - Migrasi basis data ke **MySQL 8.0+** dengan dukungan integritas relasional InnoDB.
+- **Kesiapan Tahun Anggaran 2027**:
+  - Integrasi master pegawai aktif sebanyak **6.322 pegawai** PPPK Paruh Waktu se-Kalimantan Selatan.
+  - Penyesuaian hierarki SKPD, UPTD, UPPD, dan Biro Pemprov Kalsel.
+- **Pajak Penghasilan PPh 21 TER**:
+  - Implementasi Tarif Efektif Rata-Rata sesuai **PP No. 58 Tahun 2023** dan **PMK No. 168 Tahun 2023** Kategori A, B, dan C.
+- **Integrasi Perbankan (CMS Bank Kalsel)**:
+  - Format ekspor otomatis berkas batch penggajian untuk Corporate Internet Banking Bank Kalsel.
+- **Verifikasi Slip Gaji Digital Anti-Pemalsuan**:
+  - Generator QR Code berbasis SVG mandiri tanpa dependensi internet / CDN.
+  - Tanda tangan digital berbasis hash **HMAC-SHA256** dan portal publik verifikasi keaslian dokumen (`/verify-slip`).
+- **Pengunci Pagu Anggaran (Budget Guard)**:
+  - Validasi sisa pagu anggaran Sub-Kegiatan RKA APBD sebelum transaksi penggajian disahkan.
+- **Modul Penggajian Lengkap**:
+  - Modul Gaji Bulanan, Tunjangan Hari Raya (THR Keagamaan), Gaji Ke-13, dan Gaji Susulan / Rapel.
+- **Audit Trail & Monitoring Real-Time**:
+  - Pencatatan seluruh aksi penatausahaan dan login ke tabel `audit_logs`.
+  - Matriks pengawasan kepatuhan penggajian bulanan 12 bulan per-SKPD.
+
+---
+
+## [v1.0.0] - 2024 / 2025
+
+### 📌 Rilis Awal (Initial Legacy Version)
+- Rilis awal penatausahaan penggajian dan honorarium pegawai non-ASN / PPPK-PW.
+- Modul dasar input pegawai, pembuatan daftar pembayaran gaji manual, dan cetak kwitansi.

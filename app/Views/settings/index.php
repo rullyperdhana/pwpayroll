@@ -69,24 +69,46 @@
         </div>
       </div>
 
-      <!-- Informasi Lingkungan & Disaster Recovery -->
+      <!-- Informasi Versi, Lingkungan & Disaster Recovery -->
       <div class="card">
-        <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;"><i class="bi bi-database-check"></i> 5. Informasi Lingkungan &amp; Cadangan</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:1rem; font-weight:700; margin:0;"><i class="bi bi-info-circle-fill"></i> 5. Informasi Versi &amp; Cadangan Sistem</h3>
+          <span class="badge badge-success" style="font-size:0.75rem;"><i class="bi bi-check-circle"></i> Versi Stabil</span>
+        </div>
         <div class="table-responsive">
           <table class="table">
             <tbody>
+              <tr>
+                <td style="font-weight:600; width:40%;">Versi Aplikasi</td>
+                <td>
+                  <strong>PW-PAYROLL <?= app_version() ?></strong>
+                  <span class="text-muted" style="font-size:0.8rem; margin-left:4px;">(<?= app_codename() ?>)</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">Tanggal Rilis / Build</td>
+                <td><?= app_build_date() ?></td>
+              </tr>
               <tr>
                 <td style="font-weight:600;">Framework &amp; Runtime</td>
                 <td>CodeIgniter <?= esc(\CodeIgniter\CodeIgniter::CI_VERSION) ?> (PHP <?= esc(PHP_VERSION) ?>)</td>
               </tr>
               <tr>
-                <td style="font-weight:600;">Database Aktif</td>
-                <td>MySQL 8.0 (<code>u921668730_payroll</code>)</td>
+                <td style="font-weight:600;">Database Engine</td>
+                <td>MySQL 8.0+ (InnoDB)</td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">Riwayat Perubahan</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('modalChangelog').style.display='flex'">
+                    <i class="bi bi-journal-text"></i> Lihat Catatan Versi (Changelog)
+                  </button>
+                </td>
               </tr>
               <tr>
                 <td style="font-weight:600;">Pencadangan Mandiri</td>
                 <td>
-                  <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-sm btn-secondary">
+                  <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-sm btn-success">
                     <i class="bi bi-download"></i> Unduh Snapshot SQL
                   </a>
                 </td>
@@ -162,4 +184,77 @@
     </div>
   </div>
 </form>
+
+<!-- Modal Changelog / Catatan Versi -->
+<div id="modalChangelog" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; max-width:680px; width:100%; max-height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow-lg);">
+    <div style="padding:18px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:36px; height:36px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-size:1.1rem;">
+          <i class="bi bi-clock-history"></i>
+        </div>
+        <div>
+          <h3 style="font-size:1.05rem; font-weight:800; margin:0;">Catatan Rilis &amp; Riwayat Versi (Changelog)</h3>
+          <div style="font-size:0.75rem; color:var(--text-3);">Aplikasi PW-PAYROLL Pemprov Kalimantan Selatan</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" onclick="document.getElementById('modalChangelog').style.display='none'">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
+      <!-- Versi 2.1.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.0</strong>
+          <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Role-Based Access Control (RBAC) Dinamis</strong>: Konfigurasi matriks 16 modul &amp; 6 aksi (View, Create, Edit, Delete, Export, Verify) serta Custom User Overrides.</li>
+          <li><strong>Responsivitas Mobile &amp; Hamburger Menu</strong>: Navigasi sidebar drawer responsif dengan backdrop dan auto-close.</li>
+          <li><strong>Pengelompokan Navigasi Side Menu</strong>: Dikelompokkan ke 4 kategori fungsional (Eksekutif, Kepegawaian, Penggajian, Master &amp; Administrasi).</li>
+          <li><strong>Manajemen Pendaftaran Operator</strong>: Saklar buka/tutup form pendaftaran mandiri operator SKPD via halaman login.</li>
+          <li><strong>Pembersihan Data Rahasia</strong>: Template basis data <code>database_schema.sql</code> bersih tanpa data pribadi untuk kemudahan deployment.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.0.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.9;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.0.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Major Upgrade</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">05 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li>Migrasi penuh ke <strong>CodeIgniter 4.7.5</strong> &amp; <strong>PHP 8.2+ / 8.3</strong> dengan database <strong>MySQL 8.0+</strong>.</li>
+          <li>Penyesuaian <strong>Tahun Anggaran 2027</strong> dan pemetaan 6.322 pegawai aktif PPPK-PW se-Kalsel.</li>
+          <li>Implementasi perhitungan <strong>PPh 21 TER (PP 58/2023 &amp; PMK 168/2023)</strong> Kategori A, B, dan C.</li>
+          <li>Ekspor berkas batch transfer <strong>CMS Bank Kalsel</strong>.</li>
+          <li>Verifikasi Slip Gaji anti-pemalsuan dengan <strong>QR Code SVG mandiri</strong> &amp; hash <strong>HMAC-SHA256</strong>.</li>
+          <li>Fitur <strong>Budget Guard</strong> (pengunci pagu RKA sub-kegiatan).</li>
+          <li>Modul Gaji Ke-13, THR Keagamaan, Gaji Susulan, dan Audit Trail.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 1.0.0 -->
+      <div style="border-left:3px solid var(--border); padding-left:14px; opacity:.75;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 1.0.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-3);">Legacy</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">2024 / 2025</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li>Sistem awal penatausahaan honorarium dan slip gaji manual PPPK-PW.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="padding:14px 24px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:0.78rem; color:var(--text-3);">Standar Penomoran Versi: Semantic Versioning (vMAJOR.MINOR.PATCH)</span>
+      <button type="button" class="btn btn-secondary" onclick="document.getElementById('modalChangelog').style.display='none'">Tutup</button>
+    </div>
+  </div>
+</div>
 <?= $this->endSection() ?>

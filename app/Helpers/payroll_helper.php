@@ -201,3 +201,33 @@ if (! function_exists('can_action')) {
         return \App\Libraries\PermissionManager::can($action, $menuKey, $userId, $role);
     }
 }
+
+if (! function_exists('app_version')) {
+    /**
+     * Mengembalikan versi aplikasi terformat (contoh: 'v2.1.0')
+     */
+    function app_version(): string
+    {
+        return defined('APP_VERSION') ? 'v' . APP_VERSION : 'v2.1.0';
+    }
+}
+
+if (! function_exists('app_build_date')) {
+    /**
+     * Mengembalikan tanggal rilis/build versi aktif
+     */
+    function app_build_date(): string
+    {
+        return defined('APP_BUILD_DATE') ? APP_BUILD_DATE : '2026-11-06';
+    }
+}
+
+if (! function_exists('app_codename')) {
+    /**
+     * Mengembalikan codename versi aplikasi
+     */
+    function app_codename(): string
+    {
+        return defined('APP_CODENAME') ? APP_CODENAME : 'Bumi Lambung Mangkurat';
+    }
+}

@@ -75,6 +75,9 @@
         <a href="<?= site_url('verify-slip') ?>"><i class="bi bi-qr-code-scan"></i> Cek Keaslian Slip QR</a>
         <a href="<?= site_url('login') ?>">Login Operator SKPD &rarr;</a>
       </div>
+      <div style="text-align:center; font-size:0.72rem; color:var(--text-3); margin-top:12px;">
+        PW-PAYROLL <?= app_version() ?> &middot; Pemprov Kalsel
+      </div>
     </div>
   </main>
 </body>

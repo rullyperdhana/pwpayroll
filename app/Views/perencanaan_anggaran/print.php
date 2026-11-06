@@ -159,6 +159,18 @@
             <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_bpjs']) ?></span><br>
             <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Pemda)</span>
+            <?php if (! empty($cr['jabatan_breakdown'])): ?>
+              <br><span style="font-size:6.8pt; color:#1F2937; font-weight:bold;">Komposisi Jabatan:</span>
+              <span style="font-size:6.8pt; color:#4B5563;">
+                <?php
+                  $pList = [];
+                  foreach ($cr['jabatan_breakdown'] as $jn => $jc) {
+                      $pList[] = esc($jn) . ' (' . number_format($jc, 0, ',', '.') . ')';
+                  }
+                  echo implode(', ', $pList);
+                ?>
+              </span>
+            <?php endif; ?>
           </td>
           <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan</td>
           <td class="ctr">Orang / Bulan</td>

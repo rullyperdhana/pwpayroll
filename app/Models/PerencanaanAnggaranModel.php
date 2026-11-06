@@ -196,7 +196,7 @@ class PerencanaanAnggaranModel extends Model
         // 2. Tenaga Kesehatan
         $nakesTerms = [
             'DOKTER', 'PERAWAT', 'BIDAN', 'NUTRISIONIS', 'APOTEKER', 'FARMASI',
-            'ADMINISTRATOR KESEHATAN', 'SANITARIAN', 'LABORATORIUM KESEHATAN',
+            'ADMINISTRATOR KESEHATAN', 'SANITARIAN', 'SANITASI', 'LABORATORIUM KESEHATAN',
             'PEREKAM MEDIS', 'FISIOTERAPIS', 'KESEHATAN', 'MEDIK', 'EPIDEMIOLOG',
             'RADIOGRAFER', 'REFRAKSIONIS', 'TERAPIS GIGI', 'PSIKOLOG KLINIS'
         ];
@@ -318,6 +318,7 @@ class PerencanaanAnggaranModel extends Model
                 'total_anggaran'=> 0.0,
                 'min_bruto'     => PHP_FLOAT_MAX,
                 'max_bruto'     => 0.0,
+                'jabatan_breakdown' => [],
             ];
         }
 
@@ -393,6 +394,9 @@ class PerencanaanAnggaranModel extends Model
                 $rekapRumpun[$cKey]['max_bruto'] = $br;
             }
 
+            // Catat komposisi jabatan riil di dalam rumpun
+            $rekapRumpun[$cKey]['jabatan_breakdown'][$rawJab] = ($rekapRumpun[$cKey]['jabatan_breakdown'][$rawJab] ?? 0) + 1;
+
             // 2. Akumulasi per Jabatan Spesifik
             if (! isset($rekapJabatanSpesifik[$rawJab])) {
                 $rekapJabatanSpesifik[$rawJab] = [
@@ -461,6 +465,9 @@ class PerencanaanAnggaranModel extends Model
 
         // Hitung rata-rata dan spesifikasi range gaji untuk rumpun
         foreach ($rekapRumpun as $k => &$r) {
+            if (! empty($r['jabatan_breakdown'])) {
+                arsort($r['jabatan_breakdown']);
+            }
             if ($r['count'] > 0) {
                 $r['avg_bruto_bln'] = round($r['tot_bruto_bln'] / $r['count']);
                 $r['avg_bpjs_bln']  = round($r['tot_bpjs_bln'] / $r['count']);

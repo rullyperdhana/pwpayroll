@@ -237,9 +237,23 @@
 
   <!-- TAB 1: KERTAS KERJA RKA SIPD-RI (Persis Screenshot User) -->
   <div id="tabContentRka" style="display:block; padding:0;">
-    <div style="padding:12px 18px; background:var(--field); border-bottom:1px solid var(--border); font-size:0.82rem; color:var(--text-2);">
-      <i class="bi bi-info-circle-fill" style="color:var(--primary); margin-right:4px;"></i>
-      Format tabel di bawah ini disusun persis mengikuti struktur dokumen <strong>RKA Rincian Belanja Sub-Kegiatan SIPD-RI</strong> (Akun 5.1.02.02.0002.xxxxx) dengan koefisien volume <code>[Jumlah Orang] × [Jumlah Bulan]</code>.
+    <div style="padding:12px 18px; background:rgba(37, 99, 235, 0.05); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <div>
+        <span style="font-weight:800; color:var(--primary); font-size:0.9rem;">
+          <i class="bi bi-check-circle-fill"></i> Total Terhitung: <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa PPPK Paruh Waktu
+        </span>
+        <span style="font-size:0.8rem; color:var(--text-2); margin-left:8px;">
+          (100% Seluruh Pegawai Berdasarkan Jabatan Terpetakan ke Akun RKA SIPD-RI Permendagri 90/2019)
+        </span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <?php foreach ($rekapRumpun as $cr): ?>
+          <?php if ($cr['count'] === 0) continue; ?>
+          <span class="badge badge-secondary" style="font-size:0.72rem; padding:4px 8px;">
+            <?= esc($cr['label']) ?>: <strong><?= number_format($cr['count'], 0, ',', '.') ?> Jiwa</strong>
+          </span>
+        <?php endforeach; ?>
+      </div>
     </div>
 
     <div class="table-responsive">
@@ -277,6 +291,18 @@
                 <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
                   Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Beban Pemda)
                 </div>
+                <?php if (! empty($cr['jabatan_breakdown'])): ?>
+                  <div style="margin-top:6px; font-size:0.72rem; color:var(--text-2); background:rgba(37, 99, 235, 0.06); padding:4px 8px; border-radius:4px; border-left:3px solid #2563EB;">
+                    <strong style="color:var(--text);"><i class="bi bi-people-fill"></i> Komposisi <?= count($cr['jabatan_breakdown']) ?> Jabatan Riil (<?= number_format($cr['count'], 0, ',', '.') ?> Jiwa):</strong>
+                    <?php
+                      $jItems = [];
+                      foreach ($cr['jabatan_breakdown'] as $jName => $jCnt) {
+                          $jItems[] = '<span style="font-weight:600;">' . esc($jName) . '</span> (' . number_format($jCnt, 0, ',', '.') . ' orang)';
+                      }
+                      echo implode(' &bull; ', $jItems);
+                    ?>
+                  </div>
+                <?php endif; ?>
               </td>
               <td class="text-center" style="font-weight:700; white-space:nowrap;">
                 <?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan
@@ -417,6 +443,18 @@
             </tr>
           <?php endforeach; ?>
         </tbody>
+        <tfoot>
+          <tr style="background:var(--card-hover); font-weight:800; border-top:2px solid var(--border);">
+            <td colspan="3" class="text-right">TOTAL KESELURUHAN (<?= count($rekapJabatanSpesifik) ?> JABATAN RIIL):</td>
+            <td class="text-center" style="font-weight:900; color:var(--primary);"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa</td>
+            <td class="text-right">-</td>
+            <td class="text-right" style="font-family:monospace;"><?= rupiah($summary['total_upah'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#7C3AED;"><?= rupiah($summary['total_bpjs'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#D97706;"><?= rupiah($summary['total_jkk'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#DC2626;"><?= rupiah($summary['total_jkm'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; font-weight:900; color:#059669;"><?= rupiah($summary['grand_total']) ?></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   </div>
@@ -453,6 +491,17 @@
             </tr>
           <?php endforeach; ?>
         </tbody>
+        <tfoot>
+          <tr style="background:var(--card-hover); font-weight:800; border-top:2px solid var(--border);">
+            <td colspan="3" class="text-right">TOTAL KESELURUHAN (<?= count($rekapSkpd) ?> SKPD):</td>
+            <td class="text-center" style="font-weight:900; color:var(--primary);"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa</td>
+            <td class="text-right" style="font-family:monospace;"><?= rupiah($summary['total_upah'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#7C3AED;"><?= rupiah($summary['total_bpjs'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#D97706;"><?= rupiah($summary['total_jkk'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; color:#DC2626;"><?= rupiah($summary['total_jkm'], false) ?></td>
+            <td class="text-right" style="font-family:monospace; font-weight:900; color:#059669;"><?= rupiah($summary['grand_total']) ?></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   </div>

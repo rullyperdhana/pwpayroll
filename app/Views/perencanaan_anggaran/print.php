@@ -1,47 +1,191 @@
 <?php
-  [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
-  $namaKepala = $reportSetting['nama_kepala'] ?: '-';
-  $nipKepala  = $reportSetting['nip_kepala'] ?: '-';
-  $jabKepala  = $reportSetting['jabatan_kepala'] ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
-  $namaBend   = $reportSetting['nama_bendahara'] ?: '-';
-  $nipBend    = $reportSetting['nip_bendahara'] ?: '-';
-  $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
+[$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
+$namaKepala = $reportSetting['nama_kepala'] ?: '-';
+$nipKepala = $reportSetting['nip_kepala'] ?: '-';
+$jabKepala = $reportSetting['jabatan_kepala'] ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
+$namaBend = $reportSetting['nama_bendahara'] ?: '-';
+$nipBend = $reportSetting['nip_bendahara'] ?: '-';
+$jabBend = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
 
-  $isDraft = ($status === 'draf');
+$isDraft = ($status === 'draf');
 ?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <title><?= esc($judulDoc) ?> - TA <?= (int) $filter['year'] ?></title>
   <style>
-    @page { size: A4 landscape; margin: 12mm 14mm; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; padding: 18px; line-height: 1.3; position: relative; }
-    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-    .paper-badge { font-size: 11px; background: #fff; color: #374151; padding: 3px 8px; border-radius: 4px; border: 1px solid #D1D5DB; font-weight: 600; margin-left: 6px; }
-    @media print {
-      body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; padding: 0; }
-      .print-bar { display: none !important; }
-      .page-break { page-break-before: always; }
+    @page {
+      size: A4 landscape;
+      margin: 12mm 14mm;
     }
-    .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 10px; }
-    .kop .l1 { font-size: 11pt; font-weight: bold; text-transform: uppercase; }
-    .kop .l2 { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 1px 0; }
-    .kop .l3 { font-size: 8.5pt; }
-    .doc-title { text-align: center; font-weight: bold; font-size: 11pt; margin: 6px 0 2px; text-transform: uppercase; line-height: 1.3; }
-    .doc-sub { text-align: center; font-size: 9pt; font-weight: bold; margin-bottom: 10px; }
-    .meta-box { width: 100%; border: 1px solid #000; border-collapse: collapse; margin-bottom: 10px; font-size: 8.5pt; }
-    .meta-box td { padding: 4px 8px; border: 1px solid #000; }
-    .meta-lbl { width: 160px; font-weight: bold; background: #F8FAFC; }
-    table.data-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8pt; }
-    table.data-grid th, table.data-grid td { border: 1px solid #000; padding: 4px 6px; }
-    table.data-grid th { background: #F1F5F9; font-weight: bold; text-align: center; }
-    .num { text-align: right; white-space: nowrap; font-family: monospace; }
-    .ctr { text-align: center; }
-    .sign-grid { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 8.5pt; page-break-inside: avoid; }
-    .sign-grid td { width: 33.33%; text-align: center; vertical-align: top; padding: 2px 8px; }
-    .sign-space { height: 48px; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 8.5pt;
+      color: #000;
+      margin: 0;
+      padding: 18px;
+      line-height: 1.3;
+      position: relative;
+    }
+
+    .print-bar {
+      background: #EEF2FF;
+      border: 1px solid #C7D2FE;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .print-btn {
+      background: #4F46E5;
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .paper-badge {
+      font-size: 11px;
+      background: #fff;
+      color: #374151;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #D1D5DB;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        padding: 0;
+      }
+
+      .print-bar {
+        display: none !important;
+      }
+
+      .page-break {
+        page-break-before: always;
+      }
+    }
+
+    .kop {
+      text-align: center;
+      border-bottom: 3px double #000;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .kop .l1 {
+      font-size: 11pt;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .kop .l2 {
+      font-size: 13pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin: 1px 0;
+    }
+
+    .kop .l3 {
+      font-size: 8.5pt;
+    }
+
+    .doc-title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 11pt;
+      margin: 6px 0 2px;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+
+    .doc-sub {
+      text-align: center;
+      font-size: 9pt;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .meta-box {
+      width: 100%;
+      border: 1px solid #000;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 8.5pt;
+    }
+
+    .meta-box td {
+      padding: 4px 8px;
+      border: 1px solid #000;
+    }
+
+    .meta-lbl {
+      width: 160px;
+      font-weight: bold;
+      background: #F8FAFC;
+    }
+
+    table.data-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 8pt;
+    }
+
+    table.data-grid th,
+    table.data-grid td {
+      border: 1px solid #000;
+      padding: 4px 6px;
+    }
+
+    table.data-grid th {
+      background: #F1F5F9;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+      font-family: monospace;
+    }
+
+    .ctr {
+      text-align: center;
+    }
+
+    .sign-grid {
+      width: 100%;
+      margin-top: 14px;
+      border-collapse: collapse;
+      font-size: 8.5pt;
+      page-break-inside: avoid;
+    }
+
+    .sign-grid td {
+      width: 33.33%;
+      text-align: center;
+      vertical-align: top;
+      padding: 2px 8px;
+    }
+
+    .sign-space {
+      height: 48px;
+    }
 
     /* WATERMARK DRAF */
     .watermark-container {
@@ -58,6 +202,7 @@
       text-transform: uppercase;
       letter-spacing: 12px;
     }
+
     .draft-badge-banner {
       background: #FEF2F2;
       border: 1px dashed #EF4444;
@@ -70,6 +215,7 @@
     }
   </style>
 </head>
+
 <body>
 
   <?php if ($isDraft): ?>
@@ -80,7 +226,8 @@
     <div>
       <strong>Pratinjau Kertas Kerja Perencanaan Anggaran Belanja PPPK-PW</strong> — Pemprov Kalsel
       <span class="paper-badge">Kertas: A4 (Landscape)</span>
-      <span class="paper-badge" style="background:<?= $isDraft ? '#FEF2F2; color:#991B1B;' : '#ECFDF5; color:#065F46;' ?>">
+      <span class="paper-badge"
+        style="background:<?= $isDraft ? '#FEF2F2; color:#991B1B;' : '#ECFDF5; color:#065F46;' ?>">
         Status: <?= strtoupper($status) ?>
       </span>
     </div>
@@ -130,18 +277,21 @@
       <td class="meta-lbl">Status Dokumen</td>
       <td><strong><?= strtoupper($status) ?></strong> <?= $isDraft ? '(DRAF SIMULASI)' : '(DOKUMEN DEFINITIF)' ?></td>
       <td class="meta-lbl" style="background:#ECFDF5; color:#065F46;">GRAND TOTAL KEBUTUHAN APBD</td>
-      <td style="background:#ECFDF5;"><strong style="font-size:10pt; color:#059669;"><?= rupiah($summary['grand_total']) ?></strong></td>
+      <td style="background:#ECFDF5;"><strong
+          style="font-size:10pt; color:#059669;"><?= rupiah($summary['grand_total']) ?></strong></td>
     </tr>
     <tr>
       <td class="meta-lbl" style="background:#EFF6FF; color:#1E40AF; font-size:7.5pt;">1. PAGU DPA SKPD (GAJI)</td>
       <td style="background:#EFF6FF;">
         <strong style="color:#1E40AF;"><?= rupiah($summary['total_upah']) ?></strong>
-        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan di 41 SKPD Induk &amp; Turunannya &bull; <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa)</span>
+        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan di 41 SKPD Induk &amp; Turunannya &bull;
+          <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa)</span>
       </td>
       <td class="meta-lbl" style="background:#F5F3FF; color:#5B21B6; font-size:7.5pt;">2. PAGU DPA PPKD (JAMSOS)</td>
       <td style="background:#F5F3FF;">
         <strong style="color:#5B21B6;"><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></strong>
-        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan terpusat di BPKAD selaku PPKD &bull; BPJS 4%, JKK, JKM)</span>
+        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan terpusat di BPKAD selaku PPKD &bull; BPJS 4%, JKK,
+          JKM)</span>
       </td>
     </tr>
   </table>
@@ -162,129 +312,167 @@
       <!-- I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU -->
       <tr style="background:#F0FDF4; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#166534;">
-          I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU (AKUN BAS 5.1.02.02.0002.00008 s/d 00013) &mdash; Koefisien: <?= $filter['durasi_upah'] ?> Bulan
+          I. BELANJA GAJI / JASA TENAGA PPPK PARUH WAKTU (AKUN BAS 5.1.02.02.0002.00008 s/d 00013) &mdash; Koefisien:
+          <?= $filter['durasi_upah'] ?> Bulan
         </td>
       </tr>
       <?php foreach ($rekapRumpun as $cr): ?>
-        <?php if ($cr['count'] === 0) continue; ?>
+        <?php if ($cr['count'] === 0)
+          continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_upah']) ?></td>
           <td>
             <strong><?= esc('Belanja Gaji / Jasa Tenaga PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Gaji PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt; color:#374151;">[#]
+              <?= esc('Belanja Gaji PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_upah']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Gaji Flat Riil Database (<?= esc($cr['spesifikasi_upah']) ?>)</span>
-            <?php if (! empty($cr['jabatan_breakdown'])): ?>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Gaji Flat Riil Database
+              (<?= esc($cr['spesifikasi_upah']) ?>)</span>
+            <?php if (!empty($cr['jabatan_breakdown'])): ?>
               <br><span style="font-size:6.8pt; color:#1F2937; font-weight:bold;">Komposisi Jabatan:</span>
               <span style="font-size:6.8pt; color:#4B5563;">
                 <?php
-                  $pList = [];
-                  foreach ($cr['jabatan_breakdown'] as $jn => $jc) {
-                      $pList[] = esc($jn) . ' (' . number_format($jc, 0, ',', '.') . ')';
-                  }
-                  echo implode(', ', $pList);
+                $pList = [];
+                foreach ($cr['jabatan_breakdown'] as $jn => $jc) {
+                  $pList[] = esc($jn) . ' (' . number_format($jc, 0, ',', '.') . ')';
+                }
+                echo implode(', ', $pList);
                 ?>
               </span>
             <?php endif; ?>
           </td>
-          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_upah'] ?> Bulan</td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
+            <?= $cr['durasi_upah'] ?> Bulan
+          </td>
           <td class="ctr">Orang / Bulan</td>
           <td class="num"><?= rupiah($cr['avg_bruto_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_upah'], false) ?></td>
         </tr>
       <?php endforeach; ?>
       <tr style="background:#F0FDF4; font-weight:bold;">
-        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#166534;">SUB TOTAL BELANJA GAJI PPPK PARUH WAKTU:</td>
-        <td class="num" style="font-weight:bold; color:#166534; padding:4px 8px;"><?= rupiah($summary['total_upah'], false) ?></td>
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#166534;">SUB TOTAL BELANJA GAJI
+          PPPK PARUH WAKTU:</td>
+        <td class="num" style="font-weight:bold; color:#166534; padding:4px 8px;">
+          <?= rupiah($summary['total_upah'], false) ?>
+        </td>
       </tr>
 
       <!-- II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4%) -->
       <tr style="background:#EFF6FF; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#1E40AF;">
-          II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00014 s/d 00021) &mdash; Koefisien: <?= $filter['durasi_bpjs'] ?> Bulan
+          II. BELANJA IURAN JAMINAN KESEHATAN (BPJS 4% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00014 s/d 00021) &mdash;
+          Koefisien: <?= $filter['durasi_bpjs'] ?> Bulan
         </td>
       </tr>
       <?php foreach ($rekapRumpun as $cr): ?>
-        <?php if ($cr['count'] === 0) continue; ?>
+        <?php if ($cr['count'] === 0)
+          continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_bpjs']) ?></td>
           <td>
             <strong><?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt; color:#374151;">[#]
+              <?= esc('Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7pt; color:#4B5563;">Sumber Dana: <?= esc($cr['sumber_dana']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_bpjs']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan bagi PPPK Paruh Waktu (4% Pemda)</span>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: Belanja Iuran Jaminan Kesehatan
+              bagi PPPK Paruh Waktu (4% Pemda)</span>
           </td>
-          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_bpjs'] ?> Bulan</td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
+            <?= $cr['durasi_bpjs'] ?> Bulan
+          </td>
           <td class="ctr">Orang / Bulan</td>
           <td class="num"><?= rupiah($cr['avg_bpjs_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_bpjs'], false) ?></td>
         </tr>
       <?php endforeach; ?>
       <tr style="background:#EFF6FF; font-weight:bold;">
-        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#1E40AF;">SUB TOTAL IURAN JAMINAN KESEHATAN (4% PEMDA):</td>
-        <td class="num" style="font-weight:bold; color:#1E40AF; padding:4px 8px;"><?= rupiah($summary['total_bpjs'], false) ?></td>
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#1E40AF;">SUB TOTAL IURAN JAMINAN
+          KESEHATAN (4% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#1E40AF; padding:4px 8px;">
+          <?= rupiah($summary['total_bpjs'], false) ?>
+        </td>
       </tr>
 
       <!-- III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24%) -->
       <tr style="background:#FFFBEB; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#92400E;">
-          III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029) &mdash; Koefisien: <?= $filter['durasi_jkk'] ?> Bulan
+          III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
+          &mdash; Koefisien: <?= $filter['durasi_jkk'] ?> Bulan
         </td>
       </tr>
       <?php foreach ($rekapRumpun as $cr): ?>
-        <?php if ($cr['count'] === 0) continue; ?>
+        <?php if ($cr['count'] === 0)
+          continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkk']) ?></td>
           <td>
             <strong><?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt; color:#374151;">[#]
+              <?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkk']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,24% Pemda)</span>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi:
+              <?= esc($cr['spesifikasi_upah']) ?> (0,24% Pemda)</span>
           </td>
-          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_jkk'] ?> Bulan</td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
+            <?= $cr['durasi_jkk'] ?> Bulan
+          </td>
           <td class="ctr">Orang / Bulan</td>
           <td class="num"><?= rupiah($cr['avg_jkk_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkk'], false) ?></td>
         </tr>
       <?php endforeach; ?>
       <tr style="background:#FFFBEB; font-weight:bold;">
-        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#92400E;">SUB TOTAL IURAN JKK (0,24% PEMDA):</td>
-        <td class="num" style="font-weight:bold; color:#92400E; padding:4px 8px;"><?= rupiah($summary['total_jkk'], false) ?></td>
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#92400E;">SUB TOTAL IURAN JKK
+          (0,24% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#92400E; padding:4px 8px;">
+          <?= rupiah($summary['total_jkk'], false) ?>
+        </td>
       </tr>
 
       <!-- IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72%) -->
       <tr style="background:#FEF2F2; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#991B1B;">
-          IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037) &mdash; Koefisien: <?= $filter['durasi_jkm'] ?> Bulan
+          IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037) &mdash;
+          Koefisien: <?= $filter['durasi_jkm'] ?> Bulan
         </td>
       </tr>
       <?php foreach ($rekapRumpun as $cr): ?>
-        <?php if ($cr['count'] === 0) continue; ?>
+        <?php if ($cr['count'] === 0)
+          continue; ?>
         <tr>
           <td style="font-family:monospace; font-weight:bold;"><?= esc($cr['kode_jkm']) ?></td>
           <td>
             <strong><?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></strong><br>
-            <span style="font-size:7.5pt; color:#374151;">[#] <?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
+            <span style="font-size:7.5pt; color:#374151;">[#]
+              <?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkm']) ?></span><br>
-            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,72% Pemda)</span>
+            <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi:
+              <?= esc($cr['spesifikasi_upah']) ?> (0,72% Pemda)</span>
           </td>
-          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times; <?= $cr['durasi_jkm'] ?> Bulan</td>
+          <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
+            <?= $cr['durasi_jkm'] ?> Bulan
+          </td>
           <td class="ctr">Orang / Bulan</td>
           <td class="num"><?= rupiah($cr['avg_jkm_bln'], false) ?></td>
           <td class="num" style="font-weight:bold;"><?= rupiah($cr['anggaran_jkm'], false) ?></td>
         </tr>
       <?php endforeach; ?>
       <tr style="background:#FEF2F2; font-weight:bold;">
-        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#991B1B;">SUB TOTAL IURAN JKM (0,72% PEMDA):</td>
-        <td class="num" style="font-weight:bold; color:#991B1B; padding:4px 8px;"><?= rupiah($summary['total_jkm'], false) ?></td>
+        <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#991B1B;">SUB TOTAL IURAN JKM
+          (0,72% PEMDA):</td>
+        <td class="num" style="font-weight:bold; color:#991B1B; padding:4px 8px;">
+          <?= rupiah($summary['total_jkm'], false) ?>
+        </td>
       </tr>
     </tbody>
     <tfoot>
       <tr style="background:#F1F5F9; font-weight:bold;">
-        <td colspan="5" style="text-align:right; padding:6px 10px;">TOTAL ANGGARAN BELANJA BARANG &amp; JASA (APBD):</td>
-        <td class="num" style="font-size:9pt; color:#065F46; padding:6px 8px;"><?= rupiah($summary['grand_total']) ?></td>
+        <td colspan="5" style="text-align:right; padding:6px 10px;">TOTAL ANGGARAN BELANJA BARANG &amp; JASA (APBD):
+        </td>
+        <td class="num" style="font-size:9pt; color:#065F46; padding:6px 8px;"><?= rupiah($summary['grand_total']) ?>
+        </td>
       </tr>
     </tfoot>
   </table>
@@ -330,14 +518,19 @@
 
   <div class="doc-title">
     LAMPIRAN: PENJABARAN ALOKASI PAGU BELANJA GAJI PPPK PARUH WAKTU<br>
-    <span style="font-size:9pt; font-weight:bold;">PAGU DOKUMEN PELAKSANAAN ANGGARAN (DPA) MASING-MASING SKPD INDUK &amp; UNIT TURUNANNYA</span>
+    <span style="font-size:9pt; font-weight:bold;">PAGU DOKUMEN PELAKSANAAN ANGGARAN (DPA) MASING-MASING SKPD INDUK
+      &amp; UNIT TURUNANNYA</span>
   </div>
   <div class="doc-sub">
     TAHUN ANGGARAN <?= (int) $filter['year'] ?> — PEMERINTAH PROVINSI KALIMANTAN SELATAN
   </div>
 
   <div style="font-size:7.5pt; color:#374151; margin-bottom:8px; line-height:1.4;">
-    <strong>Catatan Penganggaran Dual Budgeting:</strong> Rincian di bawah ini merupakan alokasi <strong>Belanja Jasa Tenaga (Gaji Flat)</strong> yang dianggarkan langsung pada <strong>DPA SKPD Induk beserta unit-unit turunannya</strong> (UPTD, Balai, Biro, UPPD Samsat). Premi Jaminan Sosial (BPJS 4%, JKK, JKM) sebesar <strong><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></strong> dianggarkan tersentralisasi pada DPA BPKAD selaku PPKD.
+    <strong>Catatan Penganggaran Dual Budgeting:</strong> Rincian di bawah ini merupakan alokasi <strong>Belanja Jasa
+      Tenaga (Gaji Flat)</strong> yang dianggarkan langsung pada <strong>DPA SKPD Induk beserta unit-unit
+      turunannya</strong> (UPTD, Balai, Biro, UPPD Samsat). Premi Jaminan Sosial (BPJS 4%, JKK, JKM) sebesar
+    <strong><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></strong> dianggarkan tersentralisasi pada DPA BPKAD selaku
+    PPKD.
   </div>
 
   <table class="data-grid">
@@ -354,7 +547,8 @@
       </tr>
     </thead>
     <tbody>
-      <?php $pNo = 1; foreach ($gajiSkpdTree as $b): ?>
+      <?php $pNo = 1;
+      foreach ($gajiSkpdTree as $b): ?>
         <tr style="background:<?= $b['has_children'] ? '#F1F5F9' : '#fff' ?>; font-weight:bold;">
           <td class="ctr"><?= $pNo++ ?></td>
           <td style="font-family:monospace;"><?= esc($b['kode_skpd']) ?></td>
@@ -368,7 +562,7 @@
           <td class="num"><?= rupiah($b['rollup_gaji_12'], false) ?></td>
           <td class="num"><?= rupiah($b['rollup_gaji_13'], false) ?></td>
         </tr>
-        <?php if ($b['has_children'] && ! empty($b['induk_item'])): ?>
+        <?php if ($b['has_children'] && !empty($b['induk_item'])): ?>
           <tr style="font-size:7.5pt; color:#374151;">
             <td></td>
             <td style="font-family:monospace; padding-left:10px;">↳ <?= esc($b['induk_item']['kode_skpd']) ?></td>
@@ -380,7 +574,7 @@
             <td class="num"><?= rupiah($b['induk_item']['gaji_13bln'], false) ?></td>
           </tr>
         <?php endif; ?>
-        <?php if ($b['has_children'] && ! empty($b['children'])): ?>
+        <?php if ($b['has_children'] && !empty($b['children'])): ?>
           <?php foreach ($b['children'] as $ck): ?>
             <tr style="font-size:7.5pt; color:#374151;">
               <td></td>
@@ -436,5 +630,5 @@
   </table>
 
 </body>
-</html>
 
+</html>

@@ -103,9 +103,12 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('report-settings/save', 'MasterController::saveReportSettings');
 });
 
-// Pengawasan Kepatuhan Multi-Unit
+// Pengawasan Kepatuhan Multi-Unit & Rekon IWP BPJS Kesehatan
 $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('monitoring', 'MonitoringController::index');
+    $routes->get('rekon-iwp', 'RekonIwpController::index');
+    $routes->get('rekon-iwp/print', 'RekonIwpController::print');
+    $routes->get('rekon-iwp/export', 'RekonIwpController::export');
 });
 
 // Master SKPD, Kegiatan & Import

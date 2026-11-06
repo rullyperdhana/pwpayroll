@@ -39,7 +39,7 @@
 
     <nav class="sidebar-menu">
       <!-- 1. EKSEKUTIF & PENGAWASAN -->
-      <?php if ($canAccess('dashboard') || $canAccess('monitoring')): ?>
+      <?php if ($canAccess('dashboard') || $canAccess('monitoring') || $canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
       <div class="menu-category"><i class="bi bi-speedometer2"></i> Eksekutif &amp; Pengawasan</div>
       <?php if ($canAccess('dashboard')): ?>
       <a href="<?= site_url('dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>">
@@ -49,6 +49,11 @@
       <?php if ($canAccess('monitoring')): ?>
       <a href="<?= site_url('monitoring') ?>" class="nav-item <?= ($activeMenu ?? '') === 'monitoring' ? 'active' : '' ?>">
         <i class="bi bi-calendar2-check"></i> <span>Matriks Kepatuhan</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <a href="<?= site_url('rekon-iwp') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rekon-iwp' ? 'active' : '' ?>">
+        <i class="bi bi-shield-check"></i> <span>Rekon IWP BPJS</span>
       </a>
       <?php endif; ?>
       <?php endif; ?>

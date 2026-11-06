@@ -9,6 +9,24 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.2.2] - 2026-11-06
+
+### 🛡️ Menu Khusus Rekonsiliasi IWP BPJS Kesehatan Admin & Penyesuaian Kulit Gaji
+- **Penyederhanaan Tabel IWP pada Berkas Penggajian (Kulit Gaji & Detail)**:
+  - Kolom *Iuran 4% Pemda* dan *Total Iuran 5% BPJS* disembunyikan dari lembar cetak Kulit Gaji (`/payment/print-rekap`, `/thr/print-rekap`, `/gaji13/print-rekap`) serta dari tampilan rincian gaji (`/payment/detail`).
+  - Dokumen kulit gaji kini berfokus secara murni pada potongan riil penghasilan pegawai: **IWP 1% Berdasarkan Jabatan**, menjaga lampiran SPP/SPM tetap ringkas dan sesuai format pertanggungjawaban dinas.
+- **Menu Khusus Baru: Rekon IWP BPJS Kesehatan (`/rekon-iwp`)**:
+  - Menghadirkan modul rekonsiliasi dan pelaporan resmi khusus Admin BPKAD, Kasda, dan Superadmin untuk penatausahaan dan penyetoran iuran jaminan kesehatan ke BPJS Kesehatan (KC Banjarmasin & KC Barabai).
+  - **KPI Eksekutif Otomatis**: Total Jiwa Pegawai, Dasar Pengenaan Iuran (Bruto), IWP 1% Pegawai, Iuran 4% Beban APBD Pemprov Kalsel, dan Grand Total Iuran 5% Setoran BPJS.
+  - **Tampilan Tab Ganda**:
+    1. *Rekon per SKPD*: Rekapitulasi per instansi unit kerja lengkap dengan status pencairan SP2D.
+    2. *Rekon per Jabatan*: Pengelompokan seluruh pegawai berdasarkan formasi/jabatan dengan rincian 1% pekerja, 4% Pemda, dan 5% total iuran.
+  - **Filter Komprehensif**: Berdasarkan Tahun Anggaran, Bulan Pembayaran (Bulanan atau Akumulasi Tahunan), Unit SKPD, dan Status SP2D.
+  - **Cetak Dokumen Dinas A4 Landscape**: Format laporan resmi `/rekon-iwp/print` dengan Kop Dinas Pemprov Kalsel, teks Terbilang, dan lembar pengesahan tanda tangan BPKAD, Kuasa BUD, dan BPJS Kesehatan.
+  - **Ekspor CSV Terpisah**: Tombol ekspor data per SKPD dan per Jabatan yang kompatibel dengan sistem rekonsiliasi perbankan/BPJS Kesehatan.
+
+---
+
 ## [v2.2.1] - 2026-11-06
 
 ### 👥 Pengelompokan Iuran Wajib Pegawai (IWP / BPJS) Berdasarkan Jabatan

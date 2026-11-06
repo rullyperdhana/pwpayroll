@@ -204,11 +204,24 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.2.1 -->
+      <!-- Versi 2.2.2 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.1</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.2</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Menu Khusus Rekon IWP BPJS Kesehatan Admin (<code>/rekon-iwp</code>)</strong>: Modul rekonsiliasi iuran BPJS Kesehatan resmi untuk BPKAD dan Kasda, memuat ringkasan KPI eksekutif (Jiwa, Bruto, IWP 1% Pegawai, Iuran 4% Pemda, Grand Total 5%), filter periode bulanan/tahunan, tab ganda (Rekon per SKPD dan Rekon per Jabatan), cetak dokumen resmi A4 Landscape, dan ekspor CSV.</li>
+          <li><strong>Penyederhanaan Lembar Kulit Gaji</strong>: Menghilangkan kolom 4% Pemda dan 5% Total Iuran dari lembar cetak Kulit Gaji (<code>/payment/print-rekap</code>, <code>/thr/print-rekap</code>, <code>/gaji13/print-rekap</code>) dan tampilan detail gaji, berfokus murni pada potongan riil <strong>IWP 1% Berdasarkan Jabatan</strong>.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.2.1 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.1</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">IWP per Jabatan</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

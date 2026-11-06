@@ -10,7 +10,7 @@
   <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
 </div>
 
-<form action="<?= site_url('pegawai/save') ?>" method="post">
+<form action="<?= site_url('pegawai/save') ?>" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= (int) ($p['id'] ?? 0) ?>">
 
@@ -80,7 +80,7 @@
       <div class="form-group">
         <label class="form-label">Status Keaktifan Penggajian</label>
         <?php $stAkt = old('status_aktif', $p['status_aktif'] ?? 'Aktif'); ?>
-        <select name="status_aktif" class="form-select">
+        <select name="status_aktif" id="f_status_aktif" class="form-select">
           <?php foreach (['Aktif', 'Mutasi', 'Pensiun/BUP', 'PPPK Penuh Waktu', 'Mengundurkan Diri', 'Nonaktif'] as $st): ?>
             <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?>><?= $st ?></option>
           <?php endforeach; ?>
@@ -125,6 +125,43 @@
           <input type="number" name="mk_thn" class="form-control" placeholder="Thn" value="<?= esc(old('mk_thn', $p['mk_thn'] ?? '0')) ?>">
           <input type="number" name="mk_bln" class="form-control" placeholder="Bln" value="<?= esc(old('mk_bln', $p['mk_bln'] ?? '0')) ?>">
         </div>
+      </div>
+    </div>
+
+    <!-- Section Khusus Pensiun / BUP & Unggah Berkas SK Pensiun -->
+    <div id="wrap_pensiun_form" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:16px; margin-top:16px; <?= $stAkt === 'Pensiun/BUP' ? '' : 'display:none;' ?>">
+      <div style="font-weight:700; color:#991b1b; font-size:0.95rem; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-file-earmark-lock-fill"></i> Penetapan Masa Pensiun &amp; Berkas SK Pensiun
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" style="color:#7f1d1d;">Nomor SK Pensiun / BUP</label>
+          <input type="text" name="no_sk_pensiun" class="form-control" value="<?= esc(old('no_sk_pensiun', $p['no_sk_pensiun'] ?? '')) ?>" placeholder="Contoh: 800.1.2/145/BKD/2027">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="color:#7f1d1d;">Tanggal Surat Keputusan (SK)</label>
+          <input type="date" name="tgl_sk_pensiun" class="form-control" value="<?= esc(old('tgl_sk_pensiun', $p['tgl_sk_pensiun'] ?? '')) ?>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="color:#7f1d1d;">TMT Pensiun / Efektif Berlaku</label>
+          <input type="date" name="tmt_pensiun" class="form-control" value="<?= esc(old('tmt_pensiun', $p['tmt_pensiun'] ?? ($p['tgl_nonaktif'] ?? date('Y-m-d')))) ?>">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <label class="form-label" style="color:#7f1d1d;">Unggah Berkas SK Pensiun (PDF, JPG, PNG — Maks. 10MB)</label>
+        <input type="file" name="file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+        <?php if (! empty($p['file_sk_pensiun'])): ?>
+          <div style="margin-top:6px; font-size:0.8rem;">
+            <span style="color:#059669;"><i class="bi bi-file-earmark-check-fill"></i> Berkas SK telah tersimpan: <strong><?= esc($p['file_sk_pensiun']) ?></strong></span>
+            &nbsp;·&nbsp;
+            <a href="<?= site_url('pegawai/sk-pensiun/' . esc($p['file_sk_pensiun'])) ?>" target="_blank" class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:0.75rem;">
+              <i class="bi bi-eye"></i> Buka / Unduh SK
+            </a>
+          </div>
+        <?php endif; ?>
+      </div>
+      <div style="font-size:0.78rem; color:#991b1b; margin-top:8px; line-height:1.4;">
+        <i class="bi bi-shield-lock-fill"></i> <strong>Proteksi Penggajian Otomatis:</strong> Pegawai yang berstatus <strong>Pensiun/BUP</strong> secara otomatis <strong>dikunci</strong> dan tidak akan dapat dibuatkan dalam daftar Gaji Bulanan, Gaji 13, THR, maupun Gaji Susulan.
       </div>
     </div>
   </div>
@@ -277,6 +314,14 @@
           recalc();
         });
     });
+
+    var stSelect = document.getElementById('f_status_aktif');
+    var pensiunWrap = document.getElementById('wrap_pensiun_form');
+    if (stSelect && pensiunWrap) {
+      stSelect.addEventListener('change', function () {
+        pensiunWrap.style.display = this.value === 'Pensiun/BUP' ? 'block' : 'none';
+      });
+    }
 
     recalc();
   })();

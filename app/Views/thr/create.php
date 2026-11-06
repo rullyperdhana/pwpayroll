@@ -90,7 +90,12 @@
 
   <div class="card" id="thrCard" style="display:none;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-      <h3 style="font-size:1rem; font-weight:700;">2. Daftar Pegawai Aktif Penerima THR</h3>
+      <div>
+        <h3 style="font-size:1rem; font-weight:700;">2. Daftar Pegawai Aktif Penerima THR</h3>
+        <div style="font-size:0.75rem; color:#059669; margin-top:2px;">
+          <i class="bi bi-shield-check"></i> Hanya pegawai berstatus <strong>Aktif</strong> yang ditampilkan. Pegawai berstatus <strong>Pensiun/BUP</strong> otomatis dikunci dan tidak diikutsertakan.
+        </div>
+      </div>
       <div style="display:flex; gap:8px;">
         <button type="button" class="btn btn-sm btn-secondary" id="thrCheckAll">Pilih Semua Belum Dibayar</button>
         <button type="button" class="btn btn-sm btn-secondary" id="thrUncheck">Kosongkan</button>

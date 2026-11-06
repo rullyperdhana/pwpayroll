@@ -108,6 +108,7 @@ class PaymentController extends BaseController
         $pegawaiModel   = new PegawaiModel();
         $repModel       = new ReportSettingModel();
         $employees      = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
+        $employees      = array_values(array_filter($employees, fn ($e) => ($e['status_aktif'] ?? 'Aktif') === 'Aktif'));
         $alreadyPaidMap = $paymentModel->getAlreadyPaidMap((int) $rka['skpd_id'], $month, $year);
         $prevRkaEmpIds  = $paymentModel->getPreviousRkaEmployeeIds($rkaId);
         $repSetting     = $repModel->getBySkpd((int) $rka['skpd_id']);
@@ -193,6 +194,25 @@ class PaymentController extends BaseController
 
         $repModel = new ReportSettingModel();
         $rep      = $repModel->getBySkpd((int) $rka['skpd_id']);
+
+        // Proteksi Ketat: Pegawai berstatus Pensiun / Tidak Aktif dilarang masuk daftar gaji
+        $selectedIntIds = array_map('intval', $selectedIds);
+        $db = \Config\Database::connect();
+        $blockedEmployees = $db->table('pegawai_pw')
+            ->select('id, nip, nama, status_aktif, tmt_pensiun')
+            ->whereIn('id', $selectedIntIds)
+            ->where('status_aktif !=', 'Aktif')
+            ->get()
+            ->getResultArray();
+
+        if (! empty($blockedEmployees)) {
+            $pensiunList = [];
+            foreach ($blockedEmployees as $be) {
+                $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
+                $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
+            }
+            return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar gaji: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar gaji: ' . implode(', ', $pensiunList));
+        }
 
         $detailRows = [];
         $grandTotal = 0.0;

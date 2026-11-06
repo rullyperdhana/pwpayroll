@@ -133,10 +133,36 @@ class PegawaiController extends BaseController
         $namaSkpd    = $skpdRow['nama_skpd'] ?? '';
         $statusAktif = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
         $tglNonaktif = trim((string) $this->request->getPost('tgl_nonaktif')) ?: null;
+        $noSkPensiun  = trim((string) $this->request->getPost('no_sk_pensiun')) ?: null;
+        $tglSkPensiun = $this->request->getPost('tgl_sk_pensiun') ?: null;
+        $tmtPensiun   = $this->request->getPost('tmt_pensiun') ?: null;
+
         if ($statusAktif === 'Aktif') {
             $tglNonaktif = null;
+        } elseif ($statusAktif === 'Pensiun/BUP') {
+            $tglNonaktif = $tmtPensiun ?: ($tglNonaktif ?: date('Y-m-d'));
         } elseif ($tglNonaktif === null) {
             $tglNonaktif = date('Y-m-d');
+        }
+
+        // Upload berkas SK Pensiun jika diunggah
+        $uploadedSkPensiun = null;
+        $fileSk = $this->request->getFile('file_sk_pensiun');
+        if ($fileSk && $fileSk->isValid() && ! $fileSk->hasMoved()) {
+            $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (! in_array($fileSk->getMimeType(), $allowedMimes, true)) {
+                return redirect()->back()->withInput()->with('error', 'Format berkas SK Pensiun tidak valid. Harap gunakan format PDF, JPG, atau PNG.');
+            }
+            if ($fileSk->getSizeByUnit('mb') > 10) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran berkas SK Pensiun melebihi 10 MB.');
+            }
+            $uploadDir = FCPATH . 'uploads/sk_pensiun/';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $cleanNip          = preg_replace('/[^0-9A-Za-z]/', '', $nip);
+            $uploadedSkPensiun = 'SK_PENSIUN_' . $cleanNip . '_' . time() . '.' . $fileSk->getExtension();
+            $fileSk->move($uploadDir, $uploadedSkPensiun);
         }
 
         $payload = [
@@ -172,6 +198,9 @@ class PegawaiController extends BaseController
             'status_ptkp'   => trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0')),
             'status_aktif'  => $statusAktif,
             'tgl_nonaktif'  => $tglNonaktif,
+            'no_sk_pensiun' => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($existing['no_sk_pensiun'] ?? null),
+            'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
+            'tmt_pensiun'   => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($existing['tmt_pensiun'] ?? null),
             'gapok'         => (float) ($this->request->getPost('gapok') ?: 0),
             'tunjangan'     => (float) ($this->request->getPost('tunjangan') ?: 0),
             'pajak'         => (float) ($this->request->getPost('pajak') ?: 0),
@@ -179,6 +208,10 @@ class PegawaiController extends BaseController
             'potongan'      => (float) ($this->request->getPost('potongan') ?: 0),
             'updated_at'    => date('Y-m-d H:i:s'),
         ];
+
+        if ($uploadedSkPensiun) {
+            $payload['file_sk_pensiun'] = $uploadedSkPensiun;
+        }
 
         if ($id > 0 && $existing) {
             $pegawaiModel->update($id, $payload);
@@ -201,6 +234,26 @@ class PegawaiController extends BaseController
                     $oldDiff,
                     $newDiff
                 );
+            }
+
+            if ($statusAktif === 'Pensiun/BUP' && ($existing['status_aktif'] ?? '') !== 'Pensiun/BUP') {
+                (new MutasiModel())->insert([
+                    'pegawai_id'      => $id,
+                    'nip'             => $nip,
+                    'nama_pegawai'    => $nama,
+                    'jenis_perubahan' => 'Pensiun/BUP',
+                    'dari_skpd_id'    => (int) $existing['idskpd'],
+                    'ke_skpd_id'      => (int) $idskpd,
+                    'status_sebelum'  => (string) ($existing['status_aktif'] ?? 'Aktif'),
+                    'status_sesudah'  => 'Pensiun/BUP',
+                    'no_sk'           => $noSkPensiun,
+                    'tgl_sk'          => $tglSkPensiun,
+                    'file_sk'         => $uploadedSkPensiun ?: ($existing['file_sk_pensiun'] ?? null),
+                    'tgl_efektif'     => $tmtPensiun ?: $tglNonaktif,
+                    'keterangan'      => 'Penetapan status pensiun/BUP melalui edit data pegawai',
+                    'created_by'      => (int) $this->session->get('user_id'),
+                    'created_at'      => date('Y-m-d H:i:s'),
+                ]);
             }
 
             return redirect()->to('/pegawai')->with('success', 'Data pegawai ' . $nama . ' berhasil diperbarui.');
@@ -313,6 +366,7 @@ class PegawaiController extends BaseController
             'list'        => $mutasiModel->getList($this->allowedSkpdIds, $search, 200),
             'bupWarnings' => $bupWarnings,
             'search'      => $search ?? '',
+            'allSkpdList' => (new SkpdModel())->orderBy('kode_skpd', 'ASC')->findAll(),
         ]);
     }
 
@@ -332,6 +386,9 @@ class PegawaiController extends BaseController
         $noSk         = trim((string) $this->request->getPost('no_sk')) ?: null;
         $tglEfektif   = trim((string) ($this->request->getPost('tgl_efektif') ?: date('Y-m-d')));
         $keterangan   = trim((string) $this->request->getPost('keterangan')) ?: null;
+        $noSkPensiun  = trim((string) $this->request->getPost('no_sk_pensiun')) ?: null;
+        $tglSkPensiun = $this->request->getPost('tgl_sk_pensiun') ?: null;
+        $tmtPensiun   = $this->request->getPost('tmt_pensiun') ?: null;
 
         $pegModel = new PegawaiModel();
         $peg      = $pegModel->find($pegId);
@@ -342,6 +399,26 @@ class PegawaiController extends BaseController
         $dariSkpdId    = (int) $peg['idskpd'];
         $statusSebelum = (string) ($peg['status_aktif'] ?? 'Aktif');
         $skpdModel     = new SkpdModel();
+
+        // Upload berkas SK Pensiun jika diunggah
+        $fileSkName = null;
+        $fileSk = $this->request->getFile('file_sk_pensiun');
+        if ($fileSk && $fileSk->isValid() && ! $fileSk->hasMoved()) {
+            $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (! in_array($fileSk->getMimeType(), $allowedMimes, true)) {
+                return redirect()->back()->with('error', 'Format berkas SK Pensiun tidak didukung. Harap unggah file PDF, JPG, atau PNG.');
+            }
+            if ($fileSk->getSizeByUnit('mb') > 10) {
+                return redirect()->back()->with('error', 'Ukuran berkas SK Pensiun melebihi batas maksimal (10 MB).');
+            }
+            $uploadDir = FCPATH . 'uploads/sk_pensiun/';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $cleanNip   = preg_replace('/[^0-9A-Za-z]/', '', (string) $peg['nip']);
+            $fileSkName = 'SK_PENSIUN_' . $cleanNip . '_' . time() . '.' . $fileSk->getExtension();
+            $fileSk->move($uploadDir, $fileSkName);
+        }
 
         $updateData = ['updated_at' => date('Y-m-d H:i:s')];
 
@@ -361,7 +438,18 @@ class PegawaiController extends BaseController
         } else {
             $keSkpdId                   = $dariSkpdId;
             $updateData['status_aktif'] = $statusBaru;
-            $updateData['tgl_nonaktif'] = ($statusBaru === 'Aktif') ? null : $tglEfektif;
+            $effectiveDate              = ($statusBaru === 'Pensiun/BUP' && $tmtPensiun) ? $tmtPensiun : $tglEfektif;
+            $updateData['tgl_nonaktif'] = ($statusBaru === 'Aktif') ? null : $effectiveDate;
+
+            if ($statusBaru === 'Pensiun/BUP') {
+                $noSk = $noSkPensiun ?: $noSk;
+                $updateData['no_sk_pensiun']  = $noSk;
+                $updateData['tgl_sk_pensiun'] = $tglSkPensiun;
+                $updateData['tmt_pensiun']    = $effectiveDate;
+                if ($fileSkName) {
+                    $updateData['file_sk_pensiun'] = $fileSkName;
+                }
+            }
         }
 
         $db = \Config\Database::connect();
@@ -373,13 +461,15 @@ class PegawaiController extends BaseController
             'pegawai_id'      => $pegId,
             'nip'             => $peg['nip'],
             'nama_pegawai'    => $peg['nama'],
-            'jenis_perubahan' => $jenis,
+            'jenis_perubahan' => ($statusBaru === 'Pensiun/BUP' ? 'Pensiun/BUP' : $jenis),
             'dari_skpd_id'    => $dariSkpdId,
             'ke_skpd_id'      => $keSkpdId,
             'status_sebelum'  => $statusSebelum,
             'status_sesudah'  => $statusBaru,
             'no_sk'           => $noSk,
-            'tgl_efektif'     => $tglEfektif,
+            'tgl_sk'          => ($statusBaru === 'Pensiun/BUP' ? $tglSkPensiun : null),
+            'file_sk'         => $fileSkName ?: ($peg['file_sk_pensiun'] ?? null),
+            'tgl_efektif'     => ($statusBaru === 'Pensiun/BUP' && $tmtPensiun) ? $tmtPensiun : $tglEfektif,
             'keterangan'      => $keterangan,
             'created_by'      => (int) $this->session->get('user_id'),
             'created_at'      => date('Y-m-d H:i:s'),
@@ -389,14 +479,38 @@ class PegawaiController extends BaseController
 
         AuditLogger::log(
             'MUTASI_PEGAWAI',
-            "{$jenis}: {$peg['nama']} ({$peg['nip']}) -> Status: {$statusBaru}",
+            "{$jenis}: {$peg['nama']} ({$peg['nip']}) -> Status: {$statusBaru}" . ($fileSkName ? " [SK Pensiun diunggah: {$fileSkName}]" : ''),
             'pegawai_pw',
             $pegId,
             ['idskpd' => $dariSkpdId, 'status_aktif' => $statusSebelum],
-            ['idskpd' => $keSkpdId, 'status_aktif' => $statusBaru, 'no_sk' => $noSk]
+            ['idskpd' => $keSkpdId, 'status_aktif' => $statusBaru, 'no_sk' => $noSk, 'file_sk' => $fileSkName]
         );
 
         return redirect()->back()->with('success', "Perubahan mutasi/status pegawai {$peg['nama']} berhasil disimpan dan tercatat dalam riwayat.");
+    }
+
+    /**
+     * Download or stream uploaded SK Pensiun file securely.
+     */
+    public function downloadSkPensiun(string $filename)
+    {
+        if (! $this->canAccess('pegawai') && ! $this->canAccess('mutasi')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka berkas SK Pensiun.');
+        }
+
+        $filename = basename($filename);
+        $filePath = FCPATH . 'uploads/sk_pensiun/' . $filename;
+
+        if (! file_exists($filePath) || ! is_file($filePath)) {
+            return redirect()->back()->with('error', 'Berkas SK Pensiun tidak ditemukan pada server penyimpanan.');
+        }
+
+        $mime = mime_content_type($filePath) ?: 'application/octet-stream';
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody(file_get_contents($filePath));
     }
 
     public function delete(int $id)

@@ -41,6 +41,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('pegawai/recalc-tax', 'PegawaiController::recalculateTaxBulk');
     $routes->get('mutasi', 'PegawaiController::mutasiIndex');
     $routes->post('pegawai/mutasi', 'PegawaiController::processMutasi');
+    $routes->get('pegawai/sk-pensiun/(:segment)', 'PegawaiController::downloadSkPensiun/$1');
 
     // Pembayaran Gaji Bulanan (Rutin), Workflow SP2D & CMS Bank Kalsel
     $routes->get('payment', 'PaymentController::index');

@@ -75,6 +75,25 @@ class GajiSusulanController extends BaseController
             return redirect()->to('/gaji-susulan')->with('error', 'Akses ditolak.');
         }
 
+        // Proteksi Ketat: Pegawai berstatus Pensiun / Tidak Aktif dilarang masuk daftar Gaji Susulan
+        $selectedIntIds = array_map('intval', $selectedIds);
+        $db = \Config\Database::connect();
+        $blockedEmployees = $db->table('pegawai_pw')
+            ->select('id, nip, nama, status_aktif, tmt_pensiun')
+            ->whereIn('id', $selectedIntIds)
+            ->where('status_aktif !=', 'Aktif')
+            ->get()
+            ->getResultArray();
+
+        if (! empty($blockedEmployees)) {
+            $pensiunList = [];
+            foreach ($blockedEmployees as $be) {
+                $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
+                $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
+            }
+            return redirect()->back()->withInput()->with('error', 'Gagal memproses Gaji Susulan: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+        }
+
         $pegawaiModel = new PegawaiModel();
         $detailRows   = [];
         $grandTotal   = 0.0;

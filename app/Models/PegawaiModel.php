@@ -17,6 +17,7 @@ class PegawaiModel extends Model
         'nm_pendidikan', 'th_lulus', 'usia', 'usia_bup', 'keterangan',
         'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs',
         'status_ptkp', 'status_aktif', 'tgl_nonaktif',
+        'no_sk_pensiun', 'tgl_sk_pensiun', 'tmt_pensiun', 'file_sk_pensiun',
         'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'created_at', 'updated_at',
     ];
 

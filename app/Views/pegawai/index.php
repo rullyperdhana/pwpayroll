@@ -110,12 +110,16 @@
               $net   = ($gp + $tj) - $pot;
               $stAkt = $p['status_aktif'] ?? 'Aktif';
               $mutPayload = [
-                  'id'           => (int) $p['id'],
-                  'nama'         => $p['nama'],
-                  'nip'          => $p['nip'],
-                  'idskpd'       => (int) $p['idskpd'],
-                  'nama_skpd'    => $p['nama_skpd'] ?: $p['skpd'],
-                  'status_aktif' => $stAkt,
+                  'id'              => (int) $p['id'],
+                  'nama'            => $p['nama'],
+                  'nip'             => $p['nip'],
+                  'idskpd'          => (int) $p['idskpd'],
+                  'nama_skpd'       => $p['nama_skpd'] ?: $p['skpd'],
+                  'status_aktif'    => $stAkt,
+                  'no_sk_pensiun'   => $p['no_sk_pensiun'] ?? '',
+                  'tgl_sk_pensiun'  => $p['tgl_sk_pensiun'] ?? '',
+                  'tmt_pensiun'     => $p['tmt_pensiun'] ?? ($p['tgl_nonaktif'] ?? ''),
+                  'file_sk_pensiun' => $p['file_sk_pensiun'] ?? '',
               ];
           ?>
           <tr style="<?= $stAkt !== 'Aktif' ? 'opacity:0.68;' : '' ?>">
@@ -148,6 +152,14 @@
                 <span class="badge badge-info"><?= esc($p['status_ptkp'] ?: 'TK/0') ?></span>
                 <?php if ($stAkt === 'Aktif'): ?>
                   <span class="badge badge-success">Aktif</span>
+                <?php elseif ($stAkt === 'Pensiun/BUP'): ?>
+                  <span class="badge badge-danger"><i class="bi bi-person-x-fill"></i> Pensiun/BUP</span>
+                  <?php if (! empty($p['file_sk_pensiun'])): ?>
+                    <a href="<?= site_url('pegawai/sk-pensiun/' . esc($p['file_sk_pensiun'])) ?>" target="_blank" class="badge" style="background:#fee2e2; color:#991b1b; text-decoration:none; display:inline-flex; align-items:center; gap:3px;" title="Unduh Berkas SK: <?= esc($p['no_sk_pensiun'] ?? '') ?>"><i class="bi bi-file-earmark-pdf-fill"></i> SK Pensiun</a>
+                  <?php endif; ?>
+                  <?php if (! empty($p['tmt_pensiun'])): ?>
+                    <span style="font-size:0.71rem; color:var(--text-3); display:block; width:100%;">TMT: <?= tgl_indo($p['tmt_pensiun']) ?></span>
+                  <?php endif; ?>
                 <?php else: ?>
                   <span class="badge badge-danger"><?= esc($stAkt) ?></span>
                 <?php endif; ?>
@@ -198,8 +210,8 @@
 
 <!-- Modal Mutasi SKPD / Ubah Status Pegawai -->
 <div class="modal-backdrop" id="mutasiModal">
-  <div class="modal-box">
-    <form action="<?= site_url('pegawai/mutasi') ?>" method="post">
+  <div class="modal-box" style="max-width:560px;">
+    <form action="<?= site_url('pegawai/mutasi') ?>" method="post" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="pegawai_id" id="mut_id" value="0">
       <div class="modal-header">
@@ -215,7 +227,7 @@
         <div class="form-group">
           <label class="form-label">Jenis Perubahan <span style="color:var(--error);">*</span></label>
           <select name="jenis_perubahan" id="mut_jenis" class="form-select" onchange="syncMutasiForm()">
-            <option value="Perubahan Status">Perubahan Status Keaktifan (BUP / Berhenti / PPPK Penuh Waktu)</option>
+            <option value="Perubahan Status">Perubahan Status Keaktifan (Pensiun/BUP / Berhenti / PPPK Penuh Waktu)</option>
             <option value="Mutasi SKPD">Mutasi / Pindah Tugas Antar-SKPD / Sub-Unit</option>
           </select>
         </div>
@@ -232,7 +244,7 @@
 
         <div class="form-group" id="wrap_mut_status">
           <label class="form-label">Status Keaktifan Baru <span style="color:var(--error);">*</span></label>
-          <select name="status_baru" id="mut_status" class="form-select">
+          <select name="status_baru" id="mut_status" class="form-select" onchange="syncMutasiForm()">
             <option value="Pensiun/BUP">Pensiun / Mencapai BUP</option>
             <option value="PPPK Penuh Waktu">Diangkat PPPK Penuh Waktu</option>
             <option value="Mengundurkan Diri">Mengundurkan Diri / Putus Kontrak</option>
@@ -241,26 +253,64 @@
           </select>
         </div>
 
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Nomor SK / Dokumen Dasar</label>
-            <input type="text" name="no_sk" class="form-control" placeholder="Contoh: 800.1.2/145/BKD/2027">
+        <!-- Khusus Pensiun / BUP: Inputan & Upload SK Pensiun -->
+        <div id="wrap_pensiun_fields" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px; margin-bottom:14px;">
+          <div style="font-weight:700; color:#991b1b; font-size:0.88rem; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+            <i class="bi bi-file-earmark-lock-fill"></i> Data & Berkas Penetapan SK Pensiun
           </div>
-          <div class="form-group">
-            <label class="form-label">Tanggal Efektif Berlaku</label>
-            <input type="date" name="tgl_efektif" class="form-control" value="<?= date('Y-m-d') ?>" required>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Nomor SK Pensiun / BUP</label>
+              <input type="text" name="no_sk_pensiun" id="mut_no_sk_pensiun" class="form-control" placeholder="Contoh: 800.1.2/145/BKD/2027">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Tanggal Surat Keputusan (SK)</label>
+              <input type="date" name="tgl_sk_pensiun" id="mut_tgl_sk_pensiun" class="form-control">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">TMT Pensiun / Mulai Berlaku <span style="color:var(--error);">*</span></label>
+              <input type="date" name="tmt_pensiun" id="mut_tmt_pensiun" class="form-control" value="<?= date('Y-m-d') ?>">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Unggah Berkas SK Pensiun</label>
+              <input type="file" name="file_sk_pensiun" id="mut_file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks 10 MB)</div>
+            </div>
+          </div>
+          <div id="mut_existing_file" style="display:none; font-size:0.76rem; margin-top:4px; padding:6px 10px; background:#fff; border:1px solid #fca5a5; border-radius:4px;"></div>
+          <div style="font-size:0.75rem; color:#991b1b; margin-top:8px; line-height:1.4;">
+            <i class="bi bi-shield-lock-fill"></i> <strong>Proteksi Otomatis:</strong> Pegawai yang berstatus <strong>Pensiun/BUP</strong> akan langsung dikunci dan tidak dapat dibuatkan daftar Gaji Bulanan, Gaji 13, THR, maupun Gaji Susulan.
+          </div>
+        </div>
+
+        <!-- Generic SK untuk Mutasi SKPD / Status Lainnya -->
+        <div id="wrap_generic_sk" style="display:none;">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Nomor SK / Dokumen Dasar</label>
+              <input type="text" name="no_sk" id="mut_no_sk" class="form-control" placeholder="Contoh: 800.1.2/145/BKD/2027">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Efektif Berlaku</label>
+              <input type="date" name="tgl_efektif" id="mut_tgl_efektif" class="form-control" value="<?= date('Y-m-d') ?>">
+            </div>
           </div>
         </div>
 
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Keterangan</label>
-          <input type="text" name="keterangan" class="form-control" placeholder="Catatan alasan mutasi / pemberhentian...">
+          <label class="form-label">Keterangan / Catatan Alasan</label>
+          <input type="text" name="keterangan" id="mut_keterangan" class="form-control" placeholder="Catatan alasan pensiun / mutasi / pemberhentian...">
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
         <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
       </div>
+    </form>
+  </div>
+</div>
     </form>
   </div>
 </div>
@@ -356,15 +406,40 @@
 <script>
 function syncMutasiForm() {
   var isMutasi = document.getElementById('mut_jenis').value === 'Mutasi SKPD';
+  var isPensiun = !isMutasi && (document.getElementById('mut_status').value === 'Pensiun/BUP');
   document.getElementById('wrap_mut_skpd').style.display = isMutasi ? 'block' : 'none';
   document.getElementById('wrap_mut_status').style.display = isMutasi ? 'none' : 'block';
+  document.getElementById('wrap_pensiun_fields').style.display = isPensiun ? 'block' : 'none';
+  document.getElementById('wrap_generic_sk').style.display = isPensiun ? 'none' : 'block';
 }
+
 function openMutasiModal(p) {
   document.getElementById('mut_id').value = p.id;
   document.getElementById('mut_nama').textContent = p.nama + ' (' + p.nip + ')';
   document.getElementById('mut_info').textContent = 'SKPD Saat Ini: ' + p.nama_skpd + ' · Status: ' + p.status_aktif;
   document.getElementById('mut_ke_skpd').value = p.idskpd || '';
   document.getElementById('mut_jenis').value = 'Perubahan Status';
+  
+  if (p.status_aktif === 'Pensiun/BUP') {
+    document.getElementById('mut_status').value = 'Pensiun/BUP';
+  } else {
+    document.getElementById('mut_status').value = 'Pensiun/BUP';
+  }
+
+  document.getElementById('mut_no_sk_pensiun').value = p.no_sk_pensiun || '';
+  document.getElementById('mut_tgl_sk_pensiun').value = p.tgl_sk_pensiun || '';
+  document.getElementById('mut_tmt_pensiun').value = p.tmt_pensiun || (new Date().toISOString().slice(0, 10));
+  document.getElementById('mut_file_sk_pensiun').value = '';
+
+  var existDiv = document.getElementById('mut_existing_file');
+  if (p.file_sk_pensiun) {
+    existDiv.style.display = 'block';
+    existDiv.innerHTML = '<span style="color:#059669;"><i class="bi bi-file-earmark-check-fill"></i> Berkas SK telah ada: <strong>' + p.file_sk_pensiun + '</strong></span> · <a href="<?= site_url('pegawai/sk-pensiun') ?>/' + encodeURIComponent(p.file_sk_pensiun) + '" target="_blank" style="color:#2563EB; font-weight:700;">Buka / Unduh Berkas</a>';
+  } else {
+    existDiv.style.display = 'none';
+    existDiv.innerHTML = '';
+  }
+
   syncMutasiForm();
   document.getElementById('mutasiModal').classList.add('show');
 }

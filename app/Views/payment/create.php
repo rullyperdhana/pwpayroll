@@ -102,6 +102,9 @@
       <div>
         <h3 style="font-size:1rem; font-weight:700;">2. Daftar Pegawai Aktif Penerima Gaji</h3>
         <div id="rkaSubInfo" style="font-size:0.8rem; color:var(--text-3);"></div>
+        <div style="font-size:0.75rem; color:#059669; margin-top:2px;">
+          <i class="bi bi-shield-check"></i> Hanya pegawai berstatus <strong>Aktif</strong> yang ditampilkan. Pegawai berstatus <strong>Pensiun/BUP</strong> otomatis dikunci dan tidak diikutsertakan.
+        </div>
       </div>
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">

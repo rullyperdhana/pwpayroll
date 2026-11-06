@@ -13,7 +13,7 @@ class MutasiModel extends Model
     protected $allowedFields    = [
         'pegawai_id', 'nip', 'nama_pegawai', 'jenis_perubahan',
         'dari_skpd_id', 'ke_skpd_id', 'status_sebelum', 'status_sesudah',
-        'no_sk', 'tgl_efektif', 'keterangan', 'created_by', 'created_at',
+        'no_sk', 'tgl_sk', 'file_sk', 'tgl_efektif', 'keterangan', 'created_by', 'created_at',
     ];
 
     public function getList(?array $allowedSkpdIds = null, ?string $search = null, int $limit = 200): array

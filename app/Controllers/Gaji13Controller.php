@@ -100,6 +100,7 @@ class Gaji13Controller extends BaseController
 
         $pegawaiModel = new PegawaiModel();
         $employees    = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
+        $employees    = array_values(array_filter($employees, fn ($e) => ($e['status_aktif'] ?? 'Aktif') === 'Aktif'));
 
         $result = [];
         foreach ($employees as $emp) {
@@ -158,6 +159,25 @@ class Gaji13Controller extends BaseController
         $bulanPost = (array) $this->request->getPost('bulan_kerja');
         $brutoPost = (array) $this->request->getPost('bruto');
         $pajakPost = (array) $this->request->getPost('pajak');
+
+        // Proteksi Ketat: Pegawai berstatus Pensiun / Tidak Aktif dilarang masuk daftar Gaji Ke-13
+        $selectedIntIds = array_map('intval', $selectedIds);
+        $db = \Config\Database::connect();
+        $blockedEmployees = $db->table('pegawai_pw')
+            ->select('id, nip, nama, status_aktif, tmt_pensiun')
+            ->whereIn('id', $selectedIntIds)
+            ->where('status_aktif !=', 'Aktif')
+            ->get()
+            ->getResultArray();
+
+        if (! empty($blockedEmployees)) {
+            $pensiunList = [];
+            foreach ($blockedEmployees as $be) {
+                $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
+                $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
+            }
+            return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar Gaji Ke-13: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+        }
 
         $detailRows = [];
         $grandTotal = 0.0;

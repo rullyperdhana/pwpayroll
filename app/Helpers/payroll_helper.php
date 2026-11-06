@@ -132,6 +132,40 @@ if (! function_exists('workflow_badge')) {
     }
 }
 
+if (! function_exists('is_draft_status')) {
+    function is_draft_status(?string $status): bool
+    {
+        return empty($status) || $status === 'draft';
+    }
+}
+
+if (! function_exists('print_draft_watermark')) {
+    function print_draft_watermark(?string $status): string
+    {
+        if (is_draft_status($status)) {
+            return '<div class="watermark-draft">DRAF</div>';
+        }
+        return '';
+    }
+}
+
+if (! function_exists('print_draft_stamp')) {
+    function print_draft_stamp(?string $status): string
+    {
+        if (is_draft_status($status)) {
+            return '<div class="draft-badge-banner">*** DRAF — BELUM DIVERIFIKASI SKPD / TIDAK BERLAKU UNTUK PENCAIRAN ***</div>';
+        }
+        return '';
+    }
+}
+
+if (! function_exists('default_paper_size')) {
+    function default_paper_size(): string
+    {
+        return 'A4';
+    }
+}
+
 if (! function_exists('slip_hmac_secret')) {
     function slip_hmac_secret(): string
     {

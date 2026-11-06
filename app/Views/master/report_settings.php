@@ -58,6 +58,16 @@
           <div id="pv_3" style="font-size:0.75rem; border-bottom:3px double #000; padding-bottom:8px;"><?= esc($kop3) ?></div>
         </div>
       </div>
+
+      <div style="margin-top:20px; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px;">
+        <div style="font-weight:700; font-size:0.88rem; display:flex; align-items:center; gap:8px; color:var(--text);">
+          <i class="bi bi-file-earmark-check" style="color:var(--primary);"></i> Standar Ukuran Kertas &amp; Watermark
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-2); margin-top:6px; line-height:1.5;">
+          <div>• <strong>Ukuran Kertas Default:</strong> <code>A4 (ISO 216)</code> terkalibrasi untuk seluruh dokumen cetak (Daftar Gaji, THR, Gaji-13, Kwitansi, SPTJM, dan Slip Gaji).</div>
+          <div>• <strong>Ketentuan Status Draf:</strong> Setiap daftar yang masih berstatus <code>draft</code> otomatis mencetak watermark tulisan <strong>DRAF</strong> besar melintang untuk menjaga keamanan dokumen dinas.</div>
+        </div>
+      </div>
     </div>
 
     <div>

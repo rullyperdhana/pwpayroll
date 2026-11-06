@@ -13,16 +13,71 @@
   <meta charset="UTF-8">
   <title>Daftar Gaji PPPK-PW - <?= esc($header['nama_skpd']) ?> - <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?></title>
   <style>
-    @page { size: A4 landscape; margin: 12mm 14mm; }
+    @page { size: A4 landscape; margin: 10mm 12mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #000; margin: 0; padding: 18px; }
-    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-    @media print { .print-bar { display: none !important; } body { padding: 0; } }
+    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .paper-badge { font-size: 11px; background: #fff; color: #374151; padding: 3px 8px; border-radius: 4px; border: 1px solid #D1D5DB; font-weight: 600; margin-left: 6px; }
+    .status-draft-badge { background: #FEE2E2; color: #991B1B; border: 1px solid #F87171; padding: 3px 10px; border-radius: 6px; font-weight: bold; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; }
+    .status-ok-badge { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; padding: 3px 10px; border-radius: 6px; font-weight: bold; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; }
+    @media print {
+      body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; padding: 0; }
+      .print-bar { display: none !important; }
+      .watermark-draft {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) rotate(-25deg) !important;
+        color: rgba(200, 30, 30, 0.16) !important;
+        border-color: rgba(200, 30, 30, 0.22) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .draft-badge-banner {
+        background: #FEF2F2 !important;
+        border-color: #DC2626 !important;
+        color: #991B1B !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+    .watermark-draft {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-25deg);
+      font-size: 96pt;
+      font-weight: 900;
+      color: rgba(220, 38, 38, 0.14);
+      border: 8px dashed rgba(220, 38, 38, 0.20);
+      padding: 16px 64px;
+      border-radius: 18px;
+      letter-spacing: 22px;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 99999;
+      user-select: none;
+      white-space: nowrap;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1;
+    }
+    .draft-badge-banner {
+      background: #FEF2F2;
+      border: 1.5px dashed #DC2626;
+      color: #991B1B;
+      padding: 6px 14px;
+      margin: 6px 0 10px;
+      text-align: center;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 9pt;
+      letter-spacing: 0.5px;
+    }
     .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 12px; }
     .kop .l1 { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
     .kop .l2 { font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 2px 0; }
     .kop .l3 { font-size: 9pt; }
-    .doc-title { text-align: center; font-weight: bold; font-size: 11.5pt; margin: 10px 0 12px; text-transform: uppercase; }
+    .doc-title { text-align: center; font-weight: bold; font-size: 11.5pt; margin: 10px 0 4px; text-transform: uppercase; }
     .meta-table { width: 100%; font-size: 9.5pt; margin-bottom: 10px; border-collapse: collapse; }
     .meta-table td { padding: 2px 4px; vertical-align: top; }
     table.data { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
@@ -36,9 +91,21 @@
   </style>
 </head>
 <body>
+  <?= print_draft_watermark($header['workflow_status'] ?? 'draft') ?>
+
   <div class="print-bar">
-    <div><strong>Pratinjau Cetak Daftar Pembayaran Gaji (Landscape)</strong> — <?= esc($header['nama_skpd']) ?></div>
-    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <strong>Pratinjau Cetak Daftar Gaji</strong> — <?= esc($header['nama_skpd']) ?>
+        <span class="paper-badge"><i class="bi bi-file-earmark"></i> Kertas: A4 (Landscape)</span>
+      </div>
+      <?php if (is_draft_status($header['workflow_status'] ?? null)): ?>
+        <span class="status-draft-badge">⚠️ STATUS: DRAF (Tercetak Watermark DRAF)</span>
+      <?php else: ?>
+        <span class="status-ok-badge">✓ STATUS: <?= workflow_label($header['workflow_status']) ?> (Dokumen Resmi)</span>
+      <?php endif; ?>
+    </div>
+    <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4)</button>
   </div>
 
   <div class="kop">
@@ -51,6 +118,8 @@
     DAFTAR PEMBAYARAN GAJI PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA PARUH WAKTU (PPPK-PW)<br>
     BULAN <?= strtoupper(bulan_indo((int) $header['month'])) ?> TAHUN ANGGARAN <?= (int) $header['year'] ?>
   </div>
+
+  <?= print_draft_stamp($header['workflow_status'] ?? 'draft') ?>
 
   <table class="meta-table">
     <tr>

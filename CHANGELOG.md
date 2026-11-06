@@ -9,6 +9,25 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.1.3] - 2026-11-06
+
+### 🖨️ Standarisasi Kertas A4 & Proteksi Watermark DRAF Otomatis
+- **Default Ukuran Kertas A4 (ISO 216)**:
+  - Seluruh modul cetak dokumen resmi kini terkalibrasi default ke ukuran kertas **A4**:
+    - **A4 Landscape**: Daftar Nominatif Pembayaran Gaji PPPK-PW Bulanan (`/payment/print-daftar`), Daftar Pembayaran THR Keagamaan (`/thr/print-daftar`), dan Daftar Pembayaran Gaji Ke-13 (`/gaji13/print-daftar`).
+    - **A4 Portrait**: Kwitansi Pembayaran (`/payment/print-kwitansi`), Surat Pernyataan Tanggung Jawab Mutlak/SPTJM (`/payment/print-sptjm`), dan Slip Gaji Pegawai (`/payment/print-slip`).
+  - Penyesuaian Slip Gaji Pegawai yang sebelumnya diatur A5 menjadi A4 Portrait dengan tata letak proporsional dan kartu slip berpusat rapi.
+- **Pencetakan Watermark Tulisan DRAF Otomatis**:
+  - Jika transaksi penggajian masih berstatus **`draft`**, sistem otomatis memunculkan:
+    1. **Watermark Tulisan "DRAF" Melintang**: Tampil diagonal 96pt di tengah halaman dengan garis pembatas putus-putus transparan, otomatis berulang di seluruh lembar cetak fisik maupun PDF.
+    2. **Pita Peringatan Header**: Peringatan resmi `*** DRAF — BELUM DIVERIFIKASI SKPD (TIDAK BERLAKU UNTUK PENCAIRAN) ***`.
+    3. **Badge Pratinjau**: Indikator status visual pada bilah alat pratinjau cetak (*print bar*).
+  - Ketika berkas disahkan statusnya menjadi *Terverifikasi SKPD* (`verified`) atau *SP2D Cair* (`sp2d`), seluruh tanda DRAF otomatis hilang dan dokumen dicetak bersih sebagai dokumen dinas resmi.
+- **Penyelarasan Pengaturan Dokumen Cetak**:
+  - Penambahan informasi standar kertas A4 dan ketentuan watermark draf pada menu Pengaturan Kop & Penandatangan (`/report-settings`).
+
+---
+
 ## [v2.1.2] - 2026-11-06
 
 ### ⚡ Penyederhanaan Alur Workflow (Streamlined 3-Tier Workflow)

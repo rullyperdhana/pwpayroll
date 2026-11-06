@@ -5,12 +5,18 @@
   <title>Daftar Gaji <?= esc($header['nama_skpd']) ?></title>
 </head>
 <body>
-  <h3>DAFTAR PEMBAYARAN GAJI PPPK PARUH WAKTU</h3>
+  <h3>DAFTAR PEMBAYARAN GAJI PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA PARUH WAKTU (PPPK-PW)</h3>
+  <?php if (is_draft_status($header['workflow_status'] ?? null)): ?>
+    <div style="background:#FEE2E2; color:#991B1B; border:2px dashed #DC2626; padding:8px 14px; font-weight:bold; font-size:12pt; margin-bottom:10px;">
+      *** DRAF — BELUM DIVERIFIKASI SKPD (TIDAK BERLAKU UNTUK PENCAIRAN) ***
+    </div>
+  <?php endif; ?>
   <p>
     <strong>SKPD:</strong> <?= esc($header['nama_skpd']) ?><br>
     <strong>Sub-Kegiatan:</strong> <?= esc($header['kode_sub_giat']) ?> - <?= esc($header['nama_sub_giat']) ?><br>
     <strong>Periode:</strong> <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?> |
-    <strong>Tanggal Bayar:</strong> <?= tgl_indo($header['payment_date']) ?>
+    <strong>Tanggal Bayar:</strong> <?= tgl_indo($header['payment_date']) ?> |
+    <strong>Status:</strong> <?= esc(workflow_label($header['workflow_status'] ?? 'draft')) ?>
   </p>
 
   <table border="1" cellpadding="5" cellspacing="0">

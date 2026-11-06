@@ -24,12 +24,67 @@
   <meta charset="UTF-8">
   <title>Slip Gaji - <?= esc($slip['nama']) ?></title>
   <style>
-    @page { size: A5 landscape; margin: 9mm; }
+    @page { size: A4 portrait; margin: 12mm 15mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #000; margin: 0; padding: 18px; }
-    .print-bar { max-width: 740px; margin: 0 auto 14px; background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    @media print { .print-bar { display: none !important; } body { padding: 0; } }
-    .slip-card { max-width: 740px; margin: 0 auto; border: 1.5px solid #000; padding: 14px 18px; position: relative; }
+    .print-bar { max-width: 760px; margin: 0 auto 14px; background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .paper-badge { font-size: 11px; background: #fff; color: #374151; padding: 3px 8px; border-radius: 4px; border: 1px solid #D1D5DB; font-weight: 600; margin-left: 6px; }
+    .status-draft-badge { background: #FEE2E2; color: #991B1B; border: 1px solid #F87171; padding: 3px 10px; border-radius: 6px; font-weight: bold; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; }
+    .status-ok-badge { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; padding: 3px 10px; border-radius: 6px; font-weight: bold; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; }
+    @media print {
+      body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; padding: 0; }
+      .print-bar { display: none !important; }
+      .watermark-draft {
+        position: fixed !important;
+        top: 45% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) rotate(-25deg) !important;
+        color: rgba(200, 30, 30, 0.16) !important;
+        border-color: rgba(200, 30, 30, 0.22) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .draft-badge-banner {
+        background: #FEF2F2 !important;
+        border-color: #DC2626 !important;
+        color: #991B1B !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+    .watermark-draft {
+      position: fixed;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-25deg);
+      font-size: 80pt;
+      font-weight: 900;
+      color: rgba(220, 38, 38, 0.14);
+      border: 8px dashed rgba(220, 38, 38, 0.20);
+      padding: 14px 50px;
+      border-radius: 16px;
+      letter-spacing: 18px;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 99999;
+      user-select: none;
+      white-space: nowrap;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1;
+    }
+    .draft-badge-banner {
+      background: #FEF2F2;
+      border: 1.5px dashed #DC2626;
+      color: #991B1B;
+      padding: 5px 12px;
+      margin: 4px 0 8px;
+      text-align: center;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 8.5pt;
+      letter-spacing: 0.5px;
+    }
+    .slip-card { max-width: 760px; margin: 0 auto; border: 1.5px solid #000; padding: 16px 20px; position: relative; background: #fff; }
     .kop { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
     .kop .l1 { font-size: 9.5pt; font-weight: bold; }
     .kop .l2 { font-size: 11pt; font-weight: bold; }
@@ -41,9 +96,21 @@
   </style>
 </head>
 <body>
+  <?= print_draft_watermark($header['workflow_status'] ?? 'draft') ?>
+
   <div class="print-bar">
-    <div><strong>Slip Gaji Pegawai PPPK-PW (Terverifikasi QR)</strong> — <?= esc($slip['nama']) ?></div>
-    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <strong>Slip Gaji PPPK-PW</strong> — <?= esc($slip['nama']) ?>
+        <span class="paper-badge"><i class="bi bi-file-earmark"></i> Kertas: A4 (Portrait)</span>
+      </div>
+      <?php if (is_draft_status($header['workflow_status'] ?? null)): ?>
+        <span class="status-draft-badge">⚠️ STATUS: DRAF (Tercetak Watermark DRAF)</span>
+      <?php else: ?>
+        <span class="status-ok-badge">✓ STATUS: <?= workflow_label($header['workflow_status']) ?> (Dokumen Sah)</span>
+      <?php endif; ?>
+    </div>
+    <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4)</button>
   </div>
 
   <div class="slip-card">
@@ -52,6 +119,8 @@
       <div class="l2"><?= esc($kop2) ?></div>
       <div class="l3"><?= esc($kop3) ?></div>
     </div>
+
+    <?= print_draft_stamp($header['workflow_status'] ?? 'draft') ?>
 
     <div style="text-align:center; font-weight:bold; font-size:10.5pt; margin-bottom:8px;">
       SLIP PEMBAYARAN GAJI PPPK PARUH WAKTU — <?= strtoupper(bulan_indo((int) $header['month'])) ?> <?= (int) $header['year'] ?>

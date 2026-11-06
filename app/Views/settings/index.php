@@ -204,11 +204,24 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.1.2 -->
+      <!-- Versi 2.1.3 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.2</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.3</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Standarisasi Kertas Cetak A4</strong>: Seluruh dokumen resmi (Daftar Gaji, THR, Gaji-13, Kwitansi, SPTJM, dan Slip Gaji) terstandarisasi otomatis ke kertas A4 (ISO 216).</li>
+          <li><strong>Proteksi Watermark &amp; Tulisan DRAF</strong>: Dokumen yang masih berstatus <em>Draft SKPD</em> otomatis mencantumkan watermark tulisan <strong>DRAF</strong> besar melintang serta pita peringatan dinas untuk mencegah pencairan sebelum verifikasi.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.1.2 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.9;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.1.2</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Alur 3-Tier</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

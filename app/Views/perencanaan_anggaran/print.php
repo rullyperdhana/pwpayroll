@@ -132,6 +132,18 @@
       <td class="meta-lbl" style="background:#ECFDF5; color:#065F46;">GRAND TOTAL KEBUTUHAN APBD</td>
       <td style="background:#ECFDF5;"><strong style="font-size:10pt; color:#059669;"><?= rupiah($summary['grand_total']) ?></strong></td>
     </tr>
+    <tr>
+      <td class="meta-lbl" style="background:#EFF6FF; color:#1E40AF; font-size:7.5pt;">1. PAGU DPA SKPD (GAJI)</td>
+      <td style="background:#EFF6FF;">
+        <strong style="color:#1E40AF;"><?= rupiah($summary['total_upah']) ?></strong>
+        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan di 41 SKPD Induk &amp; Turunannya &bull; <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa)</span>
+      </td>
+      <td class="meta-lbl" style="background:#F5F3FF; color:#5B21B6; font-size:7.5pt;">2. PAGU DPA PPKD (JAMSOS)</td>
+      <td style="background:#F5F3FF;">
+        <strong style="color:#5B21B6;"><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></strong>
+        <span style="font-size:7pt; color:#4B5563;">(Dianggarkan terpusat di BPKAD selaku PPKD &bull; BPJS 4%, JKK, JKM)</span>
+      </td>
+    </tr>
   </table>
 
   <!-- TABEL RINCIAN BELANJA RKA SIPD-RI -->
@@ -277,7 +289,125 @@
     </tfoot>
   </table>
 
-  <!-- TANDA TANGAN / PENGESAHAN DOKUMEN -->
+  <!-- TANDA TANGAN / PENGESAHAN DOKUMEN HALAMAN UTAMA -->
+  <table class="sign-grid">
+    <tr>
+      <td>
+        Mengetahui,<br>
+        <strong>Tim Anggaran Pemerintah Daerah (TAPD)</strong><br>
+        Provinsi Kalimantan Selatan
+        <div class="sign-space"></div>
+        <strong><u>H. SYAMSIR RAHMAN, S.T., M.Si.</u></strong><br>
+        NIP. 19710815 199803 1 005
+      </td>
+      <td>
+        Disetujui Oleh,<br>
+        <strong><?= esc($jabKepala) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaKepala) ?></u></strong><br>
+        NIP. <?= esc($nipKepala) ?>
+      </td>
+      <td>
+        Banjarbaru, <?= tgl_indo(date('Y-m-d')) ?><br>
+        <strong><?= esc($jabBend) ?></strong>
+        <div class="sign-space"></div>
+        <strong><u><?= esc($namaBend) ?></u></strong><br>
+        NIP. <?= esc($nipBend) ?>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ======================================================== -->
+  <!-- LAMPIRAN: PENJABARAN ALOKASI GAJI PER SKPD & TURUNANNYA   -->
+  <!-- ======================================================== -->
+  <div class="page-break"></div>
+
+  <div class="kop" style="margin-top:8px;">
+    <div class="l1"><?= esc($kop1) ?></div>
+    <div class="l2"><?= esc($kop2) ?></div>
+    <div class="l3"><?= esc($kop3) ?></div>
+  </div>
+
+  <div class="doc-title">
+    LAMPIRAN: PENJABARAN ALOKASI PAGU BELANJA GAJI PPPK PARUH WAKTU<br>
+    <span style="font-size:9pt; font-weight:bold;">PAGU DOKUMEN PELAKSANAAN ANGGARAN (DPA) MASING-MASING SKPD INDUK &amp; UNIT TURUNANNYA</span>
+  </div>
+  <div class="doc-sub">
+    TAHUN ANGGARAN <?= (int) $filter['year'] ?> — PEMERINTAH PROVINSI KALIMANTAN SELATAN
+  </div>
+
+  <div style="font-size:7.5pt; color:#374151; margin-bottom:8px; line-height:1.4;">
+    <strong>Catatan Penganggaran Dual Budgeting:</strong> Rincian di bawah ini merupakan alokasi <strong>Belanja Jasa Tenaga (Gaji Flat)</strong> yang dianggarkan langsung pada <strong>DPA SKPD Induk beserta unit-unit turunannya</strong> (UPTD, Balai, Biro, UPPD Samsat). Premi Jaminan Sosial (BPJS 4%, JKK, JKM) sebesar <strong><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></strong> dianggarkan tersentralisasi pada DPA BPKAD selaku PPKD.
+  </div>
+
+  <table class="data-grid">
+    <thead>
+      <tr>
+        <th style="width:25px;">No</th>
+        <th style="width:130px;">Kode SKPD</th>
+        <th>Satuan Kerja Perangkat Daerah (SKPD) &amp; Unit Turunan</th>
+        <th style="width:85px;">Klasifikasi</th>
+        <th style="width:40px;">Jiwa</th>
+        <th style="width:105px;">Gaji 1 Bulan (Flat)</th>
+        <th style="width:115px;">Anggaran 12 Bln (Reguler)</th>
+        <th style="width:115px;">Anggaran 13 Bln (+Gaji 13)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php $pNo = 1; foreach ($gajiSkpdTree as $b): ?>
+        <tr style="background:<?= $b['has_children'] ? '#F1F5F9' : '#fff' ?>; font-weight:bold;">
+          <td class="ctr"><?= $pNo++ ?></td>
+          <td style="font-family:monospace;"><?= esc($b['kode_skpd']) ?></td>
+          <td>
+            <?= esc($b['nama_skpd']) ?>
+            <?= $b['has_children'] ? ' (' . $b['child_count'] . ' Sub-Unit)' : '' ?>
+          </td>
+          <td class="ctr" style="font-size:7pt;"><?= esc($b['unit_label']) ?></td>
+          <td class="ctr"><?= number_format($b['rollup_count'], 0, ',', '.') ?></td>
+          <td class="num"><?= rupiah($b['rollup_gaji_bln'], false) ?></td>
+          <td class="num"><?= rupiah($b['rollup_gaji_12'], false) ?></td>
+          <td class="num"><?= rupiah($b['rollup_gaji_13'], false) ?></td>
+        </tr>
+        <?php if ($b['has_children'] && ! empty($b['induk_item'])): ?>
+          <tr style="font-size:7.5pt; color:#374151;">
+            <td></td>
+            <td style="font-family:monospace; padding-left:10px;">↳ <?= esc($b['induk_item']['kode_skpd']) ?></td>
+            <td style="padding-left:12px;">Kantor Induk <?= esc($b['nama_skpd']) ?></td>
+            <td class="ctr" style="font-size:7pt; color:#4B5563;"><?= esc($b['induk_item']['unit_label']) ?></td>
+            <td class="ctr"><?= number_format($b['induk_item']['count'], 0, ',', '.') ?></td>
+            <td class="num"><?= rupiah($b['induk_item']['gaji_bln'], false) ?></td>
+            <td class="num"><?= rupiah($b['induk_item']['gaji_12bln'], false) ?></td>
+            <td class="num"><?= rupiah($b['induk_item']['gaji_13bln'], false) ?></td>
+          </tr>
+        <?php endif; ?>
+        <?php if ($b['has_children'] && ! empty($b['children'])): ?>
+          <?php foreach ($b['children'] as $ck): ?>
+            <tr style="font-size:7.5pt; color:#374151;">
+              <td></td>
+              <td style="font-family:monospace; padding-left:10px;">↳ <?= esc($ck['kode_skpd']) ?></td>
+              <td style="padding-left:12px;"><?= esc($ck['nama_skpd']) ?></td>
+              <td class="ctr" style="font-size:7pt; color:#4B5563;"><?= esc($ck['unit_label']) ?></td>
+              <td class="ctr"><?= number_format($ck['count'], 0, ',', '.') ?></td>
+              <td class="num"><?= rupiah($ck['gaji_bln'], false) ?></td>
+              <td class="num"><?= rupiah($ck['gaji_12bln'], false) ?></td>
+              <td class="num"><?= rupiah($ck['gaji_13bln'], false) ?></td>
+            </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      <?php endforeach; ?>
+    </tbody>
+    <tfoot>
+      <tr style="background:#F1F5F9; font-weight:bold;">
+        <td colspan="4" style="text-align:right; padding:6px 10px;">TOTAL PAGU BELANJA GAJI DPA SKPD SE-PEMPROV:</td>
+        <td class="ctr"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?></td>
+        <td class="num"><?= rupiah($summary['total_gaji_bln'], false) ?></td>
+        <td class="num" style="color:#166534;"><?= rupiah($summary['total_gaji_12bln'], false) ?></td>
+        <td class="num" style="color:#1E40AF;"><?= rupiah($summary['total_gaji_13bln'], false) ?></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- TANDA TANGAN / PENGESAHAN DOKUMEN LAMPIRAN -->
   <table class="sign-grid">
     <tr>
       <td>

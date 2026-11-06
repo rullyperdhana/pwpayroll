@@ -519,28 +519,179 @@ class PerencanaanAnggaranModel extends Model
         ksort($rekapJabatanSpesifik);
         uasort($rekapSkpd, fn ($a, $b) => strcmp($a['kode_skpd'], $b['kode_skpd']));
 
+        // Bangun Hierarchical Tree Gaji per SKPD Induk & Turunannya (DPA SKPD)
+        $allSkpdRows = $this->db->table('skpd')
+            ->select('id_skpd, kode_skpd, nama_skpd, is_skpd')
+            ->orderBy('kode_skpd', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        // Hitung total pegawai & gaji per id_skpd dari pegawaiList
+        $skpdStats = [];
+        foreach ($pegawaiList as $p) {
+            $sid = (int) ($p['idskpd'] ?? 0);
+            if ($sid <= 0) {
+                continue;
+            }
+            $br = (float) $p['gapok'] + (float) ($p['tunjangan'] ?? 0);
+            if (! isset($skpdStats[$sid])) {
+                $skpdStats[$sid] = [
+                    'count'    => 0,
+                    'gaji_bln' => 0.0,
+                ];
+            }
+            $skpdStats[$sid]['count']++;
+            $skpdStats[$sid]['gaji_bln'] += $br;
+        }
+
+        // Kelompokkan SKPD berdasarkan prefix 7-segment induk
+        $treeMap = [];
+        foreach ($allSkpdRows as $s) {
+            $sid     = (int) $s['id_skpd'];
+            $kode    = trim((string) $s['kode_skpd']);
+            $prefix  = SkpdModel::extractParentPrefix($kode);
+            $suffix  = SkpdModel::extractUnitSuffix($kode);
+            $isInduk = ((int) $s['is_skpd'] === 1 || $suffix === '0000');
+
+            $cnt  = $skpdStats[$sid]['count'] ?? 0;
+            $gaji = $skpdStats[$sid]['gaji_bln'] ?? 0.0;
+
+            $unitItem = [
+                'id_skpd'    => $sid,
+                'kode_skpd'  => $kode,
+                'nama_skpd'  => $s['nama_skpd'],
+                'is_skpd'    => (int) $s['is_skpd'],
+                'unit_label' => SkpdModel::detectUnitLabel($s['nama_skpd'], (int) $s['is_skpd']),
+                'count'      => $cnt,
+                'gaji_bln'   => $gaji,
+                'gaji_12bln' => $gaji * 12,
+                'gaji_13bln' => $gaji * 13,
+                'gaji_14bln' => $gaji * 14,
+                'prefix'     => $prefix,
+                'suffix'     => $suffix,
+            ];
+
+            if (! isset($treeMap[$prefix])) {
+                $treeMap[$prefix] = [
+                    'prefix'   => $prefix,
+                    'induk'    => null,
+                    'children' => [],
+                ];
+            }
+
+            if ($isInduk) {
+                $treeMap[$prefix]['induk'] = $unitItem;
+            } else {
+                $treeMap[$prefix]['children'][] = $unitItem;
+            }
+        }
+
+        // Susun daftar cabang SKPD dengan rollup pegawai dan gaji
+        $gajiSkpdTree       = [];
+        $totActiveSkpdCount = 0;
+
+        foreach ($treeMap as $prefix => $node) {
+            $induk    = $node['induk'];
+            $children = $node['children'];
+
+            // Filter sub-unit yang memiliki pegawai
+            $activeKids = [];
+            foreach ($children as $c) {
+                if ($c['count'] > 0) {
+                    $activeKids[] = $c;
+                    $totActiveSkpdCount++;
+                }
+            }
+
+            $indukCount = $induk ? (int) $induk['count'] : 0;
+            $indukGaji  = $induk ? (float) $induk['gaji_bln'] : 0.0;
+            if ($indukCount > 0) {
+                $totActiveSkpdCount++;
+            }
+
+            $childCount = array_sum(array_column($activeKids, 'count'));
+            $childGaji  = array_sum(array_column($activeKids, 'gaji_bln'));
+
+            $rollupCount = $indukCount + $childCount;
+            $rollupGaji  = $indukGaji + $childGaji;
+
+            // Hanya sertakan cabang yang memiliki pegawai aktif
+            if ($rollupCount === 0) {
+                continue;
+            }
+
+            $hasChildren = count($activeKids) > 0;
+
+            // Jika ada filter skpdId tertentu, saring hanya cabang / unit terkait
+            if ($skpdId && $skpdId > 0) {
+                $isMatch = ($induk && $induk['id_skpd'] === $skpdId);
+                if (! $isMatch) {
+                    foreach ($activeKids as $k) {
+                        if ($k['id_skpd'] === $skpdId) {
+                            $isMatch = true;
+                            break;
+                        }
+                    }
+                }
+                if (! $isMatch) {
+                    continue;
+                }
+            }
+
+            $gajiSkpdTree[] = [
+                'prefix'          => $prefix,
+                'id_skpd'         => $induk ? $induk['id_skpd'] : ($activeKids[0]['id_skpd'] ?? 0),
+                'kode_skpd'       => $induk ? $induk['kode_skpd'] : ($prefix . '.0000'),
+                'nama_skpd'       => $induk ? $induk['nama_skpd'] : ($activeKids[0]['nama_skpd'] ?? 'SKPD Induk'),
+                'unit_label'      => $induk ? $induk['unit_label'] : 'SKPD Induk',
+                'has_children'    => $hasChildren,
+                'child_count'     => count($activeKids),
+                'induk_item'      => $indukCount > 0 ? $induk : null,
+                'rollup_count'    => $rollupCount,
+                'rollup_gaji_bln' => $rollupGaji,
+                'rollup_gaji_12'  => $rollupGaji * 12,
+                'rollup_gaji_13'  => $rollupGaji * 13,
+                'rollup_gaji_14'  => $rollupGaji * 14,
+                'children'        => $activeKids,
+            ];
+        }
+
+        // Urutkan pohon cabang berdasarkan kode_skpd
+        usort($gajiSkpdTree, fn ($a, $b) => strcmp($a['kode_skpd'], $b['kode_skpd']));
+
         return [
             'tahun_anggaran' => $year,
             'sumber_dana'    => $sumberDana,
             'summary'        => [
-                'total_pegawai'    => $totJiwa,
-                'total_gaji_bln'   => $totGajiBln,
-                'total_gapok_bln'  => $totGapokBln,
-                'total_tunj_bln'   => $totTunjBln,
-                'total_gaji_12bln' => $totGajiBln * 12,
-                'total_gaji_13bln' => $totGajiBln * 13,
-                'total_gaji_14bln' => $totGajiBln * 14,
-                'total_upah'       => $totUpahTh,
-                'total_bpjs'       => $totBpjsTh,
-                'total_jkk'        => $totJkkTh,
-                'total_jkm'        => $totJkmTh,
-                'grand_total'      => $totGrand,
-                'total_skpd'       => count($rekapSkpd),
-                'total_jabatan'    => count($rekapJabatanSpesifik),
+                'total_pegawai'       => $totJiwa,
+                'total_gaji_bln'      => $totGajiBln,
+                'total_gapok_bln'     => $totGapokBln,
+                'total_tunj_bln'      => $totTunjBln,
+                'total_gaji_12bln'    => $totGajiBln * 12,
+                'total_gaji_13bln'    => $totGajiBln * 13,
+                'total_gaji_14bln'    => $totGajiBln * 14,
+                'total_upah'          => $totUpahTh,
+                'total_bpjs'          => $totBpjsTh,
+                'total_jkk'           => $totJkkTh,
+                'total_jkm'           => $totJkmTh,
+                'grand_total'         => $totGrand,
+                'total_skpd'          => count($rekapSkpd),
+                'total_jabatan'       => count($rekapJabatanSpesifik),
+                // Pemisahan Pagu APBD (Dual Budgeting Segregation)
+                'pagu_dpa_skpd_12bln' => $totGajiBln * 12,
+                'pagu_dpa_skpd_13bln' => $totGajiBln * 13,
+                'pagu_dpa_skpd_14bln' => $totGajiBln * 14,
+                'pagu_dpa_ppkd_bpjs'  => $totBpjsTh,
+                'pagu_dpa_ppkd_jkk'   => $totJkkTh,
+                'pagu_dpa_ppkd_jkm'   => $totJkmTh,
+                'pagu_dpa_ppkd_total' => $totBpjsTh + $totJkkTh + $totJkmTh,
+                'total_skpd_branches' => count($gajiSkpdTree),
+                'total_skpd_units'    => $totActiveSkpdCount,
             ],
             'rekapRumpun'          => array_values($rekapRumpun),
             'rekapJabatanSpesifik' => array_values($rekapJabatanSpesifik),
             'rekapSkpd'            => array_values($rekapSkpd),
+            'gajiSkpdTree'         => $gajiSkpdTree,
             'detailPegawai'        => $detailPegawai,
             'total_pegawai_count'  => count($pegawaiList),
         ];

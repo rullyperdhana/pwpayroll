@@ -41,6 +41,9 @@
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'rka']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-table" style="color:#2563EB; margin-right:6px;"></i> Format RKA SIPD-RI (CSV)
         </a>
+        <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'gaji_skpd_tree']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
+          <i class="bi bi-diagram-2" style="color:#059669; margin-right:6px;"></i> Gaji per SKPD &amp; Turunan (CSV)
+        </a>
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'gaji']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-cash-stack" style="color:#059669; margin-right:6px;"></i> Khusus Anggaran Gaji (CSV)
         </a>
@@ -218,6 +221,89 @@
       </div>
     </div>
   </form>
+</div>
+
+<!-- DUAL BUDGETING SEGREGATION BANNER (DPA SKPD VS DPA PPKD BPKAD) -->
+<div class="card" style="margin-bottom:18px; border:1px solid #C7D2FE; background:linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 100%); padding:18px 20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #E0E7FF; padding-bottom:10px; flex-wrap:wrap; gap:10px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="background:#4F46E5; color:#fff; border-radius:6px; padding:4px 9px; font-size:0.75rem; font-weight:800; letter-spacing:0.5px;">
+        <i class="bi bi-diagram-3-fill"></i> DUAL BUDGETING
+      </span>
+      <strong style="color:#1E1B4B; font-size:1.02rem;">Pemisahan Mekanisme Penganggaran Belanja PPPK-PW pada APBD</strong>
+    </div>
+    <div style="font-size:0.75rem; color:#4338CA; font-weight:600;">
+      <i class="bi bi-info-circle-fill"></i> Sesuai Pedoman Permendagri 90/2019 &bull; PP 70/2015 &bull; Perpres 64/2020
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+    <!-- Pilar 1: Pagu DPA SKPD & Unit Turunan -->
+    <div style="background:#fff; border:1px solid #BFDBFE; border-left:5px solid #2563EB; border-radius:8px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <span class="badge badge-primary" style="font-size:0.7rem; font-weight:700;">1. DIANGGARKAN PADA DPA MASING-MASING SKPD</span>
+          <div style="font-weight:900; font-size:1.05rem; color:#1E40AF; margin-top:4px;">
+            Belanja Gaji / Jasa Tenaga PPPK-PW
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.7rem; color:var(--text-3); text-transform:uppercase;">Volume</div>
+          <div style="font-weight:900; color:var(--text); font-size:1.1rem;"><?= number_format($summary['total_pegawai'], 0, ',', '.') ?> <span style="font-size:0.75rem; font-weight:500;">Jiwa</span></div>
+        </div>
+      </div>
+      <div style="font-size:0.76rem; color:#374151; margin-top:6px; line-height:1.45;">
+        Dianggarkan pada <strong>DPA SKPD Induk beserta unit-unit turunannya</strong> (UPTD, Balai, Biro Setda, UPPD Samsat) karena Kepala SKPD adalah Pengguna Anggaran (PA) gaji pegawai di unit kerjanya.
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:12px; padding-top:10px; border-top:1px dashed #DBEAFE; text-align:center;">
+        <div>
+          <div style="font-size:0.68rem; color:#4B5563; font-weight:600;">1 Bulan (Flat Riil)</div>
+          <div style="font-size:0.85rem; font-weight:900; color:#1E40AF; font-family:monospace;"><?= rupiah($summary['total_gaji_bln']) ?></div>
+        </div>
+        <div style="background:#EFF6FF; border-radius:6px; padding:2px;">
+          <div style="font-size:0.68rem; color:#1E40AF; font-weight:700;">12 Bulan (Reguler)</div>
+          <div style="font-size:0.88rem; font-weight:900; color:#1D4ED8; font-family:monospace;"><?= rupiah($summary['pagu_dpa_skpd_12bln']) ?></div>
+        </div>
+        <div>
+          <div style="font-size:0.68rem; color:#4B5563; font-weight:600;">13 Bulan (+Gaji 13)</div>
+          <div style="font-size:0.85rem; font-weight:900; color:#1E40AF; font-family:monospace;"><?= rupiah($summary['pagu_dpa_skpd_13bln']) ?></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pilar 2: Pagu DPA PPKD BPKAD -->
+    <div style="background:#fff; border:1px solid #DDD6FE; border-left:5px solid #7C3AED; border-radius:8px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <span class="badge badge-info" style="font-size:0.7rem; font-weight:700; background:#7C3AED; color:#fff;">2. DIANGGARKAN PADA DPA BPKAD SELAKU PPKD</span>
+          <div style="font-weight:900; font-size:1.05rem; color:#5B21B6; margin-top:4px;">
+            Premi Jaminan Sosial (BPJS, JKK, JKM)
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.7rem; color:var(--text-3); text-transform:uppercase;">Total PPKD</div>
+          <div style="font-weight:900; color:#6D28D9; font-size:1.1rem; font-family:monospace;"><?= rupiah($summary['pagu_dpa_ppkd_total']) ?></div>
+        </div>
+      </div>
+      <div style="font-size:0.76rem; color:#374151; margin-top:6px; line-height:1.45;">
+        Dianggarkan terpusat pada <strong>DPA BPKAD selaku PPKD</strong> (Pejabat Pengelola Keuangan Daerah) karena premi jaminan sosial merupakan beban Kas Daerah selaku pemberi kerja (Pemerintah Daerah).
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:12px; padding-top:10px; border-top:1px dashed #EDE9FE; text-align:center;">
+        <div>
+          <div style="font-size:0.68rem; color:#4B5563; font-weight:600;">BPJS 4% (Beban Pemda)</div>
+          <div style="font-size:0.82rem; font-weight:900; color:#6D28D9; font-family:monospace;"><?= rupiah($summary['pagu_dpa_ppkd_bpjs']) ?></div>
+        </div>
+        <div>
+          <div style="font-size:0.68rem; color:#4B5563; font-weight:600;">JKK 0,24% Pemda</div>
+          <div style="font-size:0.82rem; font-weight:900; color:#D97706; font-family:monospace;"><?= rupiah($summary['pagu_dpa_ppkd_jkk']) ?></div>
+        </div>
+        <div>
+          <div style="font-size:0.68rem; color:#4B5563; font-weight:600;">JKM 0,72% Pemda</div>
+          <div style="font-size:0.82rem; font-weight:900; color:#DC2626; font-family:monospace;"><?= rupiah($summary['pagu_dpa_ppkd_jkm']) ?></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- TABS NAVIGATION -->
@@ -698,6 +784,216 @@
         </tfoot>
       </table>
     </div>
+
+    <!-- TABEL 3: PENJABARAN ANGGARAN BELANJA GAJI PER SKPD INDUK & UNIT TURUNANNYA (HIERARCHICAL TREE) -->
+    <div style="padding:14px 20px; font-weight:800; font-size:0.92rem; color:var(--text); border-bottom:1px solid var(--border); border-top:2px solid var(--border); background:var(--card-hover); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <i class="bi bi-diagram-2" style="color:#059669; font-size:1.1rem;"></i>
+          <span>Penjabaran Anggaran Gaji per SKPD Induk &amp; Unit Turunannya (DPA SKPD)</span>
+          <span class="badge badge-success" style="font-size:0.7rem;"><?= count($gajiSkpdTree) ?> SKPD Induk</span>
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-3); font-weight:500; margin-top:2px;">
+          Alokasi pagu belanja gaji yang dianggarkan pada DPA masing-masing SKPD Induk beserta unit turunannya (UPTD, Balai, Biro Setda, UPPD Samsat).
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div style="position:relative;">
+          <i class="bi bi-search" style="position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:0.75rem; color:var(--text-3);"></i>
+          <input type="text" id="treeSearchInput" placeholder="Cari SKPD / UPTD / Biro / Samsat..." onkeyup="filterSkpdTree()" style="padding:4px 10px 4px 28px; font-size:0.8rem; border-radius:6px; border:1px solid var(--border); background:var(--field); color:var(--text); width:240px;">
+        </div>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="expandAllBranches()" title="Buka seluruh rincian unit turunan">
+          <i class="bi bi-arrows-expand"></i> Buka Semua
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="collapseAllBranches()" title="Tutup seluruh rincian unit turunan">
+          <i class="bi bi-arrows-collapse"></i> Tutup Semua
+        </button>
+        <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'gaji_skpd_tree']))) ?>" class="btn btn-xs btn-primary">
+          <i class="bi bi-file-earmark-spreadsheet-fill"></i> Unduh CSV Pohon
+        </a>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table" id="skpdTreeTable" style="margin:0; font-size:0.84rem;">
+        <thead>
+          <tr style="background:var(--field);">
+            <th style="width:40px;" class="text-center">No</th>
+            <th style="width:170px;">Kode SKPD</th>
+            <th>Satuan Kerja Perangkat Daerah (SKPD) &amp; Unit Turunan</th>
+            <th style="width:115px;" class="text-center">Klasifikasi</th>
+            <th class="text-center" style="width:70px;">Jiwa</th>
+            <th class="text-right">Gaji 1 Bulan (Flat)</th>
+            <th class="text-right" style="color:#166534;">Anggaran 12 Bln (Reguler)</th>
+            <th class="text-right" style="color:#1E40AF;">Anggaran 13 Bln (+Gaji 13)</th>
+            <th class="text-right" style="color:#5B21B6;">Anggaran 14 Bln (+THR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php $noTree = 1; foreach ($gajiSkpdTree as $bIdx => $branch): ?>
+            <?php
+              $hasKids = $branch['has_children'];
+              $searchString = strtolower($branch['kode_skpd'] . ' ' . $branch['nama_skpd'] . ' ' . $branch['unit_label']);
+              if (! empty($branch['induk_item'])) {
+                  $searchString .= ' ' . strtolower($branch['induk_item']['nama_skpd']);
+              }
+              if (! empty($branch['children'])) {
+                  foreach ($branch['children'] as $ck) {
+                      $searchString .= ' ' . strtolower($ck['kode_skpd'] . ' ' . $ck['nama_skpd'] . ' ' . $ck['unit_label']);
+                  }
+              }
+            ?>
+            <!-- Baris Induk Cabang / Parent Branch -->
+            <tr class="tree-branch-header <?= $hasKids ? 'has-kids' : 'no-kids' ?>"
+                id="branch-row-<?= $bIdx ?>"
+                data-branch-id="<?= $bIdx ?>"
+                data-search="<?= esc($searchString) ?>"
+                style="<?= $hasKids ? 'cursor:pointer; background:rgba(37, 99, 235, 0.03);' : '' ?> border-top:1px solid var(--border);"
+                <?= $hasKids ? 'onclick="toggleBranch(' . $bIdx . ')"' : '' ?>>
+              <td class="text-center" style="font-weight:700; color:var(--text-3);"><?= $noTree++ ?></td>
+              <td style="font-family:monospace; font-weight:700; color:var(--primary); white-space:nowrap;">
+                <?php if ($hasKids): ?>
+                  <i class="bi bi-chevron-down tree-chevron" id="chevron-<?= $bIdx ?>" style="font-size:0.75rem; color:#2563EB; margin-right:4px; display:inline-block; transition:transform 0.15s ease;"></i>
+                <?php else: ?>
+                  <i class="bi bi-dot" style="font-size:1.1rem; color:var(--text-3); margin-right:2px; vertical-align:middle;"></i>
+                <?php endif; ?>
+                <?= esc($branch['kode_skpd']) ?>
+              </td>
+              <td>
+                <div style="font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:6px;">
+                  <span><?= esc($branch['nama_skpd']) ?></span>
+                  <?php if ($hasKids): ?>
+                    <span class="badge badge-primary" style="font-size:0.68rem; font-weight:700; border-radius:12px; padding:2px 8px;">
+                      <?= $branch['child_count'] ?> Sub-Unit
+                    </span>
+                  <?php endif; ?>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge <?= $hasKids ? 'badge-primary' : 'badge-secondary' ?>" style="font-size:0.68rem; font-weight:700;">
+                  <?= esc($branch['unit_label']) ?>
+                </span>
+              </td>
+              <td class="text-center" style="font-weight:800; color:var(--text); font-size:0.9rem;">
+                <?= number_format($branch['rollup_count'], 0, ',', '.') ?>
+              </td>
+              <td class="text-right" style="font-family:monospace; font-weight:700; color:var(--text);">
+                <?= rupiah($branch['rollup_gaji_bln']) ?>
+              </td>
+              <td class="text-right" style="font-family:monospace; font-weight:800; color:#166534;">
+                <?= rupiah($branch['rollup_gaji_12']) ?>
+              </td>
+              <td class="text-right" style="font-family:monospace; font-weight:700; color:#1E40AF;">
+                <?= rupiah($branch['rollup_gaji_13']) ?>
+              </td>
+              <td class="text-right" style="font-family:monospace; font-weight:700; color:#5B21B6;">
+                <?= rupiah($branch['rollup_gaji_14']) ?>
+              </td>
+            </tr>
+
+            <!-- Jika memiliki sub-unit dan Kantor Induk memiliki pegawai sendiri -->
+            <?php if ($hasKids && ! empty($branch['induk_item'])): ?>
+              <?php $ii = $branch['induk_item']; ?>
+              <tr class="tree-child-row tree-child-of-<?= $bIdx ?>"
+                  data-branch-id="<?= $bIdx ?>"
+                  data-search="<?= strtolower(esc($ii['kode_skpd'] . ' ' . $ii['nama_skpd'])) ?>"
+                  style="background:rgba(241, 245, 249, 0.45); border-bottom:1px solid #F1F5F9;">
+                <td></td>
+                <td style="font-family:monospace; font-size:0.78rem; color:var(--text-3); padding-left:14px; white-space:nowrap;">
+                  ↳ <?= esc($ii['kode_skpd']) ?>
+                </td>
+                <td style="padding-left:16px;">
+                  <span style="font-weight:600; color:var(--text);">
+                    <i class="bi bi-building" style="color:#64748B; margin-right:4px;"></i> Kantor Induk <?= esc($branch['nama_skpd']) ?>
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="badge badge-secondary" style="font-size:0.65rem; background:#E2E8F0; color:#334155;">
+                    <?= esc($ii['unit_label']) ?>
+                  </span>
+                </td>
+                <td class="text-center" style="font-weight:600; color:var(--text-2);">
+                  <?= number_format($ii['count'], 0, ',', '.') ?>
+                </td>
+                <td class="text-right" style="font-family:monospace; color:var(--text-2);">
+                  <?= rupiah($ii['gaji_bln']) ?>
+                </td>
+                <td class="text-right" style="font-family:monospace; font-weight:600; color:#166534;">
+                  <?= rupiah($ii['gaji_12bln']) ?>
+                </td>
+                <td class="text-right" style="font-family:monospace; color:#1E40AF;">
+                  <?= rupiah($ii['gaji_13bln']) ?>
+                </td>
+                <td class="text-right" style="font-family:monospace; color:#5B21B6;">
+                  <?= rupiah($ii['gaji_14bln']) ?>
+                </td>
+              </tr>
+            <?php endif; ?>
+
+            <!-- Baris Sub-Unit / Turunan (UPTD, Balai, Biro, UPPD Samsat, dll.) -->
+            <?php if ($hasKids && ! empty($branch['children'])): ?>
+              <?php foreach ($branch['children'] as $child): ?>
+                <tr class="tree-child-row tree-child-of-<?= $bIdx ?>"
+                    data-branch-id="<?= $bIdx ?>"
+                    data-search="<?= strtolower(esc($child['kode_skpd'] . ' ' . $child['nama_skpd'] . ' ' . $child['unit_label'])) ?>"
+                    style="background:rgba(248, 250, 252, 0.65); border-bottom:1px solid #F1F5F9;">
+                  <td></td>
+                  <td style="font-family:monospace; font-size:0.78rem; color:var(--text-3); padding-left:14px; white-space:nowrap;">
+                    ↳ <?= esc($child['kode_skpd']) ?>
+                  </td>
+                  <td style="padding-left:16px;">
+                    <span style="font-weight:600; color:var(--text-2);">
+                      <?= esc($child['nama_skpd']) ?>
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge badge-info" style="font-size:0.65rem;">
+                      <?= esc($child['unit_label']) ?>
+                    </span>
+                  </td>
+                  <td class="text-center" style="font-weight:600; color:var(--text-2);">
+                    <?= number_format($child['count'], 0, ',', '.') ?>
+                  </td>
+                  <td class="text-right" style="font-family:monospace; color:var(--text-2);">
+                    <?= rupiah($child['gaji_bln']) ?>
+                  </td>
+                  <td class="text-right" style="font-family:monospace; font-weight:600; color:#166534;">
+                    <?= rupiah($child['gaji_12bln']) ?>
+                  </td>
+                  <td class="text-right" style="font-family:monospace; color:#1E40AF;">
+                    <?= rupiah($child['gaji_13bln']) ?>
+                  </td>
+                  <td class="text-right" style="font-family:monospace; color:#5B21B6;">
+                    <?= rupiah($child['gaji_14bln']) ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+          <tr style="background:var(--card-hover); font-weight:900; border-top:2px solid var(--border);">
+            <td colspan="4" class="text-right" style="padding:12px 16px;">
+              TOTAL KEBUTUHAN BELANJA GAJI SE-PEMPROV (41 SKPD INDUK):
+            </td>
+            <td class="text-center" style="color:var(--primary); font-size:0.95rem;">
+              <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> Jiwa
+            </td>
+            <td class="text-right" style="font-family:monospace; font-size:0.95rem; color:var(--text);">
+              <?= rupiah($summary['total_gaji_bln']) ?>
+            </td>
+            <td class="text-right" style="font-family:monospace; font-size:0.95rem; color:#166534;">
+              <?= rupiah($summary['total_gaji_12bln']) ?>
+            </td>
+            <td class="text-right" style="font-family:monospace; font-size:0.95rem; color:#1E40AF;">
+              <?= rupiah($summary['total_gaji_13bln']) ?>
+            </td>
+            <td class="text-right" style="font-family:monospace; font-size:0.95rem; color:#5B21B6;">
+              <?= rupiah($summary['total_gaji_14bln']) ?>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </div>
 
   <!-- TAB 3: REKAPITULASI PER JABATAN SPESIFIK -->
@@ -750,8 +1046,17 @@
     </div>
   </div>
 
-  <!-- TAB 3: REKAPITULASI PER SKPD -->
+  <!-- TAB 4: REKAPITULASI PER SKPD -->
   <div id="tabContentSkpd" style="display:none; padding:0;">
+    <div style="padding:10px 18px; background:#EFF6FF; border-bottom:1px solid #BFDBFE; font-size:0.8rem; color:#1E40AF; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <i class="bi bi-info-circle-fill"></i> <strong>Pemisahan Alokasi DPA:</strong>
+        Kolom <em>Belanja Upah (Gaji)</em> dianggarkan pada <strong>DPA SKPD masing-masing</strong>, sedangkan <em>BPJS 4%, JKK, dan JKM</em> dianggarkan terpusat pada <strong>DPA BPKAD selaku PPKD</strong>.
+      </div>
+      <button type="button" class="btn btn-xs btn-primary" onclick="switchPlanTab('gaji')">
+        <i class="bi bi-diagram-2"></i> Buka Rincian Gaji per SKPD &amp; Turunannya
+      </button>
+    </div>
     <div class="table-responsive">
       <table class="table" style="margin:0;">
         <thead>
@@ -1021,6 +1326,97 @@
   function closeSaveModal() {
     var modal = document.getElementById('modalSaveScenario');
     if (modal) modal.style.display = 'none';
+  }
+
+  function toggleBranch(bIdx) {
+    var rows = document.querySelectorAll('.tree-child-of-' + bIdx);
+    var chevron = document.getElementById('chevron-' + bIdx);
+    if (!rows || rows.length === 0) return;
+    var isHidden = rows[0].style.display === 'none';
+    rows.forEach(function(r) {
+      r.style.display = isHidden ? '' : 'none';
+    });
+    if (chevron) {
+      if (isHidden) {
+        chevron.classList.remove('bi-chevron-right');
+        chevron.classList.add('bi-chevron-down');
+      } else {
+        chevron.classList.remove('bi-chevron-down');
+        chevron.classList.add('bi-chevron-right');
+      }
+    }
+  }
+
+  function expandAllBranches() {
+    var childRows = document.querySelectorAll('.tree-child-row');
+    childRows.forEach(function(r) {
+      r.style.display = '';
+    });
+    var chevrons = document.querySelectorAll('.tree-chevron');
+    chevrons.forEach(function(c) {
+      c.classList.remove('bi-chevron-right');
+      c.classList.add('bi-chevron-down');
+    });
+  }
+
+  function collapseAllBranches() {
+    var childRows = document.querySelectorAll('.tree-child-row');
+    childRows.forEach(function(r) {
+      r.style.display = 'none';
+    });
+    var chevrons = document.querySelectorAll('.tree-chevron');
+    chevrons.forEach(function(c) {
+      c.classList.remove('bi-chevron-down');
+      c.classList.add('bi-chevron-right');
+    });
+  }
+
+  function filterSkpdTree() {
+    var input = document.getElementById('treeSearchInput');
+    var q = input ? input.value.toLowerCase().trim() : '';
+    var branchRows = document.querySelectorAll('.tree-branch-header');
+
+    branchRows.forEach(function(bRow) {
+      var bIdx = bRow.getAttribute('data-branch-id');
+      var bSearch = bRow.getAttribute('data-search') || '';
+      var childRows = document.querySelectorAll('.tree-child-of-' + bIdx);
+      var chevron = document.getElementById('chevron-' + bIdx);
+
+      if (q === '') {
+        bRow.style.display = '';
+        childRows.forEach(function(cr) {
+          cr.style.display = '';
+        });
+        if (chevron) {
+          chevron.classList.remove('bi-chevron-right');
+          chevron.classList.add('bi-chevron-down');
+        }
+        return;
+      }
+
+      var branchMatch = bSearch.indexOf(q) !== -1;
+      var hasAnyChildMatch = false;
+
+      childRows.forEach(function(cr) {
+        var cSearch = cr.getAttribute('data-search') || '';
+        if (cSearch.indexOf(q) !== -1 || branchMatch) {
+          cr.style.display = '';
+          hasAnyChildMatch = true;
+        } else {
+          cr.style.display = 'none';
+        }
+      });
+
+      if (branchMatch || hasAnyChildMatch) {
+        bRow.style.display = '';
+        if (chevron) {
+          chevron.classList.remove('bi-chevron-right');
+          chevron.classList.add('bi-chevron-down');
+        }
+      } else {
+        bRow.style.display = 'none';
+      }
+    });
   }
 </script>
 

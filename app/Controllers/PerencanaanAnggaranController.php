@@ -206,6 +206,70 @@ class PerencanaanAnggaranController extends BaseController
                     number_format($rs['total_anggaran'], 2, ',', ''),
                 ], ';');
             }
+        } elseif ($mode === 'gaji_skpd_tree') {
+            // Ekspor Penjabaran Gaji per SKPD Induk & Unit Turunannya (DPA SKPD)
+            fputcsv($out, [
+                'No', 'Level Organisasi', 'Kode SKPD', 'Nama SKPD / Unit Kerja',
+                'Klasifikasi Unit', 'Induk Pembina / Rumpun', 'Jumlah Jiwa',
+                'Kebutuhan Gaji 1 Bulan (Rp)', 'Anggaran Gaji 12 Bulan / Reguler (Rp)',
+                'Anggaran Gaji 13 Bulan / Termasuk Gaji 13 (Rp)',
+                'Anggaran Gaji 14 Bulan / Termasuk Gaji 13 & THR (Rp)'
+            ], ';');
+
+            $noB = 1;
+            foreach ($calcData['gajiSkpdTree'] as $branch) {
+                // Baris Cabang / Induk SKPD (Rollup)
+                fputcsv($out, [
+                    $noB++,
+                    $branch['has_children'] ? 'SKPD INDUK (ROLLUP KESELURUHAN)' : 'SKPD INDUK (TUNGGAL)',
+                    $branch['kode_skpd'],
+                    $branch['nama_skpd'],
+                    $branch['unit_label'],
+                    '-',
+                    $branch['rollup_count'],
+                    number_format($branch['rollup_gaji_bln'], 2, ',', ''),
+                    number_format($branch['rollup_gaji_12'], 2, ',', ''),
+                    number_format($branch['rollup_gaji_13'], 2, ',', ''),
+                    number_format($branch['rollup_gaji_14'], 2, ',', ''),
+                ], ';');
+
+                // Jika memiliki sub-unit dan kantor induk sendiri memiliki pegawai
+                if ($branch['has_children'] && ! empty($branch['induk_item'])) {
+                    $ii = $branch['induk_item'];
+                    fputcsv($out, [
+                        '',
+                        '  ↳ KANTOR INDUK',
+                        $ii['kode_skpd'],
+                        'Kantor Induk ' . $ii['nama_skpd'],
+                        $ii['unit_label'],
+                        $branch['nama_skpd'],
+                        $ii['count'],
+                        number_format($ii['gaji_bln'], 2, ',', ''),
+                        number_format($ii['gaji_12bln'], 2, ',', ''),
+                        number_format($ii['gaji_13bln'], 2, ',', ''),
+                        number_format($ii['gaji_14bln'], 2, ',', ''),
+                    ], ';');
+                }
+
+                // Baris Sub-Unit / Turunan (UPTD, Balai, Biro, UPPD Samsat, dll.)
+                if (! empty($branch['children'])) {
+                    foreach ($branch['children'] as $child) {
+                        fputcsv($out, [
+                            '',
+                            '  ↳ SUB-UNIT / UPTD',
+                            $child['kode_skpd'],
+                            $child['nama_skpd'],
+                            $child['unit_label'],
+                            $branch['nama_skpd'],
+                            $child['count'],
+                            number_format($child['gaji_bln'], 2, ',', ''),
+                            number_format($child['gaji_12bln'], 2, ',', ''),
+                            number_format($child['gaji_13bln'], 2, ',', ''),
+                            number_format($child['gaji_14bln'], 2, ',', ''),
+                        ], ';');
+                    }
+                }
+            }
         } elseif ($mode === 'gaji') {
             // Ekspor Khusus Anggaran Gaji PPPK Paruh Waktu
             fputcsv($out, [

@@ -286,4 +286,73 @@
     </table>
   </div>
 </div>
+
+<?php
+  $rekapJabatan = $summary['rekapJabatan'] ?? [];
+  if (! empty($rekapJabatan)):
+?>
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+    <div>
+      <h3 style="font-size:1rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-diagram-3" style="color:var(--primary);"></i> Rekapitulasi Iuran Wajib Pegawai (IWP / BPJS) Berdasarkan Jabatan
+      </h3>
+      <p style="font-size:0.8rem; color:var(--text-3); margin-top:3px; margin-bottom:0;">
+        Pengelompokan rincian potongan IWP 1% pegawai dan kontribusi 4% pemberi kerja (Pemprov Kalsel) per jabatan untuk pelaporan kasda &amp; BPJS.
+      </p>
+    </div>
+    <a href="<?= site_url('payment/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-sm btn-secondary">
+      <i class="bi bi-printer"></i> Cetak Lembar Rekap (Kulit Gaji)
+    </a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:45px;">No</th>
+          <th>Jabatan Pegawai PPPK-PW</th>
+          <th class="text-center" style="width:90px;">Pegawai</th>
+          <th class="text-right">Total Bruto</th>
+          <th class="text-right" style="color:var(--error);">IWP 1% (Pegawai)</th>
+          <th class="text-right" style="color:var(--primary);">Iuran 4% (Pemda)</th>
+          <th class="text-right">Total Iuran 5% (BPJS)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php
+          $noJ = 1;
+          $totJmlPeg = 0; $totBrutoJ = 0; $totIwpPegJ = 0; $totIwpPemJ = 0; $totIuranAllJ = 0;
+          foreach ($rekapJabatan as $rj):
+            $totJmlPeg   += $rj['count'];
+            $totBrutoJ   += $rj['bruto'];
+            $totIwpPegJ  += $rj['iwp_pegawai'];
+            $totIwpPemJ  += $rj['iwp_pemda'];
+            $totIuranAllJ+= $rj['total_iuran'];
+        ?>
+        <tr>
+          <td><?= $noJ++ ?></td>
+          <td><strong><?= esc($rj['jabatan']) ?></strong></td>
+          <td class="text-center"><span class="badge badge-info"><?= (int) $rj['count'] ?> org</span></td>
+          <td class="text-right"><?= rupiah($rj['bruto']) ?></td>
+          <td class="text-right" style="font-weight:700; color:var(--error);"><?= rupiah($rj['iwp_pegawai']) ?></td>
+          <td class="text-right" style="color:var(--primary);"><?= rupiah($rj['iwp_pemda']) ?></td>
+          <td class="text-right" style="font-weight:800;"><?= rupiah($rj['total_iuran']) ?></td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--field); font-weight:800;">
+          <td colspan="2" class="text-right">TOTAL KESELURUHAN</td>
+          <td class="text-center"><span class="badge badge-success"><?= $totJmlPeg ?> org</span></td>
+          <td class="text-right"><?= rupiah($totBrutoJ) ?></td>
+          <td class="text-right" style="color:var(--error);"><?= rupiah($totIwpPegJ) ?></td>
+          <td class="text-right" style="color:var(--primary);"><?= rupiah($totIwpPemJ) ?></td>
+          <td class="text-right" style="color:var(--accent);"><?= rupiah($totIuranAllJ) ?></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>

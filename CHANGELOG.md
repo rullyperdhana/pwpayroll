@@ -9,6 +9,27 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.2.1] - 2026-11-06
+
+### 👥 Pengelompokan Iuran Wajib Pegawai (IWP / BPJS) Berdasarkan Jabatan
+- **Rekapitulasi IWP per Jabatan Pegawai**:
+  - Menghadirkan pengelompokan resmi potongan Iuran Wajib Pegawai (IWP / JKN BPJS Kesehatan) berdasarkan **Nama Jabatan** pegawai PPPK Paruh Waktu (e.g. Tenaga Guru, Tenaga Teknis/Administrasi, Pengemudi, Pramubakti, dll).
+  - Membantu SKPD dan Badan Pengelola Keuangan dan Aset Daerah (BPKAD) menyusun pelaporan berkala iuran jaminan kesehatan ke PT Taspen / BPJS Kesehatan sesuai Perpres No. 75/2019 & No. 64/2020.
+- **Rincian Komponen Iuran (Porsi Pekerja & Pemberi Kerja)**:
+  - **IWP 1% (Kewajiban Pegawai)**: Potongan 1% dari penghasilan pegawai yang dipotong langsung pada daftar gaji.
+  - **Iuran 4% (Kontribusi Pemprov Kalsel)**: Beban kewajiban pemberi kerja sebesar 4% yang ditanggung APBD.
+  - **Total Iuran 5% (Total Setoran BPJS)**: Akumulasi total iuran 5% per jabatan yang disetorkan ke kas BPJS Kesehatan.
+- **Penyajian Terpadu pada Kulit Gaji (Bagian III)**:
+  - Menambahkan tabel **"III. Rekapitulasi Iuran Wajib Pegawai (IWP / BPJS) Berdasarkan Jabatan"** pada lembar cetak Kulit Gaji (*Executive Summary / Rekap Gaji*) untuk:
+    - Gaji Bulanan: `/payment/print-rekap/(:num)`
+    - THR Keagamaan: `/thr/print-rekap/(:num)`
+    - Gaji Ke-13: `/gaji13/print-rekap/(:num)`
+  - Tabel memuat: Nomor, Nama Jabatan, Jumlah Jiwa Pegawai, Total Penghasilan Bruto, IWP 1% Pegawai, Iuran 4% Pemda, Total Iuran 5%, serta catatan kaki regulasi Perpres.
+- **Tampilan Interaktif di Halaman Rincian Penggajian**:
+  - Kartu ringkasan interaktif *Rekapitulasi IWP Berdasarkan Jabatan* disematkan langsung di bawah daftar nominatif pada layar `/payment/detail/(:num)` lengkap dengan badge jumlah jiwa dan shortcut tombol cetak kulit gaji.
+
+---
+
 ## [v2.2.0] - 2026-11-06
 
 ### 📑 Modul Baru: Cetak Rekapitulasi Pembayaran Gaji (Kulit Gaji SIMGAJI)

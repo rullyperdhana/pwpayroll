@@ -300,7 +300,7 @@ class PaymentController extends BaseController
         $rkaModel = new RkaModel();
         $budget   = $rkaModel->getBudgetSummary((int) $data['header']['rka_id'], (int) $data['header']['year']);
 
-        return $this->render('payment/detail', array_merge($data, [
+        return $this->render('payment/detail', array_merge($data, $this->buildRekapSummary($data['details']), [
             'title'      => 'Rincian Pembayaran Gaji #' . $id,
             'activeMenu' => 'payment',
             'budget'     => $budget,
@@ -609,15 +609,18 @@ class PaymentController extends BaseController
 
     private function buildRekapSummary(array $details): array
     {
-        $rekapGolru  = [];
-        $rekapSatker = [];
+        $rekapGolru   = [];
+        $rekapJabatan = [];
+        $rekapSatker  = [];
         $totGp = 0; $totTj = 0; $totPjk = 0; $totIwp = 0; $totPot = 0; $totNet = 0;
 
         foreach ($details as $d) {
             $g   = trim((string) ($d['golru'] ?: '-'));
+            $j   = trim((string) ($d['jabatan'] ?: 'Tenaga Administrasi / Umum'));
             $s   = trim((string) ($d['satker'] ?: ($d['upt'] ?: 'Induk SKPD')));
             $gp  = (float) $d['gaji_pokok'];
             $tj  = (float) $d['tunjangan'];
+            $br  = $gp + $tj;
             $pjk = (float) $d['pajak'];
             $iwp = (float) $d['iwp'];
             $pot = (float) $d['potongan'];
@@ -630,6 +633,7 @@ class PaymentController extends BaseController
             $totPot += $pot;
             $totNet += $net;
 
+            // 1. Rekapitulasi Beban per Golongan
             if (! isset($rekapGolru[$g])) {
                 $rekapGolru[$g] = [
                     'golru' => $g,
@@ -646,33 +650,65 @@ class PaymentController extends BaseController
             $rekapGolru[$g]['count']++;
             $rekapGolru[$g]['gp']    += $gp;
             $rekapGolru[$g]['tj']    += $tj;
-            $rekapGolru[$g]['bruto'] += ($gp + $tj);
+            $rekapGolru[$g]['bruto'] += $br;
             $rekapGolru[$g]['pajak'] += $pjk;
             $rekapGolru[$g]['iwp']   += $iwp;
             $rekapGolru[$g]['pot']   += $pot;
             $rekapGolru[$g]['net']   += $net;
 
+            // 2. Rekapitulasi Iuran Wajib Pegawai (IWP 1%) Dikelompokkan Berdasarkan Jabatan
+            if (! isset($rekapJabatan[$j])) {
+                $rekapJabatan[$j] = [
+                    'jabatan'     => $j,
+                    'count'       => 0,
+                    'gp'          => 0,
+                    'tj'          => 0,
+                    'bruto'       => 0,
+                    'iwp_pegawai' => 0, // 1% Potongan Pegawai
+                    'iwp_pemda'   => 0, // 4% Kontribusi Pemprov Kalsel
+                    'total_iuran' => 0, // 5% Total Iuran BPJS Kesehatan
+                    'pajak'       => 0,
+                    'net'         => 0,
+                ];
+            }
+            $iwpPemda = round(min($br, 12000000.0) * 0.04);
+            $rekapJabatan[$j]['count']++;
+            $rekapJabatan[$j]['gp']          += $gp;
+            $rekapJabatan[$j]['tj']          += $tj;
+            $rekapJabatan[$j]['bruto']       += $br;
+            $rekapJabatan[$j]['iwp_pegawai'] += $iwp;
+            $rekapJabatan[$j]['iwp_pemda']   += $iwpPemda;
+            $rekapJabatan[$j]['total_iuran'] += ($iwp + $iwpPemda);
+            $rekapJabatan[$j]['pajak']       += $pjk;
+            $rekapJabatan[$j]['net']         += $net;
+
+            // 3. Rekapitulasi Satker / UPTD
             if (! isset($rekapSatker[$s])) {
-                $rekapSatker[$s] = ['satker' => $s, 'count' => 0, 'net' => 0];
+                $rekapSatker[$s] = ['satker' => $s, 'count' => 0, 'net' => 0, 'iwp' => 0];
             }
             $rekapSatker[$s]['count']++;
             $rekapSatker[$s]['net'] += $net;
+            $rekapSatker[$s]['iwp'] += $iwp;
         }
 
         ksort($rekapGolru);
+        ksort($rekapJabatan);
         ksort($rekapSatker);
 
         return [
             'summary' => [
-                'tot_gp'      => $totGp,
-                'tot_tj'      => $totTj,
-                'tot_bruto'   => $totGp + $totTj,
-                'tot_pajak'   => $totPjk,
-                'tot_iwp'     => $totIwp,
-                'tot_pot'     => $totPot,
-                'tot_net'     => $totNet,
-                'rekapGolru'  => $rekapGolru,
-                'rekapSatker' => $rekapSatker,
+                'tot_gp'          => $totGp,
+                'tot_tj'          => $totTj,
+                'tot_bruto'       => $totGp + $totTj,
+                'tot_pajak'       => $totPjk,
+                'tot_iwp'         => $totIwp,
+                'tot_iwp_pemda'   => array_sum(array_column($rekapJabatan, 'iwp_pemda')),
+                'tot_total_iuran' => array_sum(array_column($rekapJabatan, 'total_iuran')),
+                'tot_pot'         => $totPot,
+                'tot_net'         => $totNet,
+                'rekapGolru'      => $rekapGolru,
+                'rekapJabatan'    => $rekapJabatan,
+                'rekapSatker'     => $rekapSatker,
             ],
         ];
     }

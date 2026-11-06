@@ -446,11 +446,13 @@ class ThrController extends BaseController
 
     private function buildRekapSummary(array $details): array
     {
-        $rekapGolru = [];
+        $rekapGolru   = [];
+        $rekapJabatan = [];
         $totGp = 0; $totBruto = 0; $totPjk = 0; $totIwp = 0; $totPot = 0; $totNet = 0;
 
         foreach ($details as $d) {
             $g   = trim((string) ($d['golru'] ?: '-'));
+            $j   = trim((string) ($d['jabatan'] ?: 'Tenaga Administrasi / Umum'));
             $gp  = (float) $d['gaji_pokok'];
             $br  = (float) ($d['thr_bruto'] ?? $gp);
             $pjk = (float) $d['pajak'];
@@ -484,18 +486,38 @@ class ThrController extends BaseController
             $rekapGolru[$g]['iwp']   += $iwp;
             $rekapGolru[$g]['pot']   += $pot;
             $rekapGolru[$g]['net']   += $net;
+
+            // Rekapitulasi IWP per Jabatan
+            if (! isset($rekapJabatan[$j])) {
+                $rekapJabatan[$j] = [
+                    'jabatan'     => $j,
+                    'count'       => 0,
+                    'bruto'       => 0,
+                    'iwp_pegawai' => 0,
+                    'iwp_pemda'   => 0,
+                    'total_iuran' => 0,
+                ];
+            }
+            $iwpPem = round(min($br, 12000000.0) * 0.04);
+            $rekapJabatan[$j]['count']++;
+            $rekapJabatan[$j]['bruto']       += $br;
+            $rekapJabatan[$j]['iwp_pegawai'] += $iwp;
+            $rekapJabatan[$j]['iwp_pemda']   += $iwpPem;
+            $rekapJabatan[$j]['total_iuran'] += ($iwp + $iwpPem);
         }
 
         ksort($rekapGolru);
+        ksort($rekapJabatan);
 
         return [
-            'tot_gp'     => $totGp,
-            'tot_bruto'  => $totBruto,
-            'tot_pajak'  => $totPjk,
-            'tot_iwp'    => $totIwp,
-            'tot_pot'    => $totPot,
-            'tot_net'    => $totNet,
-            'rekapGolru' => $rekapGolru,
+            'tot_gp'       => $totGp,
+            'tot_bruto'    => $totBruto,
+            'tot_pajak'    => $totPjk,
+            'tot_iwp'      => $totIwp,
+            'tot_pot'      => $totPot,
+            'tot_net'      => $totNet,
+            'rekapGolru'   => $rekapGolru,
+            'rekapJabatan' => $rekapJabatan,
         ];
     }
 

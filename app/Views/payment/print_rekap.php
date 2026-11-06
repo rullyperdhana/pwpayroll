@@ -17,6 +17,7 @@
   $totTotPot= $totPjk + $totIwp + $totPot;
   $totNet   = (float) ($s['tot_net'] ?? ($totBruto - $totTotPot));
   $rekapGol = $s['rekapGolru'] ?? [];
+  $rekapJab = $s['rekapJabatan'] ?? [];
   $rekapSat = $s['rekapSatker'] ?? [];
 ?>
 <!DOCTYPE html>
@@ -316,6 +317,59 @@
     </tfoot>
   </table>
 
+  <!-- BAGIAN III: REKAPITULASI IURAN WAJIB PEGAWAI (IWP) BERDASARKAN JABATAN -->
+  <div style="font-weight:bold; font-size:9pt; margin-top:8px; margin-bottom:4px; text-transform:uppercase;">
+    III. Rekapitulasi Iuran Wajib Pegawai (IWP / BPJS Kesehatan) Berdasarkan Jabatan
+  </div>
+  <table class="summary-grid">
+    <thead>
+      <tr>
+        <th style="width:30px;">No</th>
+        <th>Nama Jabatan Pegawai PPPK-PW</th>
+        <th style="width:50px;">Jiwa</th>
+        <th>Penghasilan Bruto (Rp)</th>
+        <th style="width:115px;">IWP 1% Pegawai (Rp)</th>
+        <th style="width:115px;">Iuran 4% Pemda (Rp)</th>
+        <th style="width:120px;">Total Iuran 5% (Rp)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php
+        $noJ = 1;
+        $jPegJ = 0; $jBrutoJ = 0; $jIwpPegJ = 0; $jIwpPemdaJ = 0; $jTotIuranJ = 0;
+        foreach ($rekapJab as $rj):
+          $jPegJ      += $rj['count'];
+          $jBrutoJ    += $rj['bruto'];
+          $jIwpPegJ   += $rj['iwp_pegawai'];
+          $jIwpPemdaJ += $rj['iwp_pemda'];
+          $jTotIuranJ += $rj['total_iuran'];
+      ?>
+      <tr>
+        <td class="ctr"><?= $noJ++ ?></td>
+        <td><strong><?= esc($rj['jabatan']) ?></strong></td>
+        <td class="ctr"><?= $rj['count'] ?></td>
+        <td class="num"><?= rupiah($rj['bruto'], false) ?></td>
+        <td class="num" style="color:#DC2626; font-weight:700;"><?= rupiah($rj['iwp_pegawai'], false) ?></td>
+        <td class="num" style="color:#2563EB;"><?= rupiah($rj['iwp_pemda'], false) ?></td>
+        <td class="num"><strong><?= rupiah($rj['total_iuran'], false) ?></strong></td>
+      </tr>
+      <?php endforeach; ?>
+    </tbody>
+    <tfoot>
+      <tr style="font-weight:bold; background:#F1F5F9;">
+        <td colspan="2" class="ctr">TOTAL KESELURUHAN IWP</td>
+        <td class="ctr"><?= $jPegJ ?></td>
+        <td class="num"><?= rupiah($jBrutoJ, false) ?></td>
+        <td class="num" style="color:#DC2626; font-weight:800;"><?= rupiah($jIwpPegJ, false) ?></td>
+        <td class="num" style="color:#2563EB; font-weight:800;"><?= rupiah($jIwpPemdaJ, false) ?></td>
+        <td class="num" style="color:#1E3A8A; font-weight:800;"><?= rupiah($jTotIuranJ, false) ?></td>
+      </tr>
+    </tfoot>
+  </table>
+  <div style="font-size:7.5pt; color:#475569; margin-top:-4px; margin-bottom:8px; font-style:italic;">
+    * Catatan: Sesuai Perpres 75/2019 &amp; Perpres 64/2020, Iuran Jaminan Kesehatan (BPJS) sebesar 5% (1% dipotong dari penghasilan pegawai sebagai IWP, dan 4% ditanggung oleh Pemberi Kerja / Pemprov Kalsel).
+  </div>
+
   <!-- TANDA TANGAN RESMI PENGESAHAN KULIT GAJI (3 PIHAK) -->
   <table class="sign-grid">
     <tr>
@@ -349,3 +403,4 @@
   </div>
 </body>
 </html>
+

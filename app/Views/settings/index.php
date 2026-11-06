@@ -204,11 +204,25 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.2.0 -->
+      <!-- Versi 2.2.1 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.1</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Pengelompokan Iuran Wajib Pegawai (IWP) Berdasarkan Jabatan</strong>: Menghadirkan tabel rekapitulasi potongan IWP (BPJS Kesehatan) yang dikelompokkan berdasarkan nama jabatan pegawai PPPK-PW, merinci jumlah jiwa, total bruto, potongan IWP 1% pegawai, iuran 4% pemberi kerja (Pemprov Kalsel), dan total setoran iuran 5% sesuai Perpres 75/2019 &amp; 64/2020.</li>
+          <li><strong>Penyajian pada Lembar Rekap (Kulit Gaji)</strong>: Terintegrasi sebagai Bagian III pada lembar cetak Kulit Gaji (<code>/payment/print-rekap</code>, <code>/thr/print-rekap</code>, dan <code>/gaji13/print-rekap</code>).</li>
+          <li><strong>Ringkasan Interaktif di Layar Detail Penggajian</strong>: Kartu ringkasan interaktif IWP per Jabatan disematkan langsung di bawah daftar nominatif pada layar <code>/payment/detail</code>.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.2.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.2.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kulit Gaji SIMGAJI</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

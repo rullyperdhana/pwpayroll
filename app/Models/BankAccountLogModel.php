@@ -51,7 +51,7 @@ class BankAccountLogModel extends Model
     public function getDuplicateAccounts(?array $skpdIds = null): array
     {
         $sql = "
-            SELECT no_rekening, nama_bank, COUNT(*) as total_pegawai,
+            SELECT no_rekening, MAX(nama_bank) as nama_bank, COUNT(*) as total_pegawai,
                    GROUP_CONCAT(CONCAT(nama, ' (NIP: ', nip, ' - ', skpd, ')') SEPARATOR '<br>') as daftar_pegawai
             FROM pegawai_pw
             WHERE status_aktif = 'Aktif'

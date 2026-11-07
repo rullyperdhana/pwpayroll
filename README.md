@@ -26,6 +26,9 @@
 
 Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa tinggi, dirancang untuk menangani ribuan pegawai secara bersamaan, terintegrasi dengan validasi anggaran APBD (SIPD), format transfer perbankan **CMS Bank Kalsel**, kepatuhan perpajakan **PPh 21 TER (PP 58/2023)**, verifikasi slip digital anti-pemalsuan (**QR Code HMAC-SHA256**), serta manajemen hak akses bertingkat (**Dynamic Role-Based Access Control**).
 
+> [!IMPORTANT]
+> 📖 **Buku Manual Proses Bisnis (PROBIS) & SOP Resmi**: Panduan lengkap mengenai tata kelola regulasi, siklus penganggaran APBD (DPA SKPD vs DPA PPKD), alur verifikasi berkas usulan gaji, audit rekening Bank Kalsel, hingga petunjuk teknis operasional bagi Operator SKPD, Verifikator BPKAD, dan Pegawai dapat dibaca pada [**Buku Manual PROBIS & SOP Terinci (`MANUAL_BOOK_PROBIS.md`)**](MANUAL_BOOK_PROBIS.md).
+
 ---
 
 ## 🚀 Fitur Unggulan
@@ -278,6 +281,7 @@ pwpayroll/
 │   └── .htaccess            # Pengaturan rewrite Apache
 ├── writable/                # Cache, Session, Logs, Debugbar (Tidak dipublikasikan)
 ├── database_schema.sql      # Template skema & data master bersih (Siap pakai)
+├── MANUAL_BOOK_PROBIS.md    # Buku manual proses bisnis (PROBIS) & SOP resmi
 ├── CHANGELOG.md             # Catatan rilis & riwayat versi aplikasi
 ├── .env.example             # Contoh template konfigurasi environment
 ├── .gitignore               # Konfigurasi proteksi berkas rahasia

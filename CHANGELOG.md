@@ -47,6 +47,11 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 - Tombol pintasan langsung di header halaman Master Pegawai (`/pegawai`).
 - Dukungan filter per SKPD bagi Super Admin & Koordinator, serta pembatasan otomatis sesuai cakupan unit kerja bagi Operator SKPD.
 
+#### 5. Dokumentasi Resmi & Manual Book Proses Bisnis (PROBIS)
+- Penerbitan buku panduan resmi **`MANUAL_BOOK_PROBIS.md`** sebagai dokumen Standar Operasional Prosedur (SOP) dan proses bisnis komprehensif penatausahaan penggajian PPPK-PW Pemerintah Provinsi Kalimantan Selatan.
+- Memuat 10 bab terstruktur: landasan regulasi, konsep Dual Budgeting APBD (DPA SKPD vs PPKD), RACI Matrix aktor, tata kelola data pegawai & audit rekening anti-fraud, SOP siklus penggajian bulanan/THR/Gaji-13/susulan, 15 butir uji ceklist SPJ A4, verifikasi BPKAD & WhatsApp Gateway, penyaluran CMS Bank Kalsel, layanan mandiri portal pegawai, hingga matriks manajemen risiko & troubleshooting.
+- Pembaharuan `README.md` dengan referensi langsung ke Buku Manual PROBIS.
+
 ---
 
 ## [v2.6.0] - 2026-11-07

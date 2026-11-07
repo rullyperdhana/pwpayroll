@@ -9,6 +9,46 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.7.0] - 2026-11-07
+
+### 🚀 Fitur Baru: Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW)
+
+#### 1. Pusat Analitik & Visualisasi Demografi SDM (`/pegawai/laporan`)
+- **Indikator Kinerja Makro Kepegawaian (KPI)**:
+  - Total Pegawai Aktif (6.322 orang), status Pensiun/BUP, dan Nonaktif.
+  - Komposisi Rasio Gender: Laki-laki vs Perempuan lengkap dengan visual progress ratio bar interaktif.
+  - Kepatuhan Integritas Administrasi: Persentase dan jumlah kelengkapan Nomor Rekening Bank Kalsel, Nomor Pokok Wajib Pajak (NPWP), BPJS Kesehatan/Ketenagakerjaan, dan Nomor WhatsApp.
+  - Beban Finansial Belanja Pegawai Bulanan: Total Gaji Pokok (Rp 20,69 Miliar / bln), Akumulasi Netto (Take Home Pay), serta Rata-rata Gaji per Pegawai.
+- **Distribusi Jenjang Pendidikan Formal**:
+  - Pengelompokan kualifikasi akademik: S-1/D-IV (Sarjana), D-III (Diploma Tiga), SMA/SMK/Sederajat, SMP, SD, dan S-2 (Magister) disertai persentase dan bar grafik proporsional.
+- **Sebaran Demografi Kelompok Usia Pegawai**:
+  - Klasifikasi umur berdasarkan tanggal lahir: `< 30 Tahun (Muda)`, `30 - 39 Tahun (Produktif Awal)`, `40 - 49 Tahun (Produktif Madya)`, `50 - 57 Tahun (Senior)`, dan `>= 58 Tahun (Pra-Pensiun / BUP)`.
+  - Peringatan visual khusus untuk pegawai yang memasuki masa pra-pensiun / batas usia pensiun (BUP).
+- **Leaderboard Top 10 SKPD**:
+  - Menampilkan 10 SKPD dengan alokasi pegawai pendukung terbesar di Pemprov Kalsel (Dinas Pendidikan dan Kebudayaan, RSUD Ulin, RSUD Moch Ansari Saleh, dll) beserta kontribusi persentase terhadap total provinsi.
+- **Tabel Rekapitulasi Demografi Seluruh SKPD**:
+  - Matriks data lengkap 110+ SKPD: Jumlah pegawai, komposisi gender (L/P), sebaran jenjang pendidikan (S1, D3, SMA, Lain), kelengkapan administrasi (Rekening, NPWP, BPJS), beban belanja gaji pokok, dan estimasi gaji bersih per unit kerja.
+  - Dilengkapi fitur pencarian real-time instan berbasis JavaScript untuk memfilter SKPD secara cepat.
+
+#### 2. Cetak Dokumen Profil & Demografi SDM Format A4 Landscape (`/pegawai/laporan/print`)
+- Tata letak cetak dokumen eksekutif terkalibrasi presisi untuk ukuran kertas **A4 Landscape**.
+- Dilengkapi Kop Surat Resmi Pemprov Kalsel / BKD dinamis melalui `render_report_kop()`.
+- Menyajikan ringkasan indikator makro, sub-tabel kualifikasi pendidikan, sub-tabel distribusi usia, dan tabel rekapitulasi per SKPD.
+- Format pengesahan resmi berpasangan: Pengadministrasi / Analis SDM Aparatur dan Kepala Badan Kepegawaian Daerah (BKD).
+
+#### 3. Ekspor Data Tabular ke Microsoft Excel (`/pegawai/laporan/export-excel`)
+- Unduhan berkas lembar kerja spreadsheet `.xls` yang bersih dan terstruktur.
+- Mencakup tabel ringkasan makro, tabel pendidikan, tabel kelompok usia, dan tabel rekapitulasi 110 SKPD dengan baris total otomatis di bagian bawah.
+- Format sel teks (`mso-number-format`) disesuaikan agar kode SKPD tidak terpotong leading zeros di Excel.
+
+#### 4. Integrasi Navigasi & Hak Akses Berjenjang
+- Modul baru `'laporan-pegawai'` terdaftar di `PermissionManager.php` di bawah kelompok *Kepegawaian (SDM)* dengan izin default bagi peran `admin`, `koordinator`, dan `operator`.
+- Penambahan menu sidebar baru **"Dashboard & Laporan SDM"** di navigasi utama.
+- Tombol pintasan langsung di header halaman Master Pegawai (`/pegawai`).
+- Dukungan filter per SKPD bagi Super Admin & Koordinator, serta pembatasan otomatis sesuai cakupan unit kerja bagi Operator SKPD.
+
+---
+
 ## [v2.6.0] - 2026-11-07
 
 ### 🚀 Tiga Fitur Unggulan Baru: Audit Rekening Anti-Fraud, WhatsApp Gateway SP2D, & Executive BI Dashboard

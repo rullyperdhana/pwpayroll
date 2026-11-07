@@ -30,8 +30,11 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('profile', 'AuthController::profile');
     $routes->post('profile/password', 'AuthController::updatePassword');
 
-    // Data Pegawai PPPK-PW, Pajak TER & Mutasi / BUP
+    // Data Pegawai PPPK-PW, Pajak TER, Mutasi / BUP & Dashboard Laporan SDM
     $routes->get('pegawai', 'PegawaiController::index');
+    $routes->get('pegawai/laporan', 'PegawaiController::laporan');
+    $routes->get('pegawai/laporan/print', 'PegawaiController::printLaporan');
+    $routes->get('pegawai/laporan/export-excel', 'PegawaiController::exportLaporanExcel');
     $routes->get('pegawai/create', 'PegawaiController::form');
     $routes->get('pegawai/edit/(:num)', 'PegawaiController::form/$1');
     $routes->post('pegawai/save', 'PegawaiController::save');

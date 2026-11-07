@@ -69,6 +69,14 @@ class PermissionManager
                 'icon'     => 'bi-person-lines-fill',
                 'actions'  => ['view', 'create', 'edit', 'delete', 'export'],
             ],
+            'laporan-pegawai' => [
+                'category' => 'Kepegawaian (SDM)',
+                'name'     => 'Dashboard & Laporan SDM',
+                'desc'     => 'Statistik demografi, komposisi gender, pendidikan, sebaran usia & rekap per SKPD',
+                'url'      => '/pegawai/laporan',
+                'icon'     => 'bi-bar-chart-line-fill',
+                'actions'  => ['view', 'export'],
+            ],
             'mutasi' => [
                 'category' => 'Kepegawaian (SDM)',
                 'name'     => 'Mutasi & Status BUP',
@@ -233,7 +241,7 @@ class PermissionManager
                 $row['can_export'] = in_array('export', $mDef['actions'], true) ? 1 : 0;
                 $row['can_verify'] = in_array('verify', $mDef['actions'], true) ? 1 : 0;
             } elseif ($role === 'admin') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
@@ -245,14 +253,14 @@ class PermissionManager
                 if (in_array($mKey, ['perencanaan-anggaran', 'rka', 'pptk', 'users'], true)) {
                     $row['can_delete'] = 1;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
                     $row['can_export'] = 1;
                 }
                 if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {
                     $row['can_verify'] = 1;
                 }
             } elseif ($role === 'koordinator') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk'], true)) {
@@ -264,14 +272,14 @@ class PermissionManager
                 if (in_array($mKey, ['rka', 'pptk'], true)) {
                     $row['can_delete'] = 0;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan'], true)) {
                     $row['can_export'] = 1;
                 }
                 if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {
                     $row['can_verify'] = 1;
                 }
             } elseif ($role === 'operator') {
-                if (in_array($mKey, ['dashboard', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'pptk'], true)) {

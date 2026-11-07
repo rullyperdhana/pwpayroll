@@ -72,11 +72,16 @@
       <?php endif; ?>
 
       <!-- 2. KEPEGAWAIAN (SDM) -->
-      <?php if ($canAccess('pegawai') || $canAccess('mutasi')): ?>
+      <?php if ($canAccess('pegawai') || $canAccess('laporan-pegawai') || $canAccess('mutasi')): ?>
       <div class="menu-category"><i class="bi bi-people"></i> Kepegawaian (SDM)</div>
       <?php if ($canAccess('pegawai')): ?>
       <a href="<?= site_url('pegawai') ?>" class="nav-item <?= ($activeMenu ?? '') === 'pegawai' ? 'active' : '' ?>">
         <i class="bi bi-person-lines-fill"></i> <span>Data Pegawai PPPK-PW</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('laporan-pegawai') || $canAccess('pegawai')): ?>
+      <a href="<?= site_url('pegawai/laporan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'laporan-pegawai' ? 'active' : '' ?>">
+        <i class="bi bi-bar-chart-line-fill"></i> <span>Dashboard &amp; Laporan SDM</span>
       </a>
       <?php endif; ?>
       <?php if ($canAccess('mutasi')): ?>

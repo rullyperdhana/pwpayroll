@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.6.0-blue.svg?style=flat-square" alt="Version v2.6.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.7.0-blue.svg?style=flat-square" alt="Version v2.7.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -147,6 +147,23 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
   - Peringkat serapan anggaran, jumlah pegawai, dan status tahapan pengajuan dokumen SKPD (*SP2D Cair, Verifikasi SKPD, Draft, Belum Mengajukan*).
 - **Cetak Ringkasan Eksekutif Resmi A4 Landscape (`/executive-dashboard/print`)**:
   - Format cetak 1 halaman A4 Landscape resmi lengkap dengan Kop Surat Pemprov Kalsel, tabel indikator makro, tabel bulanan, dan kolom tanda tangan pengesahan pimpinan.
+
+### 17. 👥 Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW)
+- **Pusat Analisis Data Demografi Terpadu (`/pegawai/laporan`)**:
+  - Kartu Indikator Makro: Total Pegawai Aktif (6.322 orang), status Pensiun/BUP, dan Nonaktif.
+  - Komposisi Rasio Gender: Visual bar interaktif persentase Laki-laki vs Perempuan.
+  - Kepatuhan Integritas Administrasi: Persentase kelengkapan Nomor Rekening Bank Kalsel, NPWP, BPJS Kesehatan/Ketenagakerjaan, dan No WhatsApp.
+  - Beban Finansial Belanja Pegawai Bulanan: Total Gaji Pokok (Rp 20,69 Miliar / bln), Take Home Pay Bersih, dan rata-rata per pegawai.
+- **Distribusi Jenjang Pendidikan & Sebaran Usia**:
+  - Visualisasi kualifikasi akademik: S1/D4, D3, SMA/SMK, SMP, SD, dan S2.
+  - Sebaran kelompok usia: `< 30 Thn (Muda)`, `30-39 Thn (Produktif Awal)`, `40-49 Thn (Produktif Madya)`, `50-57 Thn (Senior)`, dan `>= 58 Thn (Pra-Pensiun / BUP)`.
+- **Leaderboard Top 10 SKPD & Rekapitulasi Lengkap 110+ SKPD**:
+  - Peringkat 10 unit kerja dengan alokasi tenaga pendukung terbesar di Pemprov Kalsel.
+  - Tabel matriks demografi seluruh SKPD (total pegawai, gender, pendidikan, rekening, NPWP, BPJS, gapok, dan estimasi netto) dengan fitur pencarian real-time instan.
+- **Cetak Profil Dokumen A4 Landscape (`/pegawai/laporan/print`)**:
+  - Format cetak dokumen eksekutif A4 Landscape resmi lengkap dengan Kop Surat Pemprov Kalsel dan pengesahan pejabat kepegawaian BKD.
+- **Ekspor Lembar Kerja Excel (`/pegawai/laporan/export-excel`)**:
+  - Ekspor seluruh data demografi makro, pendidikan, usia, dan tabel SKPD ke format spreadsheet `.xls`.
 
 ---
 

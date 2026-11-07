@@ -747,4 +747,219 @@ class PegawaiController extends BaseController
             ->setHeader('Content-Disposition', 'attachment; filename="Template_Pegawai_PW.xlsx"')
             ->setBody($bytes);
     }
+
+    /**
+     * Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW).
+     */
+    public function laporan()
+    {
+        if (! $this->canAccess('laporan-pegawai') && ! $this->canAccess('pegawai')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Laporan Kepegawaian.');
+        }
+
+        $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
+            ? (int) $this->request->getGet('skpd_id')
+            : null;
+
+        if (! $this->isSuper && ! $this->isKoordinator) {
+            $skpdId = (int) $this->userSkpdId;
+        }
+
+        $scopedIds = $this->allowedSkpdIds;
+        $data      = $this->getLaporanData($skpdId, $scopedIds);
+
+        return $this->render('pegawai/laporan', array_merge($data, [
+            'title'        => 'Dashboard & Laporan Data Pegawai PPPK-PW',
+            'activeMenu'   => 'laporan-pegawai',
+            'skpdList'     => $this->getScopedSkpdDropdown(),
+            'selectedSkpd' => $skpdId,
+        ]));
+    }
+
+    /**
+     * Cetak Laporan Profil Kepegawaian Format A4 Landscape Resmi.
+     */
+    public function printLaporan()
+    {
+        if (! $this->canAccess('laporan-pegawai') && ! $this->canAccess('pegawai')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
+        }
+
+        $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
+            ? (int) $this->request->getGet('skpd_id')
+            : null;
+
+        if (! $this->isSuper && ! $this->isKoordinator) {
+            $skpdId = (int) $this->userSkpdId;
+        }
+
+        $scopedIds = $this->allowedSkpdIds;
+        $data      = $this->getLaporanData($skpdId, $scopedIds);
+
+        $repModel = new \App\Models\ReportSettingModel();
+        $rep      = $repModel->getBySkpd($skpdId ?: 0);
+
+        return view('pegawai/print_laporan', array_merge($data, [
+            'reportSetting' => $rep,
+            'selectedSkpd'  => $skpdId,
+            'sysSettings'   => $this->sysSettings,
+        ]));
+    }
+
+    /**
+     * Ekspor Rekapitulasi Demografi Pegawai per SKPD ke Excel (.xls).
+     */
+    public function exportLaporanExcel()
+    {
+        if (! $this->canAccess('laporan-pegawai') && ! $this->canAccess('pegawai')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
+        }
+
+        $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
+            ? (int) $this->request->getGet('skpd_id')
+            : null;
+
+        if (! $this->isSuper && ! $this->isKoordinator) {
+            $skpdId = (int) $this->userSkpdId;
+        }
+
+        $scopedIds = $this->allowedSkpdIds;
+        $data      = $this->getLaporanData($skpdId, $scopedIds);
+
+        $filename = 'Laporan_Demografi_Pegawai_PW_' . date('Ymd_His') . '.xls';
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody(view('pegawai/export_laporan_excel', $data));
+    }
+
+    /**
+     * Mengumpulkan metrik demografi, pendidikan, usia, dan rekapitulasi SKPD.
+     */
+    protected function getLaporanData(?int $skpdId = null, ?array $scopedSkpdIds = null): array
+    {
+        $db = \Config\Database::connect();
+
+        // Kondisi WHERE untuk pegawai
+        $wherePeg  = " WHERE 1=1";
+        $pegParams = [];
+        if ($skpdId) {
+            $wherePeg   .= " AND p.idskpd = ?";
+            $pegParams[] = $skpdId;
+        } elseif (! empty($scopedSkpdIds)) {
+            $ph        = implode(',', array_fill(0, count($scopedSkpdIds), '?'));
+            $wherePeg .= " AND p.idskpd IN ({$ph})";
+            $pegParams = array_merge($pegParams, $scopedSkpdIds);
+        }
+
+        // 1. Ringkasan Makro Kepegawaian
+        $macroSql = "
+            SELECT
+                COUNT(*) AS total_terdaftar,
+                SUM(CASE WHEN p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_aktif,
+                SUM(CASE WHEN p.status_aktif = 'Pensiun/BUP' THEN 1 ELSE 0 END) AS total_pensiun,
+                SUM(CASE WHEN p.status_aktif NOT IN ('Aktif', 'Pensiun/BUP') THEN 1 ELSE 0 END) AS total_nonaktif,
+                SUM(CASE WHEN UPPER(p.jk) LIKE '%LAKI%' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_laki,
+                SUM(CASE WHEN UPPER(p.jk) LIKE '%PEREMPUAN%' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_perempuan,
+                SUM(CASE WHEN p.no_rekening IS NOT NULL AND TRIM(p.no_rekening) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_rek,
+                SUM(CASE WHEN p.npwp IS NOT NULL AND TRIM(p.npwp) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_npwp,
+                SUM(CASE WHEN p.no_bpjs IS NOT NULL AND TRIM(p.no_bpjs) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_bpjs,
+                SUM(CASE WHEN p.no_hp IS NOT NULL AND TRIM(p.no_hp) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_hp,
+                COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.gapok ELSE 0 END), 0) AS sum_gapok,
+                COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.tunjangan ELSE 0 END), 0) AS sum_tunjangan,
+                COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.pajak + p.iwp + p.potongan ELSE 0 END), 0) AS sum_potongan,
+                COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN (p.gapok + p.tunjangan - p.pajak - p.iwp - p.potongan) ELSE 0 END), 0) AS sum_netto,
+                COALESCE(AVG(CASE WHEN p.status_aktif = 'Aktif' THEN (p.gapok + p.tunjangan - p.pajak - p.iwp - p.potongan) ELSE NULL END), 0) AS avg_netto
+            FROM pegawai_pw p
+            {$wherePeg}
+        ";
+        $macro = $db->query($macroSql, $pegParams)->getRowArray();
+
+        // 2. Distribusi Jenjang Pendidikan
+        $eduSql = "
+            SELECT 
+                CASE 
+                    WHEN p.tk_ijazah IN ('S-1', 'S1', 'D-IV', 'DIV') THEN 'S-1 / D-IV (Sarjana)'
+                    WHEN p.tk_ijazah IN ('D-III', 'D3') THEN 'D-III (Diploma Tiga)'
+                    WHEN p.tk_ijazah IN ('SMA/SMK', 'SMA', 'SMK') THEN 'SMA / SMK / Sederajat'
+                    WHEN p.tk_ijazah IN ('SMP') THEN 'SMP / Sederajat'
+                    WHEN p.tk_ijazah IN ('SD') THEN 'SD / Sederajat'
+                    WHEN p.tk_ijazah IN ('S-2', 'S2') THEN 'S-2 (Magister)'
+                    ELSE 'Lainnya / Non-Formal'
+                END AS jenjang,
+                COUNT(*) AS total
+            FROM pegawai_pw p
+            {$wherePeg} AND p.status_aktif = 'Aktif'
+            GROUP BY jenjang
+            ORDER BY total DESC
+        ";
+        $eduRows = $db->query($eduSql, $pegParams)->getResultArray();
+
+        // 3. Distribusi Kelompok Usia
+        $ageSql = "
+            SELECT 
+                CASE 
+                    WHEN TIMESTAMPDIFF(YEAR, p.tgl_lahir, CURDATE()) < 30 THEN '< 30 Tahun (Muda)'
+                    WHEN TIMESTAMPDIFF(YEAR, p.tgl_lahir, CURDATE()) BETWEEN 30 AND 39 THEN '30 - 39 Tahun (Produktif Awal)'
+                    WHEN TIMESTAMPDIFF(YEAR, p.tgl_lahir, CURDATE()) BETWEEN 40 AND 49 THEN '40 - 49 Tahun (Produktif Madya)'
+                    WHEN TIMESTAMPDIFF(YEAR, p.tgl_lahir, CURDATE()) BETWEEN 50 AND 57 THEN '50 - 57 Tahun (Senior)'
+                    ELSE '>= 58 Tahun (Pra-Pensiun / BUP)'
+                END AS kelompok_usia,
+                COUNT(*) AS total
+            FROM pegawai_pw p
+            {$wherePeg} AND p.status_aktif = 'Aktif' AND p.tgl_lahir IS NOT NULL
+            GROUP BY kelompok_usia
+            ORDER BY FIELD(kelompok_usia, '< 30 Tahun (Muda)', '30 - 39 Tahun (Produktif Awal)', '40 - 49 Tahun (Produktif Madya)', '50 - 57 Tahun (Senior)', '>= 58 Tahun (Pra-Pensiun / BUP)')
+        ";
+        $ageRows = $db->query($ageSql, $pegParams)->getResultArray();
+
+        // 4. Rekapitulasi per SKPD
+        $skpdWhere  = " WHERE 1=1";
+        $skpdParams = [];
+        if ($skpdId) {
+            $skpdWhere   .= " AND s.id_skpd = ?";
+            $skpdParams[] = $skpdId;
+        } elseif (! empty($scopedSkpdIds)) {
+            $ph          = implode(',', array_fill(0, count($scopedSkpdIds), '?'));
+            $skpdWhere  .= " AND s.id_skpd IN ({$ph})";
+            $skpdParams  = array_merge($skpdParams, $scopedSkpdIds);
+        }
+
+        $skpdSummarySql = "
+            SELECT 
+                s.id_skpd, s.kode_skpd, s.nama_skpd,
+                COUNT(p.id) AS total_pegawai,
+                SUM(CASE WHEN UPPER(p.jk) LIKE '%LAKI%' THEN 1 ELSE 0 END) AS laki,
+                SUM(CASE WHEN UPPER(p.jk) LIKE '%PEREMPUAN%' THEN 1 ELSE 0 END) AS perempuan,
+                SUM(CASE WHEN p.tk_ijazah IN ('S-1', 'S1', 'D-IV', 'DIV', 'S-2', 'S2') THEN 1 ELSE 0 END) AS s1,
+                SUM(CASE WHEN p.tk_ijazah IN ('D-III', 'D3', 'D-II', 'D-I') THEN 1 ELSE 0 END) AS d3,
+                SUM(CASE WHEN p.tk_ijazah IN ('SMA/SMK', 'SMA', 'SMK') THEN 1 ELSE 0 END) AS sma,
+                SUM(CASE WHEN p.tk_ijazah IN ('SMP', 'SD') OR p.tk_ijazah NOT IN ('S-1', 'S1', 'D-IV', 'DIV', 'S-2', 'S2', 'D-III', 'D3', 'D-II', 'D-I', 'SMA/SMK', 'SMA', 'SMK') THEN 1 ELSE 0 END) AS lain,
+                SUM(CASE WHEN p.no_rekening IS NOT NULL AND TRIM(p.no_rekening) != '' THEN 1 ELSE 0 END) AS rek_ok,
+                SUM(CASE WHEN p.npwp IS NOT NULL AND TRIM(p.npwp) != '' THEN 1 ELSE 0 END) AS npwp_ok,
+                SUM(CASE WHEN p.no_bpjs IS NOT NULL AND TRIM(p.no_bpjs) != '' THEN 1 ELSE 0 END) AS bpjs_ok,
+                SUM(CASE WHEN p.no_hp IS NOT NULL AND TRIM(p.no_hp) != '' THEN 1 ELSE 0 END) AS hp_ok,
+                COALESCE(SUM(p.gapok), 0) AS total_gapok,
+                COALESCE(SUM(p.gapok + p.tunjangan - p.pajak - p.iwp - p.potongan), 0) AS total_netto
+            FROM skpd s
+            LEFT JOIN pegawai_pw p ON p.idskpd = s.id_skpd AND p.status_aktif = 'Aktif'
+            {$skpdWhere}
+            GROUP BY s.id_skpd, s.kode_skpd, s.nama_skpd
+            HAVING total_pegawai > 0
+            ORDER BY total_pegawai DESC, s.nama_skpd ASC
+        ";
+        $skpdRows = $db->query($skpdSummarySql, $skpdParams)->getResultArray();
+
+        // 5. Top 10 SKPD
+        $topSkpd = array_slice($skpdRows, 0, 10);
+
+        return [
+            'macro'       => $macro,
+            'eduRows'     => $eduRows,
+            'ageRows'     => $ageRows,
+            'skpdRows'    => $skpdRows,
+            'topSkpd'     => $topSkpd,
+            'totalActive' => (int) ($macro['total_aktif'] ?? 0),
+        ];
+    }
 }

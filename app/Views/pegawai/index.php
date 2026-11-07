@@ -20,6 +20,9 @@
     </p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="<?= site_url('pegawai/laporan') ?>" class="btn btn-outline-primary" style="font-weight:700;">
+      <i class="bi bi-bar-chart-line-fill"></i> Dashboard &amp; Laporan SDM
+    </a>
     <a href="<?= site_url('mutasi') ?>" class="btn btn-secondary">
       <i class="bi bi-arrow-left-right"></i> Riwayat Mutasi & BUP
     </a>

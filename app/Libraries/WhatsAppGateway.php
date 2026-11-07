@@ -142,30 +142,21 @@ class WhatsAppGateway
 
         // 1. Ambil data Header & Detail
         if ($type === 'thr') {
-            $header = $db->table('tb_thr t')
-                ->select('t.*, s.nama_skpd')
-                ->join('skpd s', 's.id_skpd = t.skpd_id', 'left')
-                ->where('t.id', $paymentId)->get()->getRowArray();
+            $header = (new \App\Models\ThrModel())->getFullHeader($paymentId);
             $details = $db->table('tb_thr_detail d')
                 ->select('d.*, e.nip, e.nama, e.no_hp, e.no_rekening')
                 ->join('pegawai_pw e', 'e.id = d.employee_id', 'left')
                 ->where('d.thr_id', $paymentId)->get()->getResultArray();
             $template = $cfg['wa_template_thr'] ?? 'Yth. Bpk/Ibu {nama}, THR Keagamaan PPPK-PW TA {tahun} sebesar {nominal} telah dicairkan ke rekening Bank Kalsel Anda ({no_rekening}).';
         } elseif ($type === 'gaji13') {
-            $header = $db->table('tb_gaji13 g')
-                ->select('g.*, s.nama_skpd')
-                ->join('skpd s', 's.id_skpd = g.skpd_id', 'left')
-                ->where('g.id', $paymentId)->get()->getRowArray();
+            $header = (new \App\Models\Gaji13Model())->getFullHeader($paymentId);
             $details = $db->table('tb_gaji13_detail d')
                 ->select('d.*, e.nip, e.nama, e.no_hp, e.no_rekening')
                 ->join('pegawai_pw e', 'e.id = d.employee_id', 'left')
                 ->where('d.gaji13_id', $paymentId)->get()->getResultArray();
             $template = $cfg['wa_template_gaji13'] ?? 'Yth. Bpk/Ibu {nama}, Gaji Ke-13 PPPK-PW TA {tahun} sebesar {nominal} telah dicairkan ke rekening Bank Kalsel Anda ({no_rekening}).';
         } else {
-            $header = $db->table('tb_payment p')
-                ->select('p.*, s.nama_skpd')
-                ->join('skpd s', 's.id_skpd = p.skpd_id', 'left')
-                ->where('p.id', $paymentId)->get()->getRowArray();
+            $header = (new \App\Models\PaymentModel())->getFullHeader($paymentId);
             $details = $db->table('tb_payment_detail d')
                 ->select('d.*, e.nip, e.nama, e.no_hp, e.no_rekening')
                 ->join('pegawai_pw e', 'e.id = d.employee_id', 'left')
@@ -254,3 +245,4 @@ class WhatsAppGateway
         ];
     }
 }
+

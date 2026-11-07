@@ -320,3 +320,4 @@ function filterLeaderboard() {
 }
 </script>
 <?= $this->endSection() ?>
+

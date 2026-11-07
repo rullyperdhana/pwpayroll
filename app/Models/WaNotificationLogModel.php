@@ -50,3 +50,4 @@ class WaNotificationLogModel extends Model
         ];
     }
 }
+

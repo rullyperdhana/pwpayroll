@@ -92,28 +92,32 @@ class ExecutiveController extends BaseController
 
         // 3. Realisasi THR Keagamaan (tb_thr)
         $thrSql = "
-            SELECT COALESCE(SUM(CASE WHEN workflow_status = 'sp2d' THEN total_amount ELSE 0 END), 0) AS thr_cair
-            FROM tb_thr
-            WHERE year = ?
+            SELECT COALESCE(SUM(CASE WHEN t.workflow_status = 'sp2d' THEN t.total_amount ELSE 0 END), 0) AS thr_cair
+            FROM tb_thr t
+            JOIN rka_settings r ON r.id = t.rka_id
+            JOIN pptk_settings pt ON pt.id = r.pptk_id
+            WHERE t.year = ?
         ";
         $thrParams = [$year];
         if (! empty($scopedIds)) {
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
-            $thrSql .= " AND skpd_id IN ({$ph})";
+            $thrSql .= " AND pt.skpd_id IN ({$ph})";
             $thrParams = array_merge($thrParams, $scopedIds);
         }
         $thrCair = (float) ($db->query($thrSql, $thrParams)->getRowArray()['thr_cair'] ?? 0);
 
         // 4. Realisasi Gaji Ke-13 (tb_gaji13)
         $gaji13Sql = "
-            SELECT COALESCE(SUM(CASE WHEN workflow_status = 'sp2d' THEN total_amount ELSE 0 END), 0) AS gaji13_cair
-            FROM tb_gaji13
-            WHERE year = ?
+            SELECT COALESCE(SUM(CASE WHEN g.workflow_status = 'sp2d' THEN g.total_amount ELSE 0 END), 0) AS gaji13_cair
+            FROM tb_gaji13 g
+            JOIN rka_settings r ON r.id = g.rka_id
+            JOIN pptk_settings pt ON pt.id = r.pptk_id
+            WHERE g.year = ?
         ";
         $gaji13Params = [$year];
         if (! empty($scopedIds)) {
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
-            $gaji13Sql .= " AND skpd_id IN ({$ph})";
+            $gaji13Sql .= " AND pt.skpd_id IN ({$ph})";
             $gaji13Params = array_merge($gaji13Params, $scopedIds);
         }
         $gaji13Cair = (float) ($db->query($gaji13Sql, $gaji13Params)->getRowArray()['gaji13_cair'] ?? 0);
@@ -163,30 +167,34 @@ class ExecutiveController extends BaseController
             $mGaji    = (float) ($mGajiRow['cair'] ?? 0);
             $mEmp     = (int) ($mGajiRow['emp'] ?? 0);
 
-            // THR per bulan acuan
+            // THR per bulan (berdasarkan bulan bayar)
             $mThrSql = "
-                SELECT COALESCE(SUM(total_amount), 0) AS cair
-                FROM tb_thr
-                WHERE year = ? AND reference_month = ? AND workflow_status = 'sp2d'
+                SELECT COALESCE(SUM(t.total_amount), 0) AS cair
+                FROM tb_thr t
+                JOIN rka_settings r ON r.id = t.rka_id
+                JOIN pptk_settings pt ON pt.id = r.pptk_id
+                WHERE t.year = ? AND MONTH(t.payment_date) = ? AND t.workflow_status = 'sp2d'
             ";
             $mThrParams = [$year, $m];
             if (! empty($scopedIds)) {
                 $ph = implode(',', array_fill(0, count($scopedIds), '?'));
-                $mThrSql .= " AND skpd_id IN ({$ph})";
+                $mThrSql .= " AND pt.skpd_id IN ({$ph})";
                 $mThrParams = array_merge($mThrParams, $scopedIds);
             }
             $mThr = (float) ($db->query($mThrSql, $mThrParams)->getRowArray()['cair'] ?? 0);
 
-            // Gaji 13 per bulan acuan
+            // Gaji 13 per bulan (berdasarkan bulan bayar)
             $mG13Sql = "
-                SELECT COALESCE(SUM(total_amount), 0) AS cair
-                FROM tb_gaji13
-                WHERE year = ? AND reference_month = ? AND workflow_status = 'sp2d'
+                SELECT COALESCE(SUM(g.total_amount), 0) AS cair
+                FROM tb_gaji13 g
+                JOIN rka_settings r ON r.id = g.rka_id
+                JOIN pptk_settings pt ON pt.id = r.pptk_id
+                WHERE g.year = ? AND MONTH(g.payment_date) = ? AND g.workflow_status = 'sp2d'
             ";
             $mG13Params = [$year, $m];
             if (! empty($scopedIds)) {
                 $ph = implode(',', array_fill(0, count($scopedIds), '?'));
-                $mG13Sql .= " AND skpd_id IN ({$ph})";
+                $mG13Sql .= " AND pt.skpd_id IN ({$ph})";
                 $mG13Params = array_merge($mG13Params, $scopedIds);
             }
             $mG13 = (float) ($db->query($mG13Sql, $mG13Params)->getRowArray()['cair'] ?? 0);
@@ -259,12 +267,16 @@ class ExecutiveController extends BaseController
                    (
                        SELECT COALESCE(SUM(t.total_amount), 0)
                        FROM tb_thr t
-                       WHERE t.skpd_id = s.id_skpd AND t.year = ? AND t.workflow_status = 'sp2d'
+                       JOIN rka_settings rt ON rt.id = t.rka_id
+                       JOIN pptk_settings ptt ON ptt.id = rt.pptk_id
+                       WHERE ptt.skpd_id = s.id_skpd AND t.year = ? AND t.workflow_status = 'sp2d'
                    ) AS realisasi_thr_cair,
                    (
                        SELECT COALESCE(SUM(g.total_amount), 0)
                        FROM tb_gaji13 g
-                       WHERE g.skpd_id = s.id_skpd AND g.year = ? AND g.workflow_status = 'sp2d'
+                       JOIN rka_settings rg ON rg.id = g.rka_id
+                       JOIN pptk_settings ptg ON ptg.id = rg.pptk_id
+                       WHERE ptg.skpd_id = s.id_skpd AND g.year = ? AND g.workflow_status = 'sp2d'
                    ) AS realisasi_g13_cair,
                    (
                        SELECT MAX(CASE p3.workflow_status
@@ -369,3 +381,4 @@ class ExecutiveController extends BaseController
         ];
     }
 }
+

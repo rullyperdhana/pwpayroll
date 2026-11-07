@@ -71,3 +71,4 @@ class BankAccountLogModel extends Model
         return $this->db->query($sql, $params)->getResultArray();
     }
 }
+

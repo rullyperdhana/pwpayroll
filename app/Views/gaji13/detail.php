@@ -18,6 +18,9 @@
     <a href="<?= site_url('gaji13/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-primary" style="background:#0284C7; border-color:#0284C7;">
       <i class="bi bi-file-earmark-text"></i> Cetak Rekap (Kulit Gaji)
     </a>
+    <a href="<?= site_url('gaji13/print-checklist/' . $header['id']) ?>" target="_blank" class="btn btn-secondary" style="background:#059669; color:#fff; border-color:#059669;" title="Cetak Lembar Ceklist Kelengkapan Berkas Usulan Gaji Ke-13">
+      <i class="bi bi-check2-square"></i> Cetak Ceklist Berkas
+    </a>
     <a href="<?= site_url('gaji13/export-bank/' . $header['id']) ?>" class="btn btn-success">
       <i class="bi bi-bank"></i> Export CMS Bank Kalsel
     </a>

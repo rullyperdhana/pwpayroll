@@ -464,6 +464,37 @@ class ThrController extends BaseController
         ]);
     }
 
+    /**
+     * Cetak Lembar Ceklist Kelengkapan Berkas Usulan Pembayaran THR Keagamaan.
+     */
+    public function printChecklist(int $id)
+    {
+        if (! $this->can('export', 'thr')) {
+            return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak ceklist berkas.');
+        }
+
+        $model  = new ThrModel();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/thr')->with('error', 'Data tidak ditemukan.');
+        }
+
+        $details  = $model->getDetails($id);
+        $repModel = new ReportSettingModel();
+        $rkaModel = new \App\Models\RkaModel();
+        $budget   = $rkaModel->getBudgetGuard((int) $header['skpd_id'], (string) $header['kode_sub_giat'], (int) $header['year']);
+        $summary  = $this->buildRekapSummary($details);
+
+        return view('payment/print_checklist', [
+            'header'        => $header,
+            'details'       => $details,
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+            'summary'       => $summary,
+            'budget'        => $budget,
+            'payment_type'  => 'thr',
+        ]);
+    }
+
     private function buildRekapSummary(array $details): array
     {
         $rekapGolru   = [];

@@ -32,6 +32,9 @@
     <a href="<?= site_url('payment/print-sptjm/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-shield-check"></i> Cetak SPTJM
     </a>
+    <a href="<?= site_url('payment/print-checklist/' . $header['id']) ?>" target="_blank" class="btn btn-secondary" style="background:#059669; color:#fff; border-color:#059669;" title="Cetak Lembar Ceklist Kelengkapan Berkas Usulan Pembayaran Gaji">
+      <i class="bi bi-check2-square"></i> Cetak Ceklist Berkas
+    </a>
     <a href="<?= site_url('payment/export-bank/' . $header['id']) ?>" class="btn btn-success">
       <i class="bi bi-bank"></i> Export CMS Bank Kalsel
     </a>

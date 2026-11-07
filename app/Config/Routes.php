@@ -56,6 +56,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('payment/print-rekap/(:num)', 'PaymentController::printRekap/$1');
     $routes->get('payment/print-kwitansi/(:num)', 'PaymentController::printKwitansi/$1');
     $routes->get('payment/print-sptjm/(:num)', 'PaymentController::printSptjm/$1');
+    $routes->get('payment/print-checklist/(:num)', 'PaymentController::printChecklist/$1');
     $routes->get('payment/print-slip/(:num)/(:num)', 'PaymentController::printSlip/$1/$2');
     $routes->get('payment/export/(:num)', 'PaymentController::exportExcel/$1');
 
@@ -69,6 +70,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('thr/export-bank/(:num)', 'ThrController::exportBankCms/$1');
     $routes->get('thr/print-daftar/(:num)', 'ThrController::printDaftar/$1');
     $routes->get('thr/print-rekap/(:num)', 'ThrController::printRekap/$1');
+    $routes->get('thr/print-checklist/(:num)', 'ThrController::printChecklist/$1');
     $routes->post('thr/delete/(:num)', 'ThrController::delete/$1');
 
     // Modul Gaji Ke-13
@@ -81,6 +83,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('gaji13/export-bank/(:num)', 'Gaji13Controller::exportBankCms/$1');
     $routes->get('gaji13/print-daftar/(:num)', 'Gaji13Controller::printDaftar/$1');
     $routes->get('gaji13/print-rekap/(:num)', 'Gaji13Controller::printRekap/$1');
+    $routes->get('gaji13/print-checklist/(:num)', 'Gaji13Controller::printChecklist/$1');
     $routes->post('gaji13/delete/(:num)', 'Gaji13Controller::delete/$1');
 
     // Modul Gaji Susulan / Rapel

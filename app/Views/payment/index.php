@@ -145,6 +145,9 @@
                 <a href="<?= site_url('payment/print-rekap/' . $p['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Rekap Gaji (Kulit Gaji)">
                   <i class="bi bi-file-earmark-text"></i>
                 </a>
+                <a href="<?= site_url('payment/print-checklist/' . $p['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" style="color:#059669;" title="Cetak Ceklist Kelengkapan Berkas">
+                  <i class="bi bi-check2-square"></i>
+                </a>
                 <?php if (($p['workflow_status'] ?? 'draft') !== 'sp2d'): ?>
                 <form action="<?= site_url('payment/delete/' . $p['id']) ?>" method="post" onsubmit="return confirm('Hapus daftar pembayaran gaji bulan <?= bulan_indo((int) $p['month']) ?> ini?');" style="margin:0;">
                   <?= csrf_field() ?>

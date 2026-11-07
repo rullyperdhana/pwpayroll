@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.5.0-blue.svg?style=flat-square" alt="Version v2.5.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.5.1-blue.svg?style=flat-square" alt="Version v2.5.1" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -106,6 +106,14 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
   - Diterapkan pada 12 dokumen cetak: Daftar Pembayaran Gaji, Rekapitulasi (Kulit Gaji), Kwitansi, SPTJM, Slip Gaji, Daftar & Rekap THR, Daftar & Rekap Gaji-13, Rekon IWP BPJS Kesehatan, Kertas Kerja Perencanaan Anggaran DPA SKPD & PPKD, serta SKP Portal Pegawai.
 - **Branding Antarmuka**:
   - Lambang Pemprov Kalsel menghiasi Sidebar Navigasi dan Halaman Login (Desktop Brand Panel & Mobile Card).
+
+### 13. 📋 Lembar Kendali & Ceklist Kelengkapan Berkas Usulan Pembayaran Gaji
+- **Standar Format Ceklist Verifikasi SPJ Pembayaran**:
+  - Dokumen cetak 1 halaman presisi terkalibrasi khusus ukuran **A4 Portrait** dengan Kop Surat Resmi Pemprov Kalsel / SKPD.
+  - Kartu identitas pengajuan lengkap: SKPD, Program, Kegiatan, Sub-Kegiatan, Akun Belanja (BAS 5.1.02), Tanggal Bayar, Jumlah Jiwa, Nilai Bruto, Total Potongan, Netto Pembayaran, dan serapan Pagu Anggaran RKA (Budget Guard).
+  - **15 Butir Uji Kelengkapan**: Dibagi menjadi 5 kelompok verifikasi (Dokumen Utama SPJ, Penyaluran Rekening Bank Kalsel & CMS Payroll, Kepatuhan BPJS Kesehatan & PPh 21 TER, Keabsahan Data Pegawai & Pengendalian Pensiun BUP/Mutasi, serta Ketersediaan Pagu Kas DPA).
+  - Checkbox interaktif di browser, tombol cepat *"Centang Semua"*, kotak kesimpulan verifikasi (*Lengkap / Dikembalikan*), dan pengesahan bertingkat 3 pihak (Pembuat Daftar, PPK-SKPD, dan Bendahara Pengeluaran).
+  - Terintegrasi langsung pada modul Gaji Bulanan, THR Keagamaan, dan Gaji Ke-13.
 
 ---
 

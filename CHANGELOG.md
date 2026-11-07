@@ -9,6 +9,28 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.5.1] - 2026-11-07
+
+### 🚀 Fitur Baru: Lembar Kendali & Ceklist Kelengkapan Berkas Usulan Pembayaran Gaji
+- **Formulir Ceklist Berkas Standar Penatausahaan Keuangan Daerah**:
+  - Menyediakan template resmi **Lembar Kendali & Ceklist Kelengkapan Berkas Usulan Pembayaran Gaji PPPK-PW** terkalibrasi khusus ukuran **A4 Portrait** (1 halaman utuh presisi tanpa terpotong).
+  - Dilengkapi Kop Surat Resmi Pemprov Kalsel / SKPD dinamis via `render_report_kop()`.
+  - Memuat kartu identitas administrasi: SKPD, Kegiatan, Sub-Kegiatan, Akun Belanja (BAS 5.1.02), ID Pengajuan, Tanggal Bayar, Jumlah Jiwa, Nilai Bruto, Total Potongan, Netto Pembayaran, dan serapan Pagu Anggaran RKA (Budget Guard).
+- **Struktur 15 Poin Uji Kelengkapan Dokumen Fisik & Digital**:
+  - **Kelompok I (SPJ Utama)**: Surat Pengantar Usulan Pembayaran dari PA/KPA, SPTJM bermaterai, Daftar Pembayaran Gaji, Rekapitulasi (Kulit Gaji), dan Kwitansi Pembayaran Belanja Pegawai.
+  - **Kelompok II (Penyaluran Perbankan)**: Daftar Nominatif & Nomor Rekening Bank Kalsel Pegawai Aktif, serta File Pengantar Batch CMS Payroll Bank Kalsel.
+  - **Kelompok III (Kepatuhan Jaminan Sosial & Pajak)**: Rekapitulasi Iuran BPJS Kesehatan (IWP 1% & BPJS 4%), Iuran JKK (0,24%) & JKM (0,72%), serta Pemotongan PPh 21 TER (PP 58/2023).
+  - **Kelompok IV (Keabsahan Pegawai & Pengendalian Status)**: SK Pengangkatan / Perjanjian Kerja aktif, SPMT / Absensi Presensi Kerja, Verifikasi Batas Usia Pensiun (SK Pensiun BUP), dan Surat Mutasi Pegawai.
+  - **Kelompok V (Pengendalian Kas)**: Lembar Ketersediaan Pagu Anggaran Kas DPA Sub-Kegiatan Belanja Pegawai.
+- **Interaktivitas Checkbox & Kesimpulan Verifikasi**:
+  - Checkbox interaktif di layar browser yang dapat dicentang langsung oleh verifikator atau pembuat daftar, dengan tombol cepat *"Centang Semua"* dan *"Kosongkan"*.
+  - Kotak kesimpulan hasil penelitian berkas (*Lengkap & Memenuhi Syarat* vs *Tidak Lengkap / Dikembalikan*) dengan kolom catatan khusus verifikator.
+  - Format pengesahan tanda tangan bertingkat 3 pihak (*Triple Signoff*): Pembuat Daftar / Operator SKPD, PPK-SKPD / Verifikator Keuangan, dan Bendahara Pengeluaran SKPD.
+- **Dukungan Seluruh Modul Penggajian**:
+  - Tersedia tombol akses langsung pada Rincian Gaji Bulanan (`/payment/detail/(:num)`), Tabel Gaji Bulanan (`/payment`), Rincian THR (`/thr/detail/(:num)`), dan Rincian Gaji-13 (`/gaji13/detail/(:num)`).
+
+---
+
 ## [v2.5.0] - 2026-11-07
 
 ### 🚀 Fitur Baru: Unggah Logo Pemprov Kalimantan Selatan & Kop Surat Laporan Dinamis

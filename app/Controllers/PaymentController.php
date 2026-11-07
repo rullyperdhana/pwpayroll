@@ -570,6 +570,24 @@ class PaymentController extends BaseController
         return view('payment/print_sptjm', $data);
     }
 
+    /**
+     * Cetak Lembar Ceklist & Kendali Kelengkapan Berkas Usulan Pembayaran Gaji.
+     */
+    public function printChecklist(int $id)
+    {
+        $data = $this->loadAuthorizedPayment($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+
+        $rkaModel             = new \App\Models\RkaModel();
+        $data['budget']       = $rkaModel->getBudgetGuard((int) $data['header']['skpd_id'], (string) $data['header']['kode_sub_giat'], (int) $data['header']['year']);
+        $data['summary']      = $this->buildRekapSummary($data['details']);
+        $data['payment_type'] = 'gaji';
+
+        return view('payment/print_checklist', $data);
+    }
+
     public function printSlip(int $id, int $employeeId)
     {
         $data = $this->loadAuthorizedPayment($id);

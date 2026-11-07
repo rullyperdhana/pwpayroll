@@ -147,5 +147,6 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
 
     $routes->get('settings', 'SettingController::index');
     $routes->post('settings/save', 'SettingController::save');
+    $routes->post('settings/reset-logo', 'SettingController::resetLogo');
     $routes->get('settings/backup-db', 'SettingController::backupDb');
 });

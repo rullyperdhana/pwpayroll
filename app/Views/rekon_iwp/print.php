@@ -54,11 +54,7 @@
     <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF (A4)</button>
   </div>
 
-  <div class="kop">
-    <div class="l1"><?= esc($kop1) ?></div>
-    <div class="l2"><?= esc($kop2) ?></div>
-    <div class="l3"><?= esc($kop3) ?></div>
-  </div>
+  <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
   <div class="doc-title">
     LAPORAN REKONSILIASI IURAN JAMINAN KESEHATAN (IWP &amp; BPJS KESEHATAN 5%)<br>

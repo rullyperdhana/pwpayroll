@@ -121,11 +121,7 @@
     <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4)</button>
   </div>
 
-  <div class="kop">
-    <div class="l1"><?= esc($kop1) ?></div>
-    <div class="l2"><?= esc($kop2) ?></div>
-    <div class="l3"><?= esc($kop3) ?></div>
-  </div>
+  <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
   <div class="doc-title">
     REKAPITULASI PEMBAYARAN GAJI KE-13<br>

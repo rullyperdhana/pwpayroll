@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.4.0-blue.svg?style=flat-square" alt="Version v2.4.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.5.0-blue.svg?style=flat-square" alt="Version v2.5.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -94,6 +94,18 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
 - **Proteksi Penguncian Penggajian (Salary Lockout)**:
   - Pegawai berstatus `Pensiun/BUP` otomatis disaring dan dikecualikan dari pemilihan pegawai saat pembuatan daftar gaji.
   - Validasi ketat sisi server (`store()`) pada Gaji Bulanan, Gaji Ke-13, THR, dan Gaji Susulan secara otomatis menolak pembuatan daftar gaji jika terdapat pegawai berstatus pensiun.
+
+### 12. 🏛️ Pengelolaan Logo Resmi Pemprov Kalsel & Kop Laporan Dinamis
+- **Integrasi Aset Lambang Daerah Resmi**:
+  - Menyediakan berkas resmi logo Pemerintah Provinsi Kalimantan Selatan: `public/assets/img/logo-kalsel.svg` (vektor tajam) dan `public/assets/img/logo-kalsel.png` (resolusi tinggi transparansi RGBA).
+- **Pengaturan Tingkat Global & SKPD**:
+  - **Global**: Pengaturan logo di `/settings` (`system_settings.app_logo`) dengan pratinjau interaktif real-time dan tombol pemulihan ke logo standar default.
+  - **SKPD**: Pengaturan logo khusus unit kerja di `/report-settings` (`report_settings.logo_kop`) dengan *intelligent fallback* ke logo Pemprov bila tidak diunggah.
+- **Standardisasi Kop Surat Dokumen Cetak Dinas**:
+  - Format standar tabel 3 sel (Logo 75px, Typography 3 baris terpusat, Spacer 75px) dengan garis ganda resmi (`border-bottom: 3px double #000;`).
+  - Diterapkan pada 12 dokumen cetak: Daftar Pembayaran Gaji, Rekapitulasi (Kulit Gaji), Kwitansi, SPTJM, Slip Gaji, Daftar & Rekap THR, Daftar & Rekap Gaji-13, Rekon IWP BPJS Kesehatan, Kertas Kerja Perencanaan Anggaran DPA SKPD & PPKD, serta SKP Portal Pegawai.
+- **Branding Antarmuka**:
+  - Lambang Pemprov Kalsel menghiasi Sidebar Navigasi dan Halaman Login (Desktop Brand Panel & Mobile Card).
 
 ---
 

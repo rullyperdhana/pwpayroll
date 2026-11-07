@@ -11,7 +11,7 @@ class ReportSettingModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $allowedFields    = [
-        'skpdid', 'kop_surat',
+        'skpdid', 'kop_surat', 'logo_kop',
         'nama_kepala', 'nip_kepala', 'pangkat_kepala', 'jabatan_kepala',
         'nama_bendahara', 'nip_bendahara', 'pangkat_bendahara', 'jabatan_bendahara',
     ];
@@ -30,6 +30,7 @@ class ReportSettingModel extends Model
             'id'                => null,
             'skpdid'            => $skpdId,
             'kop_surat'         => "PEMERINTAH PROVINSI KALIMANTAN SELATAN|{$namaSkpd}|Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan, Banjarbaru",
+            'logo_kop'          => null,
             'nama_kepala'       => '',
             'nip_kepala'        => '',
             'pangkat_kepala'    => '',

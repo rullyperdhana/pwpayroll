@@ -50,11 +50,7 @@
   </div>
 
   <div class="doc-box">
-    <div class="kop">
-      <div class="l1"><?= esc($kop1) ?></div>
-      <div class="l2"><?= esc($kop2) ?></div>
-      <div class="l3"><?= esc($kop3) ?></div>
-    </div>
+    <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
     <div style="text-align:center; margin-bottom:16px;">
       <div style="font-size:13pt; font-weight:bold; text-decoration:underline;">SURAT KETERANGAN PENGHASILAN (SKP)</div>

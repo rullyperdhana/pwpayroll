@@ -29,7 +29,7 @@
 </div>
 <?php endif; ?>
 
-<form action="<?= site_url('report-settings/save') ?>" method="post">
+<form action="<?= site_url('report-settings/save') ?>" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>
   <input type="hidden" name="skpdid" value="<?= (int) $selectedSkpdId ?>">
 
@@ -50,12 +50,43 @@
         <input type="text" name="kop_line3" id="k_l3" class="form-control" value="<?= esc($kop3) ?>">
       </div>
 
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label">Logo Kop Surat Laporan SKPD</label>
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+          <div style="width:58px; height:58px; background:#fff; border:1px solid var(--border); border-radius:6px; display:flex; align-items:center; justify-content:center; padding:4px; flex-shrink:0;">
+            <img id="pv_logo" src="<?= esc(get_report_logo_url($setting)) ?>" alt="Logo Kop" style="max-height:100%; max-width:100%; object-fit:contain;">
+          </div>
+          <div style="flex:1;">
+            <input type="file" name="logo_kop" id="logo_kop_input" class="form-control" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+            <small class="text-muted" style="display:block; margin-top:4px; font-size:0.75rem;">
+              Format: PNG transparan, SVG, JPG (Maks. 5 MB). Jika tidak diunggah, otomatis menggunakan <strong>Logo Standar Pemprov Kalimantan Selatan</strong>.
+            </small>
+          </div>
+        </div>
+        <?php if (! empty($setting['logo_kop'])): ?>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--danger); cursor:pointer; margin-top:6px;">
+            <input type="checkbox" name="remove_logo_kop" value="1">
+            <span>Hapus logo khusus SKPD ini dan kembali ke Logo Standar Pemprov Kalsel</span>
+          </label>
+        <?php endif; ?>
+      </div>
+
       <div style="margin-top:16px;">
         <div class="form-label">Pratinjau Tampilan Kop Cetak:</div>
-        <div style="background:#fff; color:#000; padding:14px 18px; border:1px solid var(--border); border-radius:var(--radius-sm); text-align:center;">
-          <div id="pv_1" style="font-size:0.88rem; font-weight:700; text-transform:uppercase;"><?= esc($kop1) ?></div>
-          <div id="pv_2" style="font-size:1.02rem; font-weight:800; text-transform:uppercase; margin:2px 0;"><?= esc($kop2) ?></div>
-          <div id="pv_3" style="font-size:0.75rem; border-bottom:3px double #000; padding-bottom:8px;"><?= esc($kop3) ?></div>
+        <div style="background:#fff; color:#000; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table style="width:100%; border-collapse:collapse; border-bottom:3px double #000; padding-bottom:8px;">
+            <tr>
+              <td style="width:65px; vertical-align:middle; text-align:center; padding-right:8px;">
+                <img id="pv_kop_img" src="<?= esc(get_report_logo_url($setting)) ?>" alt="Logo Pemprov Kalsel" style="max-height:65px; max-width:55px; object-fit:contain; display:inline-block;">
+              </td>
+              <td style="vertical-align:middle; text-align:center; padding:0 4px;">
+                <div id="pv_1" style="font-size:0.84rem; font-weight:700; text-transform:uppercase; line-height:1.2;"><?= esc($kop1) ?></div>
+                <div id="pv_2" style="font-size:0.98rem; font-weight:800; text-transform:uppercase; margin:2px 0; line-height:1.2;"><?= esc($kop2) ?></div>
+                <div id="pv_3" style="font-size:0.72rem; line-height:1.3;"><?= esc($kop3) ?></div>
+              </td>
+              <td style="width:65px; text-align:center; vertical-align:middle;"></td>
+            </tr>
+          </table>
         </div>
       </div>
 
@@ -133,6 +164,19 @@
   document.getElementById('k_l' + n).addEventListener('input', function () {
     document.getElementById('pv_' + n).textContent = this.value;
   });
+});
+
+document.getElementById('logo_kop_input')?.addEventListener('change', function () {
+  if (this.files && this.files[0]) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var pv1 = document.getElementById('pv_logo');
+      var pv2 = document.getElementById('pv_kop_img');
+      if (pv1) pv1.src = e.target.result;
+      if (pv2) pv2.src = e.target.result;
+    };
+    reader.readAsDataURL(this.files[0]);
+  }
 });
 </script>
 <?= $this->endSection() ?>

@@ -11,7 +11,7 @@
   </a>
 </div>
 
-<form action="<?= site_url('settings/save') ?>" method="post">
+<form action="<?= site_url('settings/save') ?>" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>
 
   <div class="grid-2" style="align-items:start;">
@@ -72,7 +72,7 @@
       <!-- Informasi Versi, Lingkungan & Disaster Recovery -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h3 style="font-size:1rem; font-weight:700; margin:0;"><i class="bi bi-info-circle-fill"></i> 5. Informasi Versi &amp; Cadangan Sistem</h3>
+          <h3 style="font-size:1rem; font-weight:700; margin:0;"><i class="bi bi-info-circle-fill"></i> 6. Informasi Versi &amp; Cadangan Sistem</h3>
           <span class="badge badge-success" style="font-size:0.75rem;"><i class="bi bi-check-circle"></i> Versi Stabil</span>
         </div>
         <div class="table-responsive">
@@ -160,9 +160,47 @@
         </div>
       </div>
 
+      <!-- Logo Resmi Pemerintah Daerah (Pemprov Kalsel) -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:1rem; font-weight:700; margin:0;"><i class="bi bi-image"></i> 4. Logo Resmi Pemerintah Daerah (Pemprov Kalsel)</h3>
+          <span class="badge badge-info" style="font-size:0.75rem;"><i class="bi bi-award-fill"></i> Kop &amp; Branding</span>
+        </div>
+
+        <div style="display:flex; gap:16px; align-items:center; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
+          <div style="width:78px; height:78px; background:#fff; border:1px solid var(--border); border-radius:8px; display:flex; align-items:center; justify-content:center; padding:6px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+            <img id="previewGlobalLogo" src="<?= esc(get_report_logo_url()) ?>" alt="Logo Pemprov Kalsel" style="max-height:100%; max-width:100%; object-fit:contain;">
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--text); margin-bottom:3px;">Lambang Resmi Aktif</div>
+            <div style="font-size:0.78rem; color:var(--text-3); word-break:break-all; margin-bottom:6px;">
+              Path: <code><?= esc($settings['app_logo'] ?? 'assets/img/logo-kalsel.png') ?></code>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-2);">
+              Digunakan secara default pada seluruh Kop Dokumen Cetak SKPD, Slip Gaji, Halaman Login, dan Sidebar Navigasi.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Unggah File Logo Baru (Opsional)</label>
+          <input type="file" name="app_logo_file" id="app_logo_file" class="form-control" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+          <small class="text-muted" style="display:block; margin-top:6px; font-size:0.78rem; line-height:1.4;">
+            Format didukung: <strong>PNG transparan</strong>, <strong>SVG</strong>, <strong>JPG</strong>, <strong>WebP</strong> (Maks. 5 MB).
+          </small>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer; color:var(--text-2);">
+            <input type="checkbox" name="reset_logo" id="reset_logo" value="1">
+            <span>Kembalikan ke Logo Default Resmi Pemprov Kalimantan Selatan (Aset Bawaan)</span>
+          </label>
+        </div>
+      </div>
+
       <!-- Pendaftaran Akun Operator SKPD -->
       <div class="card" style="border-left: 4px solid var(--accent);">
-        <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-person-plus"></i> 4. Pendaftaran Akun Operator SKPD (Registrasi Mandiri)</h3>
+        <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-person-plus"></i> 5. Pendaftaran Akun Operator SKPD (Registrasi Mandiri)</h3>
         <?php $allowReg = $settings['allow_registration'] ?? '1'; ?>
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">Status Form Registrasi Operator Baru (<code>/register</code>)</label>
@@ -378,4 +416,19 @@
     </div>
   </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+document.getElementById('app_logo_file')?.addEventListener('change', function () {
+  if (this.files && this.files[0]) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var pv = document.getElementById('previewGlobalLogo');
+      if (pv) pv.src = e.target.result;
+    };
+    reader.readAsDataURL(this.files[0]);
+  }
+});
+</script>
 <?= $this->endSection() ?>

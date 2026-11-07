@@ -240,11 +240,7 @@ $isDraft = ($status === 'draf');
     </div>
   <?php endif; ?>
 
-  <div class="kop">
-    <div class="l1"><?= esc($kop1) ?></div>
-    <div class="l2"><?= esc($kop2) ?></div>
-    <div class="l3"><?= esc($kop3) ?></div>
-  </div>
+  <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
   <div class="doc-title">
     <?= esc($judulDoc) ?><br>
@@ -510,11 +506,7 @@ $isDraft = ($status === 'draf');
   <!-- ======================================================== -->
   <div class="page-break"></div>
 
-  <div class="kop" style="margin-top:8px;">
-    <div class="l1"><?= esc($kop1) ?></div>
-    <div class="l2"><?= esc($kop2) ?></div>
-    <div class="l3"><?= esc($kop3) ?></div>
-  </div>
+  <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null, ['style' => 'margin-top:8px;']) ?>
 
   <div class="doc-title">
     LAMPIRAN: PENJABARAN ALOKASI PAGU BELANJA GAJI PPPK PARUH WAKTU<br>

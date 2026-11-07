@@ -9,6 +9,43 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.5.0] - 2026-11-07
+
+### 🚀 Fitur Baru: Unggah Logo Pemprov Kalimantan Selatan & Kop Surat Laporan Dinamis
+- **Integrasi Aset Resmi Lambang Daerah Pemprov Kalimantan Selatan**:
+  - Menyediakan berkas logo resmi Pemerintah Provinsi Kalimantan Selatan dalam dua format standar:
+    * `public/assets/img/logo-kalsel.svg` (Vektor murni 31 KB berkualitas tinggi dan tajam pada semua skala cetak).
+    * `public/assets/img/logo-kalsel.png` (Gambar resolusi tinggi 500x698 dengan transparansi RGBA).
+- **Mekanisme Unggah Logo Tingkat Global (Sistem Daerah)**:
+  - Tersedia di halaman **Pengaturan Sistem Global** (`/settings` - `SettingController`).
+  - Berkas unggahan (PNG, SVG, JPG, WebP maks 5 MB) tersimpan di `public/uploads/logo/` dan tercatat pada basis data `system_settings` (`app_logo`).
+  - Dilengkapi kotak pratinjau aktif real-time saat memilih file dan opsi pemulihan (*reset*) ke logo default bawaan sistem.
+- **Mekanisme Unggah Logo Tingkat SKPD / Instansi**:
+  - Tersedia di halaman **Pengaturan Kop Surat & Penandatangan** (`/report-settings` - `MasterController`).
+  - Kolom baru `logo_kop` pada tabel `report_settings`.
+  - Jika SKPD mengunggah logo unit kerja/dinas tersendiri, kop dokumen SKPD tersebut akan menggunakan logo spesifik tersebut. Jika dikosongkan, sistem otomatis menerapkan logo resmi Pemprov Kalimantan Selatan sebagai logo induk (*intelligent fallback*).
+- **Standardisasi Kop Surat Laporan Resmi Seluruh Dokumen Cetak Dinas**:
+  - Mengimplementasikan helper `render_report_kop()` dan `get_report_logo_url()` pada `app/Helpers/payroll_helper.php`.
+  - Struktur kop presisi berbasis tabel 3 sel yang seimbang: Sel kiri (Logo 75px), Sel tengah (3 baris teks hierarki Pemerintah Daerah, Nama SKPD, dan Alamat terpusat), dan Sel kanan (Penyeimbang 75px) dengan garis pembatas ganda (*double bottom border*).
+  - Diterapkan secara menyeluruh pada semua cetakan:
+    1. **Daftar Pembayaran Gaji PPPK-PW** (`/payment/print-daftar/(:num)`)
+    2. **Rekapitulasi Gaji (Kulit Gaji)** (`/payment/print-rekap/(:num)`)
+    3. **Kwitansi SKPD** (`/payment/print-kwitansi/(:num)`)
+    4. **Surat Pernyataan Tanggung Jawab Mutlak (SPTJM)** (`/payment/print-sptjm/(:num)`)
+    5. **Slip Gaji Pegawai** (`/payment/print-slip/(:num)/(:num)`)
+    6. **Daftar Pembayaran THR Keagamaan** (`/thr/print-daftar/(:num)`)
+    7. **Rekapitulasi THR Keagamaan** (`/thr/print-rekap/(:num)`)
+    8. **Daftar Pembayaran Gaji Ke-13** (`/gaji13/print-daftar/(:num)`)
+    9. **Rekapitulasi Gaji Ke-13** (`/gaji13/print-rekap/(:num)`)
+    10. **Laporan Rekonsiliasi IWP BPJS Kesehatan** (`/rekon-iwp/print`)
+    11. **Lembar Kertas Kerja Perencanaan Anggaran Gaji (DPA SKPD & DPA PPKD)** (`/perencanaan-anggaran/print`)
+    12. **Surat Keterangan Penghasilan (SKP)** pada Portal Pegawai (`/portal/cetak-skp`)
+- **Penyempurnaan Identitas Visual Aplikasi (Branding)**:
+  - **Sidebar Navigasi**: Logo resmi Pemprov Kalsel tampil jernih di sebelah nama aplikasi PW-PAYROLL dan pill versi.
+  - **Halaman Login**: Menampilkan lambang resmi pada panel branding desktop dan kartu login versi mobile.
+
+---
+
 ## [v2.4.0] - 2026-11-07
 
 ### 🚀 Fitur Baru: Pengelolaan SK Pensiun & Proteksi Penguncian Daftar Gaji Otomatis

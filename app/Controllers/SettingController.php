@@ -52,9 +52,50 @@ class SettingController extends BaseController
             }
         }
 
-        AuditLogger::log('UPDATE_SETTINGS', 'Memperbarui parameter sistem global (Gaji-13, THR, Pagu Guard)', 'system_settings', null, null, $updated);
+        // Upload Logo Resmi Pemerintah Daerah (Pemprov Kalsel)
+        if ($this->request->getPost('reset_logo') === '1') {
+            $model->setVal('app_logo', 'assets/img/logo-kalsel.png');
+            $updated['app_logo'] = 'assets/img/logo-kalsel.png';
+        } else {
+            $logoFile = $this->request->getFile('app_logo_file');
+            if ($logoFile && $logoFile->isValid() && ! $logoFile->hasMoved()) {
+                $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
+                if (! in_array($logoFile->getMimeType(), $allowedMimes, true)) {
+                    return redirect()->back()->withInput()->with('error', 'Format logo tidak didukung. Harap unggah berkas PNG, JPG, SVG, atau WebP.');
+                }
+                if ($logoFile->getSizeByUnit('mb') > 5) {
+                    return redirect()->back()->withInput()->with('error', 'Ukuran berkas logo melebihi 5 MB.');
+                }
+                $uploadDir = FCPATH . 'uploads/logo/';
+                if (! is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                $ext = $logoFile->getExtension() ?: 'png';
+                $filename = 'logo_pemprov_' . time() . '.' . $ext;
+                $logoFile->move($uploadDir, $filename);
+
+                $model->setVal('app_logo', 'uploads/logo/' . $filename);
+                $updated['app_logo'] = 'uploads/logo/' . $filename;
+            }
+        }
+
+        AuditLogger::log('UPDATE_SETTINGS', 'Memperbarui parameter sistem global dan logo daerah', 'system_settings', null, null, $updated);
 
         return redirect()->to('/settings')->with('success', 'Pengaturan sistem global berhasil diperbarui.');
+    }
+
+    /**
+     * Kembalikan Logo Pemprov ke file aset default.
+     */
+    public function resetLogo()
+    {
+        if (! $this->can('edit', 'settings')) {
+            return redirect()->to('/settings')->with('error', 'Akses ditolak: Anda tidak memiliki izin.');
+        }
+        $model = new SystemSettingModel();
+        $model->setVal('app_logo', 'assets/img/logo-kalsel.png');
+        AuditLogger::log('RESET_LOGO', 'Mengembalikan logo resmi ke default Pemprov Kalimantan Selatan', 'system_settings', null, null, ['app_logo' => 'assets/img/logo-kalsel.png']);
+        return redirect()->to('/settings')->with('success', 'Logo resmi berhasil dikembalikan ke standar Pemerintah Provinsi Kalimantan Selatan.');
     }
 
     /**

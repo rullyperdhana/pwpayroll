@@ -27,7 +27,9 @@
   <!-- Sidebar -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <div class="logo-badge"><i class="bi bi-wallet2"></i></div>
+      <div class="logo-badge" style="background:#fff; border:1px solid var(--border); padding:3px; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <img src="<?= esc(get_report_logo_url()) ?>" alt="Logo Pemprov Kalsel" style="max-height:32px; max-width:32px; object-fit:contain;">
+      </div>
       <div style="flex:1; min-width:0;">
         <div class="app-name">PW-PAYROLL <span class="version-pill"><?= app_version() ?></span></div>
         <div class="sub-name">Pemprov Kalimantan Selatan</div>

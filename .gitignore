@@ -17,6 +17,8 @@ REMOTE/
 # Public user uploads
 /public/uploads/*
 !/public/uploads/.gitkeep
+!/public/uploads/logo/
+!/public/uploads/logo/.gitkeep
 
 # Local temporary scratch scripts & logs
 /scratch/

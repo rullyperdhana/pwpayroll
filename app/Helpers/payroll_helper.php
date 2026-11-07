@@ -117,6 +117,88 @@ if (! function_exists('parse_kop')) {
     }
 }
 
+if (! function_exists('get_report_logo_url')) {
+    function get_report_logo_url(?array $reportSetting = null): string
+    {
+        $toUrl = static function (string $p): string {
+            $p = ltrim($p, '/');
+            return function_exists('base_url') ? base_url($p) : '/' . $p;
+        };
+
+        // 1. SKPD-specific logo from report_settings
+        if (! empty($reportSetting['logo_kop'])) {
+            $path = ltrim((string) $reportSetting['logo_kop'], '/');
+            if (is_file(FCPATH . $path)) {
+                return $toUrl($path);
+            }
+        }
+
+        // 2. Global system setting app_logo
+        static $globalLogo = null;
+        if ($globalLogo === null) {
+            try {
+                if (class_exists('\\Config\\Database')) {
+                    $db = \Config\Database::connect();
+                    $row = $db->table('system_settings')->where('key_name', 'app_logo')->get()->getRowArray();
+                    if ($row && ! empty($row['val'])) {
+                        $globalLogo = ltrim((string) $row['val'], '/');
+                    } else {
+                        $globalLogo = 'assets/img/logo-kalsel.png';
+                    }
+                } else {
+                    $globalLogo = 'assets/img/logo-kalsel.png';
+                }
+            } catch (\Throwable $e) {
+                $globalLogo = 'assets/img/logo-kalsel.png';
+            }
+        }
+
+        if (! empty($globalLogo) && is_file(FCPATH . $globalLogo)) {
+            return $toUrl($globalLogo);
+        }
+
+        // 3. Fallback default asset
+        if (is_file(FCPATH . 'assets/img/logo-kalsel.png')) {
+            return $toUrl('assets/img/logo-kalsel.png');
+        }
+
+        return $toUrl('assets/img/logo-kalsel.svg');
+    }
+}
+
+if (! function_exists('render_report_kop')) {
+    function render_report_kop(string $kop1, string $kop2, string $kop3, ?array $reportSetting = null, array $options = []): string
+    {
+        $escape = static function ($v): string {
+            return function_exists('esc') ? esc($v) : htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        };
+
+        $logoUrl    = get_report_logo_url($reportSetting);
+        $logoWidth  = (int) ($options['logo_width'] ?? 75);
+        $logoHeight = (int) ($options['logo_height'] ?? 80);
+        $extraClass = ! empty($options['class']) ? ' ' . $escape($options['class']) : '';
+        $extraStyle = ! empty($options['style']) ? $escape($options['style']) : '';
+
+        $html  = '<div class="kop' . $extraClass . '" style="' . $extraStyle . '">';
+        $html .= '<table style="width:100%; border:none; border-collapse:collapse; margin:0; padding:0; background:transparent;">';
+        $html .= '<tr>';
+        $html .= '<td style="width:' . $logoWidth . 'px; text-align:center; vertical-align:middle; padding:0 8px 0 0; border:none;">';
+        $html .= '<img src="' . $escape($logoUrl) . '" alt="Logo Pemprov Kalsel" style="max-height:' . $logoHeight . 'px; max-width:' . ($logoWidth - 5) . 'px; object-fit:contain; display:inline-block;">';
+        $html .= '</td>';
+        $html .= '<td style="text-align:center; vertical-align:middle; border:none; padding:0 6px;">';
+        $html .= '<div class="l1">' . $escape($kop1) . '</div>';
+        $html .= '<div class="l2">' . $escape($kop2) . '</div>';
+        $html .= '<div class="l3">' . $escape($kop3) . '</div>';
+        $html .= '</td>';
+        $html .= '<td style="width:' . $logoWidth . 'px; border:none; padding:0;"></td>';
+        $html .= '</tr>';
+        $html .= '</table>';
+        $html .= '</div>';
+
+        return $html;
+    }
+}
+
 if (! function_exists('workflow_label')) {
     function workflow_label(?string $status): string
     {

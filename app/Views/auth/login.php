@@ -37,19 +37,20 @@
     @media (max-width: 900px) {
       .auth-grid { grid-template-columns: 1fr; }
       .brand-panel { display: none; }
+      .mobile-brand-logo { display: flex !important; }
     }
   </style>
 </head>
 <body>
   <main class="auth-grid">
     <section class="brand-panel">
-      <div style="display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.25rem;">
-        <div style="width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.25);">
-          <i class="bi bi-wallet2"></i>
+      <div style="display:flex; align-items:center; gap:14px; font-weight:800; font-size:1.25rem;">
+        <div style="width:48px; height:48px; border-radius:12px; display:grid; place-items:center; background:#fff; border:1px solid rgba(255,255,255,.3); padding:4px; box-shadow:0 4px 12px rgba(0,0,0,0.12);">
+          <img src="<?= esc(get_report_logo_url()) ?>" alt="Logo Pemprov Kalsel" style="max-height:38px; max-width:38px; object-fit:contain;">
         </div>
         <div>
           <div>PW-PAYROLL</div>
-          <div style="font-size:0.78rem; font-weight:500; opacity:.85;">Pemerintah Provinsi Kalimantan Selatan</div>
+          <div style="font-size:0.78rem; font-weight:500; opacity:.9;">Pemerintah Provinsi Kalimantan Selatan</div>
         </div>
       </div>
 
@@ -70,6 +71,16 @@
 
     <section class="auth-panel">
       <div class="auth-card">
+        <div class="mobile-brand-logo" style="display:none; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--border);">
+          <div style="width:42px; height:42px; border-radius:10px; background:#fff; border:1px solid var(--border); display:grid; place-items:center; padding:4px;">
+            <img src="<?= esc(get_report_logo_url()) ?>" alt="Logo Pemprov Kalsel" style="max-height:34px; max-width:34px; object-fit:contain;">
+          </div>
+          <div>
+            <div style="font-weight:800; font-size:1.05rem; line-height:1.2;">PW-PAYROLL</div>
+            <div style="font-size:0.75rem; color:var(--text-3);">Pemprov Kalimantan Selatan</div>
+          </div>
+        </div>
+
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <h2 style="font-size:1.5rem; font-weight:800; letter-spacing:-.02em;">Selamat Datang</h2>
           <button type="button" id="theme-toggle" class="btn btn-secondary btn-icon" title="Ganti Tema">

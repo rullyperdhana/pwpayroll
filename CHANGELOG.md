@@ -28,6 +28,8 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
   - Format pengesahan tanda tangan bertingkat 3 pihak (*Triple Signoff*): Pembuat Daftar / Operator SKPD, PPK-SKPD / Verifikator Keuangan, dan Bendahara Pengeluaran SKPD.
 - **Dukungan Seluruh Modul Penggajian**:
   - Tersedia tombol akses langsung pada Rincian Gaji Bulanan (`/payment/detail/(:num)`), Tabel Gaji Bulanan (`/payment`), Rincian THR (`/thr/detail/(:num)`), dan Rincian Gaji-13 (`/gaji13/detail/(:num)`).
+- **Perbaikan Bug (*Bug Fix*)**:
+  - Mengatasi galat `BadMethodCallException: Call to undefined method App\Models\RkaModel::getBudgetGuard` dengan menambahkan method `getBudgetGuard()` pada `RkaModel` serta memprioritaskan pemanggilan `getBudgetSummary()` berbasis `rka_id` pada `PaymentController`, `ThrController`, dan `Gaji13Controller`.
 
 ---
 

@@ -581,7 +581,10 @@ class PaymentController extends BaseController
         }
 
         $rkaModel             = new \App\Models\RkaModel();
-        $data['budget']       = $rkaModel->getBudgetGuard((int) $data['header']['skpd_id'], (string) $data['header']['kode_sub_giat'], (int) $data['header']['year']);
+        $rkaId                = (int) ($data['header']['rka_id'] ?? 0);
+        $data['budget']       = $rkaId > 0
+            ? $rkaModel->getBudgetSummary($rkaId, (int) $data['header']['year'])
+            : $rkaModel->getBudgetGuard((int) ($data['header']['skpd_id'] ?? 0), (string) ($data['header']['kode_sub_giat'] ?? ''), (int) ($data['header']['year'] ?? date('Y')));
         $data['summary']      = $this->buildRekapSummary($data['details']);
         $data['payment_type'] = 'gaji';
 

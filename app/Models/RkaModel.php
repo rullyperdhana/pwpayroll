@@ -97,4 +97,30 @@ class RkaModel extends Model
             'persen'    => $persen,
         ];
     }
+
+    /**
+     * Dapatkan ringkasan pagu & realisasi berdasarkan SKPD, Kode Sub-Kegiatan, dan Tahun.
+     */
+    public function getBudgetGuard(int $skpdId, string $kodeSubGiat, int $year): array
+    {
+        $row = $this->db->table('rka_settings r')
+            ->select('r.id')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->where('pt.skpd_id', $skpdId)
+            ->where('r.kode_sub_giat', $kodeSubGiat)
+            ->where('r.tahun', $year)
+            ->get()
+            ->getRowArray();
+
+        if ($row && ! empty($row['id'])) {
+            return $this->getBudgetSummary((int) $row['id'], $year);
+        }
+
+        return [
+            'pagu'      => 0.0,
+            'realisasi' => 0.0,
+            'sisa'      => 0.0,
+            'persen'    => 0.0,
+        ];
+    }
 }

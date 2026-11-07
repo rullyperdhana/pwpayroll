@@ -458,7 +458,10 @@ class Gaji13Controller extends BaseController
         $details  = $model->getDetails($id);
         $repModel = new ReportSettingModel();
         $rkaModel = new \App\Models\RkaModel();
-        $budget   = $rkaModel->getBudgetGuard((int) $header['skpd_id'], (string) $header['kode_sub_giat'], (int) $header['year']);
+        $rkaId    = (int) ($header['rka_id'] ?? 0);
+        $budget   = $rkaId > 0
+            ? $rkaModel->getBudgetSummary($rkaId, (int) $header['year'])
+            : $rkaModel->getBudgetGuard((int) ($header['skpd_id'] ?? 0), (string) ($header['kode_sub_giat'] ?? ''), (int) ($header['year'] ?? date('Y')));
         $summary  = $this->buildRekapSummary($details);
 
         return view('payment/print_checklist', [

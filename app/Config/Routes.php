@@ -50,6 +50,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('payment/store', 'PaymentController::store');
     $routes->get('payment/detail/(:num)', 'PaymentController::detail/$1');
     $routes->post('payment/workflow/(:num)', 'PaymentController::updateWorkflow/$1');
+    $routes->post('payment/broadcast-wa/(:num)', 'PaymentController::broadcastWa/$1');
     $routes->get('payment/export-bank/(:num)', 'PaymentController::exportBankCms/$1');
     $routes->post('payment/delete/(:num)', 'PaymentController::delete/$1');
     $routes->get('payment/print-daftar/(:num)', 'PaymentController::printDaftar/$1');
@@ -67,6 +68,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('thr/store', 'ThrController::store');
     $routes->get('thr/detail/(:num)', 'ThrController::detail/$1');
     $routes->post('thr/workflow/(:num)', 'ThrController::updateWorkflow/$1');
+    $routes->post('thr/broadcast-wa/(:num)', 'ThrController::broadcastWa/$1');
     $routes->get('thr/export-bank/(:num)', 'ThrController::exportBankCms/$1');
     $routes->get('thr/print-daftar/(:num)', 'ThrController::printDaftar/$1');
     $routes->get('thr/print-rekap/(:num)', 'ThrController::printRekap/$1');
@@ -80,6 +82,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('gaji13/store', 'Gaji13Controller::store');
     $routes->get('gaji13/detail/(:num)', 'Gaji13Controller::detail/$1');
     $routes->post('gaji13/workflow/(:num)', 'Gaji13Controller::updateWorkflow/$1');
+    $routes->post('gaji13/broadcast-wa/(:num)', 'Gaji13Controller::broadcastWa/$1');
     $routes->get('gaji13/export-bank/(:num)', 'Gaji13Controller::exportBankCms/$1');
     $routes->get('gaji13/print-daftar/(:num)', 'Gaji13Controller::printDaftar/$1');
     $routes->get('gaji13/print-rekap/(:num)', 'Gaji13Controller::printRekap/$1');
@@ -107,12 +110,20 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('report-settings/save', 'MasterController::saveReportSettings');
 });
 
-// Pengawasan Kepatuhan Multi-Unit & Rekon IWP BPJS Kesehatan
+// Pengawasan Kepatuhan Multi-Unit, Executive BI Dashboard, Rekon IWP & Audit Rekening
 $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('monitoring', 'MonitoringController::index');
     $routes->get('rekon-iwp', 'RekonIwpController::index');
     $routes->get('rekon-iwp/print', 'RekonIwpController::print');
     $routes->get('rekon-iwp/export', 'RekonIwpController::export');
+
+    // Executive BI Dashboard Monitoring Realisasi Belanja Pegawai
+    $routes->get('executive-dashboard', 'ExecutiveController::index');
+    $routes->get('executive-dashboard/print', 'ExecutiveController::print');
+
+    // Audit Rekening Bank Kalsel (Anti-Fraud)
+    $routes->get('audit-rekening', 'AuditController::rekening');
+    $routes->get('audit-rekening/buku-tabungan/(:segment)', 'AuditController::downloadBukuTabungan/$1');
 
     // Modul Perencanaan Anggaran Belanja PPPK-PW & Iuran Pemda (Admin BPKAD Only)
     $routes->get('perencanaan-anggaran', 'PerencanaanAnggaranController::index');
@@ -151,5 +162,6 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
     $routes->get('settings', 'SettingController::index');
     $routes->post('settings/save', 'SettingController::save');
     $routes->post('settings/reset-logo', 'SettingController::resetLogo');
+    $routes->post('settings/test-wa', 'SettingController::testWa');
     $routes->get('settings/backup-db', 'SettingController::backupDb');
 });

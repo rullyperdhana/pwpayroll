@@ -195,6 +195,7 @@ class PegawaiController extends BaseController
             'nama_rekening' => trim((string) ($this->request->getPost('nama_rekening') ?: $nama)),
             'npwp'          => trim((string) $this->request->getPost('npwp')) ?: null,
             'no_bpjs'       => trim((string) $this->request->getPost('no_bpjs')) ?: null,
+            'no_hp'         => trim((string) $this->request->getPost('no_hp')) ?: null,
             'status_ptkp'   => trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0')),
             'status_aktif'  => $statusAktif,
             'tgl_nonaktif'  => $tglNonaktif,
@@ -213,10 +214,52 @@ class PegawaiController extends BaseController
             $payload['file_sk_pensiun'] = $uploadedSkPensiun;
         }
 
+        // Upload berkas scan/foto Buku Tabungan Bank Kalsel jika diunggah
+        $uploadedBukuTabungan = null;
+        $fileBuku = $this->request->getFile('file_buku_tabungan');
+        if ($fileBuku && $fileBuku->isValid() && ! $fileBuku->hasMoved()) {
+            $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (in_array($fileBuku->getMimeType(), $allowedMimes, true) && $fileBuku->getSizeByUnit('mb') <= 10) {
+                $uploadDir = FCPATH . 'uploads/buku_tabungan/';
+                if (! is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                $cleanNip             = preg_replace('/[^0-9A-Za-z]/', '', $nip);
+                $uploadedBukuTabungan = 'TABUNGAN_' . $cleanNip . '_' . time() . '.' . $fileBuku->getExtension();
+                $fileBuku->move($uploadDir, $uploadedBukuTabungan);
+            }
+        }
+
         if ($id > 0 && $existing) {
+            // Anti-Fraud Audit Trail: Deteksi perubahan rekening bank
+            $oldRek = trim((string) ($existing['no_rekening'] ?? ''));
+            $newRek = trim((string) ($payload['no_rekening'] ?? ''));
+            if ($oldRek !== '' && $newRek !== '' && $oldRek !== $newRek) {
+                $alasanRek = trim((string) $this->request->getPost('alasan_ubah_rekening')) ?: 'Perubahan nomor rekening pegawai';
+                (new \App\Models\BankAccountLogModel())->insert([
+                    'employee_id'         => $id,
+                    'nip'                 => $nip,
+                    'nama'                => $nama,
+                    'skpd_id'             => $idskpd,
+                    'nama_skpd'           => $namaSkpd,
+                    'bank_lama'           => (string) ($existing['nama_bank'] ?? 'BANK KALSEL'),
+                    'no_rek_lama'         => $oldRek,
+                    'nama_rek_lama'       => (string) ($existing['nama_rekening'] ?? $existing['nama']),
+                    'bank_baru'           => (string) ($payload['nama_bank'] ?? 'BANK KALSEL'),
+                    'no_rek_baru'         => $newRek,
+                    'nama_rek_baru'       => (string) ($payload['nama_rekening'] ?? $nama),
+                    'alasan'              => $alasanRek,
+                    'file_buku_tabungan'  => $uploadedBukuTabungan,
+                    'changed_by_user_id'  => (int) ($this->session->get('user_id') ?? 0),
+                    'changed_by_username' => (string) ($this->session->get('username') ?? 'system'),
+                    'ip_address'          => (string) $this->request->getIPAddress(),
+                    'created_at'          => date('Y-m-d H:i:s'),
+                ]);
+            }
+
             $pegawaiModel->update($id, $payload);
 
-            $auditFields = ['idskpd', 'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'no_rekening', 'status_ptkp', 'status_aktif'];
+            $auditFields = ['idskpd', 'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'no_rekening', 'no_hp', 'status_ptkp', 'status_aktif'];
             $oldDiff     = [];
             $newDiff     = [];
             foreach ($auditFields as $af) {

@@ -41,11 +41,17 @@
 
     <nav class="sidebar-menu">
       <!-- 1. EKSEKUTIF & PENGAWASAN -->
-      <?php if ($canAccess('dashboard') || $canAccess('monitoring') || $canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <?php if ($canAccess('dashboard') || $canAccess('executive-dashboard') || $canAccess('monitoring') || $canAccess('rekon-iwp') || $canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
       <div class="menu-category"><i class="bi bi-speedometer2"></i> Eksekutif &amp; Pengawasan</div>
       <?php if ($canAccess('dashboard')): ?>
       <a href="<?= site_url('dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>">
         <i class="bi bi-grid-1x2"></i> <span>Dashboard Utama</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('executive-dashboard') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <a href="<?= site_url('executive-dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'executive-dashboard' ? 'active' : '' ?>">
+        <i class="bi bi-speedometer2"></i> <span>Executive BI Dashboard</span>
+        <span class="badge badge-success" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">BI</span>
       </a>
       <?php endif; ?>
       <?php if ($canAccess('monitoring')): ?>
@@ -56,6 +62,11 @@
       <?php if ($canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
       <a href="<?= site_url('rekon-iwp') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rekon-iwp' ? 'active' : '' ?>">
         <i class="bi bi-shield-check"></i> <span>Rekon IWP BPJS</span>
+      </a>
+      <?php endif; ?>
+      <?php if ($canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <a href="<?= site_url('audit-rekening') ?>" class="nav-item <?= ($activeMenu ?? '') === 'audit-rekening' ? 'active' : '' ?>">
+        <i class="bi bi-shield-lock-fill"></i> <span>Audit Rekening Bank</span>
       </a>
       <?php endif; ?>
       <?php endif; ?>

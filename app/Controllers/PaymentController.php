@@ -320,10 +320,16 @@ class PaymentController extends BaseController
         $rkaModel = new RkaModel();
         $budget   = $rkaModel->getBudgetSummary((int) $data['header']['rka_id'], (int) $data['header']['year']);
 
+        $waLogModel = new \App\Models\WaNotificationLogModel();
+        $waStats    = $waLogModel->getStatsByPayment($id, 'gaji');
+        $waLogs     = $waLogModel->getLogsByPayment($id, 'gaji', 50);
+
         return $this->render('payment/detail', array_merge($data, $this->buildRekapSummary($data['details']), [
             'title'      => 'Rincian Pembayaran Gaji #' . $id,
             'activeMenu' => 'payment',
             'budget'     => $budget,
+            'waStats'    => $waStats,
+            'waLogs'     => $waLogs,
         ]));
     }
 
@@ -416,6 +422,18 @@ class PaymentController extends BaseController
 
         $paymentModel->update($id, $upd);
 
+        $waInfo = '';
+        if ($newStatus === 'sp2d' && $currentStatus !== 'sp2d') {
+            try {
+                $broadcastRes = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'gaji');
+                if (($broadcastRes['sent'] ?? 0) > 0) {
+                    $waInfo = " Notifikasi WhatsApp SP2D Cair otomatis terkirim ke {$broadcastRes['sent']} pegawai.";
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'WA Broadcast Error: ' . $e->getMessage());
+            }
+        }
+
         AuditLogger::log(
             'WORKFLOW_PAYMENT',
             "Memperbarui status pencairan Gaji #{$id} ({$header['nama_skpd']}) menjadi " . workflow_label($newStatus),
@@ -425,7 +443,31 @@ class PaymentController extends BaseController
             ['workflow_status' => $newStatus, 'no_spp' => $noSpp, 'no_spm' => $noSpm, 'no_sp2d' => $noSp2d]
         );
 
-        return redirect()->to('/payment/detail/' . $id)->with('success', $actionMessage);
+        return redirect()->to('/payment/detail/' . $id)->with('success', $actionMessage . $waInfo);
+    }
+
+    /**
+     * Broadcast manual notifikasi WhatsApp SP2D Cair ke seluruh pegawai.
+     */
+    public function broadcastWa(int $id)
+    {
+        $paymentModel = new PaymentModel();
+        $header       = $paymentModel->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/payment')->with('error', 'Data tidak ditemukan atau akses ditolak.');
+        }
+
+        if (($header['workflow_status'] ?? '') !== 'sp2d') {
+            return redirect()->back()->with('error', 'Broadcast WhatsApp hanya dapat dikirim jika status pembayaran sudah SP2D Cair.');
+        }
+
+        try {
+            $res = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'gaji');
+            $msg = "Hasil Broadcast WhatsApp: {$res['sent']} terkirim, {$res['failed']} gagal, {$res['no_phone']} tanpa nomor WA (Total {$res['total']} pegawai).";
+            return redirect()->to('/payment/detail/' . $id)->with('success', $msg);
+        } catch (\Throwable $e) {
+            return redirect()->to('/payment/detail/' . $id)->with('error', 'Gagal mengirim broadcast WhatsApp: ' . $e->getMessage());
+        }
     }
 
     /**

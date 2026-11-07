@@ -9,6 +9,48 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.6.0] - 2026-11-07
+
+### 🚀 Tiga Fitur Unggulan Baru: Audit Rekening Anti-Fraud, WhatsApp Gateway SP2D, & Executive BI Dashboard
+
+#### 1. Pengawasan Khusus Perubahan Rekening Bank (Anti-Fraud & Audit Trail Rekening Bank Kalsel)
+- **Tabel Audit Khusus (`bank_account_logs`)**:
+  - Rekam jejak terperinci setiap kali terjadi perubahan nomor rekening pegawai: nomor rekening lama vs baru, nama pemilik lama vs baru, nama bank lama vs baru, alasan perubahan, operator, waktu (WITA), dan IP address.
+  - Dukungan unggah berkas fisik bukti scan / foto Buku Tabungan Bank Kalsel (`public/uploads/buku_tabungan/`) sebagai bukti keabsahan mutasi rekening.
+- **Deteksi Rekening Ganda / Rekening Bersama (*Duplicate Bank Account Anomaly*)**:
+  - Algoritma pencarian real-time untuk mendeteksi nomor rekening yang terdaftar pada lebih dari 1 pegawai aktif di seluruh SKPD Pemprov Kalsel.
+  - Peringatan sistem dini (*Anti-Fraud Alert*) untuk mencegah penyaluran gaji fiktif atau transfer ganda.
+- **Antarmuka Audit Trail Rekening (`/audit-rekening`)**:
+  - Halaman audit khusus dengan tab *Riwayat Perubahan Rekening* dan tab *Deteksi Rekening Ganda*.
+  - Dilengkapi filter SKPD, pencarian kata kunci, serta tautan pengunduhan / pratinjau scan buku tabungan pegawai.
+
+#### 2. Pelayanan Pegawai — Notifikasi WhatsApp Gateway saat SP2D Cair
+- **Integrasi WhatsApp Gateway Multi-Provider (`WhatsAppGateway.php`)**:
+  - Mendukung provider populer Fonnte, Wablas, dan Generic REST API HTTP POST dengan normalisasi otomatis nomor ponsel Indonesia (`08...` / `+62...` -> `628...`).
+  - Dilengkapi *Mode Simulasi Sandbox* jika token belum diisi admin, sehingga proses pengujian aman tanpa risiko error ataupun pengurangan kuota pesan.
+- **Broadcast Otomatis & Manual saat SP2D Terbit**:
+  - Saat Admin BPKAD mengesahkan pencairan menjadi `SP2D Cair` pada Gaji Bulanan, THR, atau Gaji-13, sistem otomatis memicu pengiriman pesan WhatsApp kepada seluruh pegawai yang memiliki nomor HP aktif.
+  - Tombol pengiriman ulang (*Broadcast Manual*) tersedia di halaman Rincian Pembayaran (`/payment/detail/(:num)`, `/thr/detail/(:num)`, `/gaji13/detail/(:num)`).
+- **Template Pesan Dinamis & Variabel**:
+  - Template pesan dapat dikonfigurasi melalui menu Pengaturan Global (`/settings`) dengan placeholder dinamis: `{nama}`, `{nip}`, `{bulan}`, `{tahun}`, `{nominal}`, `{no_rekening}`, `{nama_skpd}`, `{no_sp2d}`, `{tgl_sp2d}`, dan `{link_slip}`.
+- **Riwayat Log Pesan (`wa_notification_logs`) & Fitur Uji Koneksi**:
+  - Setiap percobaan pengiriman tercatat statusnya (*sent / failed* beserta respons gateway dan waktu kirim).
+  - Formulir uji coba pengiriman pesan tes langsung ke nomor HP admin di menu Pengaturan Sistem (`/settings`).
+
+#### 3. Analitik Eksekutif — Executive BI Dashboard Monitoring Realisasi Belanja Pegawai
+- **Pusat Analitik & Pemantauan Serapan APBD (`/executive-dashboard`)**:
+  - Kartu Indikator Kinerja Utama (KPI): Pagu Belanja Pegawai APBD, Total Realisasi SP2D Cair, Sisa Pagu Anggaran, Persentase Serapan, Jumlah Pegawai Aktif, dan Rata-rata Take Home Pay (Netto).
+  - Grafik Tren Pengeluaran Bulanan interaktif (12 bulan anggaran: Januari s/d Desember) dengan perbandingan komposisi Gaji Rutin, THR, dan Gaji-13.
+- **Analisis Komposisi Klaster Sektor Layanan Publik**:
+  - Pengelompokan strategis: Sektor Pendidikan & Kebudayaan, Sektor Kesehatan & Rumah Sakit, serta Sektor Teknis, Operasional & Administrasi Daerah.
+  - Membandingkan alokasi pagu, serapan realisasi, dan jumlah pegawai pada tiap sektor.
+- **Leaderboard & Matriks Kepatuhan Pengajuan SKPD**:
+  - Pemeringkatan serapan pagu, jumlah pegawai, dan status tahapan verifikasi pengajuan SKPD (*SP2D Cair, Verifikasi SKPD, Draft, Belum Mengajukan*) dengan fitur pencarian real-time.
+- **Cetak Ringkasan Eksekutif Resmi A4 Landscape (`/executive-dashboard/print`)**:
+  - Format dokumen cetak ringkasan eksekutif 1 halaman A4 Landscape siap edar lengkap dengan Kop Surat Resmi Pemprov Kalsel, tabel indikator makro, tabel bulanan, dan kolom tanda tangan pengesahan pimpinan.
+
+---
+
 ## [v2.5.1] - 2026-11-07
 
 ### 🚀 Fitur Baru: Lembar Kendali & Ceklist Kelengkapan Berkas Usulan Pembayaran Gaji

@@ -264,13 +264,19 @@ class Gaji13Controller extends BaseController
             return redirect()->to('/gaji13')->with('error', 'Data Gaji Ke-13 tidak ditemukan.');
         }
 
-        $repModel = new ReportSettingModel();
+        $repModel   = new ReportSettingModel();
+        $waLogModel = new \App\Models\WaNotificationLogModel();
+        $waStats    = $waLogModel->getStatsByPayment($id, 'gaji13');
+        $waLogs     = $waLogModel->getLogsByPayment($id, 'gaji13', 50);
+
         return $this->render('gaji13/detail', [
             'title'         => 'Rincian Gaji Ke-13 #' . $id,
             'activeMenu'    => 'gaji13',
             'header'        => $header,
             'details'       => $model->getDetails($id),
             'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+            'waStats'       => $waStats,
+            'waLogs'        => $waLogs,
         ]);
     }
 
@@ -343,9 +349,45 @@ class Gaji13Controller extends BaseController
             'updated_at'      => date('Y-m-d H:i:s'),
         ]);
 
+        $waInfo = '';
+        if ($newStatus === 'sp2d' && $currentStatus !== 'sp2d') {
+            try {
+                $broadcastRes = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'gaji13');
+                if (($broadcastRes['sent'] ?? 0) > 0) {
+                    $waInfo = " Notifikasi WhatsApp SP2D Cair otomatis terkirim ke {$broadcastRes['sent']} pegawai.";
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'WA Gaji13 Broadcast Error: ' . $e->getMessage());
+            }
+        }
+
         AuditLogger::log('WORKFLOW_GAJI13', "Update status Gaji Ke-13 #{$id} -> " . workflow_label($newStatus), 'tb_gaji13', $id);
 
-        return redirect()->to('/gaji13/detail/' . $id)->with('success', $actionMsg);
+        return redirect()->to('/gaji13/detail/' . $id)->with('success', $actionMsg . $waInfo);
+    }
+
+    /**
+     * Broadcast manual notifikasi WhatsApp SP2D Cair ke seluruh pegawai penerima Gaji Ke-13.
+     */
+    public function broadcastWa(int $id)
+    {
+        $model  = new Gaji13Model();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji13')->with('error', 'Data tidak ditemukan atau akses ditolak.');
+        }
+
+        if (($header['workflow_status'] ?? '') !== 'sp2d') {
+            return redirect()->back()->with('error', 'Broadcast WhatsApp hanya dapat dikirim jika status pembayaran sudah SP2D Cair.');
+        }
+
+        try {
+            $res = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'gaji13');
+            $msg = "Hasil Broadcast WhatsApp Gaji Ke-13: {$res['sent']} terkirim, {$res['failed']} gagal, {$res['no_phone']} tanpa nomor WA (Total {$res['total']} pegawai).";
+            return redirect()->to('/gaji13/detail/' . $id)->with('success', $msg);
+        } catch (\Throwable $e) {
+            return redirect()->to('/gaji13/detail/' . $id)->with('error', 'Gagal mengirim broadcast WhatsApp: ' . $e->getMessage());
+        }
     }
 
     public function exportBankCms(int $id)

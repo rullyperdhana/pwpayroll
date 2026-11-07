@@ -69,6 +69,68 @@
         </div>
       </div>
 
+      <!-- Gateway WhatsApp Notifikasi Pegawai (Pelayanan SP2D Cair) -->
+      <div class="card" style="border-left: 4px solid #10b981;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
+            <i class="bi bi-whatsapp" style="color:#10b981;"></i> 3. Gateway WhatsApp Notifikasi Pegawai (SP2D Cair)
+          </h3>
+          <span class="badge badge-success" style="font-size:0.75rem;"><i class="bi bi-lightning-charge-fill"></i> Notifikasi Otomatis</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Status Gateway WhatsApp</label>
+            <?php $waEn = $settings['wa_enabled'] ?? '1'; ?>
+            <select name="wa_enabled" class="form-select">
+              <option value="1" <?= $waEn === '1' ? 'selected' : '' ?>>Aktif (Kirim notifikasi saat SP2D Cair)</option>
+              <option value="0" <?= $waEn !== '1' ? 'selected' : '' ?>>Nonaktif (Matikan layanan pesan)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Penyedia Gateway (Provider)</label>
+            <?php $waProv = $settings['wa_provider'] ?? 'fonnte'; ?>
+            <select name="wa_provider" class="form-select">
+              <option value="fonnte" <?= $waProv === 'fonnte' ? 'selected' : '' ?>>Fonnte (Rekomendasi Indonesia)</option>
+              <option value="wablas" <?= $waProv === 'wablas' ? 'selected' : '' ?>>Wablas</option>
+              <option value="generic" <?= $waProv === 'generic' ? 'selected' : '' ?>>Generic HTTP POST / REST API</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">URL Endpoint API Gateway</label>
+          <input type="text" name="wa_api_url" class="form-control" value="<?= esc($settings['wa_api_url'] ?? 'https://api.fonnte.com/send') ?>" placeholder="https://api.fonnte.com/send">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">API Token / Kunci Otorisasi</label>
+          <input type="password" name="wa_api_token" class="form-control" value="<?= esc($settings['wa_api_token'] ?? '') ?>" placeholder="Masukkan API Token / Authorization Bearer (Kosongkan jika simulasi)">
+          <small class="text-muted" style="display:block; margin-top:4px;">
+            <i class="bi bi-shield-check"></i> Jika token dikosongkan, sistem berjalan dalam <strong>Mode Simulasi Sandbox</strong> (aman untuk uji coba tanpa pulsa/kredit terpotong).
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Template Pesan Gaji Bulanan</label>
+          <textarea name="wa_template_gaji" class="form-control" rows="3"><?= esc($settings['wa_template_gaji'] ?? 'Yth. Bpk/Ibu {nama} (NIP. {nip}), Gaji PPPK-PW Anda bulan {bulan} {tahun} sebesar {nominal} telah dicairkan ke rekening Bank Kalsel Anda ({no_rekening}) melalui SP2D No. {no_sp2d} tgl {tgl_sp2d}. Cek slip digital Anda di: {link_slip}.') ?></textarea>
+          <small class="text-muted" style="display:block; margin-top:4px; font-size:0.75rem;">
+            Placeholder: <code>{nama}</code>, <code>{nip}</code>, <code>{bulan}</code>, <code>{tahun}</code>, <code>{nominal}</code>, <code>{no_rekening}</code>, <code>{nama_skpd}</code>, <code>{no_sp2d}</code>, <code>{tgl_sp2d}</code>, <code>{link_slip}</code>
+          </small>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Template THR Keagamaan</label>
+            <textarea name="wa_template_thr" class="form-control" rows="3"><?= esc($settings['wa_template_thr'] ?? 'Yth. Bpk/Ibu {nama}, THR Keagamaan PPPK-PW TA {tahun} sebesar {nominal} telah dicairkan ke rekening Bank Kalsel ({no_rekening}). Terima kasih.') ?></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Template Gaji Ke-13</label>
+            <textarea name="wa_template_gaji13" class="form-control" rows="3"><?= esc($settings['wa_template_gaji13'] ?? 'Yth. Bpk/Ibu {nama}, Gaji Ke-13 PPPK-PW TA {tahun} sebesar {nominal} telah dicairkan ke rekening Bank Kalsel ({no_rekening}). Terima kasih.') ?></textarea>
+          </div>
+        </div>
+      </div>
+
       <!-- Informasi Versi, Lingkungan & Disaster Recovery -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -222,6 +284,31 @@
     </div>
   </div>
 </form>
+
+<!-- Card Uji Coba Pengiriman Pesan WhatsApp (Test Gateway) -->
+<div class="card" style="margin-top:20px; border-left:4px solid #059669;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+    <div>
+      <h3 style="font-size:1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-send-check" style="color:#059669;"></i> Uji Coba Pengiriman Pesan WhatsApp (Test Gateway Connection)
+      </h3>
+      <p style="font-size:0.8rem; color:var(--text-3); margin-top:3px; margin-bottom:0;">
+        Kirim pesan tes ke nomor ponsel Anda untuk memastikan API Token dan URL Gateway berfungsi dengan baik.
+      </p>
+    </div>
+  </div>
+
+  <form action="<?= site_url('settings/test-wa') ?>" method="post" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+    <?= csrf_field() ?>
+    <div style="flex:1; min-width:240px;">
+      <label class="form-label">Nomor WhatsApp Tujuan Uji Coba</label>
+      <input type="text" name="test_phone" class="form-control" placeholder="Contoh: 08123456789 atau 628123456789" required>
+    </div>
+    <button type="submit" class="btn" style="background:#059669; color:#fff; font-weight:700; padding:9px 18px;">
+      <i class="bi bi-send-fill"></i> Kirim Pesan Tes WhatsApp
+    </button>
+  </form>
+</div>
 
 <!-- Modal Changelog / Catatan Versi -->
 <div id="modalChangelog" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:20px;">

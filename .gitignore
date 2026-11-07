@@ -19,6 +19,10 @@ REMOTE/
 !/public/uploads/.gitkeep
 !/public/uploads/logo/
 !/public/uploads/logo/.gitkeep
+!/public/uploads/buku_tabungan/
+!/public/uploads/buku_tabungan/.gitkeep
+!/public/uploads/sk_pensiun/
+!/public/uploads/sk_pensiun/.gitkeep
 
 # Local temporary scratch scripts & logs
 /scratch/

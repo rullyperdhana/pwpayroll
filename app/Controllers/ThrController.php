@@ -270,8 +270,11 @@ class ThrController extends BaseController
             return redirect()->to('/thr')->with('error', 'Data THR tidak ditemukan atau akses ditolak.');
         }
 
-        $repModel = new ReportSettingModel();
-        $rkaModel = new RkaModel();
+        $repModel   = new ReportSettingModel();
+        $rkaModel   = new RkaModel();
+        $waLogModel = new \App\Models\WaNotificationLogModel();
+        $waStats    = $waLogModel->getStatsByPayment($id, 'thr');
+        $waLogs     = $waLogModel->getLogsByPayment($id, 'thr', 50);
 
         return $this->render('thr/detail', [
             'title'         => 'Rincian THR Keagamaan #' . $id,
@@ -280,6 +283,8 @@ class ThrController extends BaseController
             'details'       => $model->getDetails($id),
             'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
             'budget'        => $rkaModel->getBudgetSummary((int) $header['rka_id'], (int) $header['year']),
+            'waStats'       => $waStats,
+            'waLogs'        => $waLogs,
         ]);
     }
 
@@ -352,6 +357,18 @@ class ThrController extends BaseController
             'updated_at'      => date('Y-m-d H:i:s'),
         ]);
 
+        $waInfo = '';
+        if ($newStatus === 'sp2d' && $currentStatus !== 'sp2d') {
+            try {
+                $broadcastRes = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'thr');
+                if (($broadcastRes['sent'] ?? 0) > 0) {
+                    $waInfo = " Notifikasi WhatsApp SP2D Cair otomatis terkirim ke {$broadcastRes['sent']} pegawai.";
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'WA THR Broadcast Error: ' . $e->getMessage());
+            }
+        }
+
         AuditLogger::log(
             'WORKFLOW_THR',
             "Memperbarui status pencairan THR #{$id} ({$header['nama_skpd']}) menjadi " . workflow_label($newStatus),
@@ -361,7 +378,31 @@ class ThrController extends BaseController
             ['workflow_status' => $newStatus, 'no_sp2d' => $noSp2d]
         );
 
-        return redirect()->to('/thr/detail/' . $id)->with('success', $actionMsg);
+        return redirect()->to('/thr/detail/' . $id)->with('success', $actionMsg . $waInfo);
+    }
+
+    /**
+     * Broadcast manual notifikasi WhatsApp SP2D Cair ke seluruh pegawai penerima THR.
+     */
+    public function broadcastWa(int $id)
+    {
+        $model  = new ThrModel();
+        $header = $model->getFullHeader($id);
+        if (! $header || ! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/thr')->with('error', 'Data tidak ditemukan atau akses ditolak.');
+        }
+
+        if (($header['workflow_status'] ?? '') !== 'sp2d') {
+            return redirect()->back()->with('error', 'Broadcast WhatsApp hanya dapat dikirim jika status pembayaran sudah SP2D Cair.');
+        }
+
+        try {
+            $res = \App\Libraries\WhatsAppGateway::broadcastPayment($id, 'thr');
+            $msg = "Hasil Broadcast WhatsApp THR: {$res['sent']} terkirim, {$res['failed']} gagal, {$res['no_phone']} tanpa nomor WA (Total {$res['total']} pegawai).";
+            return redirect()->to('/thr/detail/' . $id)->with('success', $msg);
+        } catch (\Throwable $e) {
+            return redirect()->to('/thr/detail/' . $id)->with('error', 'Gagal mengirim broadcast WhatsApp: ' . $e->getMessage());
+        }
     }
 
     public function exportBankCms(int $id)

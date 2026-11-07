@@ -15,7 +15,7 @@ class PegawaiModel extends Model
         'agama', 'nik', 'golru', 'tmt_golru', 'jabatan', 'eselon', 'jenis_jabatan',
         'tmt_jabatan', 'skpd', 'upt', 'satker', 'mk_thn', 'mk_bln', 'tk_ijazah',
         'nm_pendidikan', 'th_lulus', 'usia', 'usia_bup', 'keterangan',
-        'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs',
+        'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs', 'no_hp',
         'status_ptkp', 'status_aktif', 'tgl_nonaktif',
         'no_sk_pensiun', 'tgl_sk_pensiun', 'tmt_pensiun', 'file_sk_pensiun',
         'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'created_at', 'updated_at',

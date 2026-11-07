@@ -192,9 +192,9 @@
       </div>
     </div>
 
-    <div class="grid-3">
+    <div class="grid-4">
       <div class="form-group">
-        <label class="form-label">Status PTKP (Perhitungan PPh 21 TER)</label>
+        <label class="form-label">Status PTKP (PPh 21 TER)</label>
         <?php $ptkpVal = old('status_ptkp', $p['status_ptkp'] ?? 'TK/0'); ?>
         <select name="status_ptkp" id="f_ptkp" class="form-select">
           <?php foreach ($ptkpOptions as $code => $lbl): ?>
@@ -208,9 +208,34 @@
       </div>
       <div class="form-group">
         <label class="form-label">Nomor Kartu BPJS Kesehatan</label>
-        <input type="text" name="no_bpjs" class="form-control" value="<?= esc(old('no_bpjs', $p['no_bpjs'] ?? '')) ?>" placeholder="13 digit No. JKN BPJS">
+        <input type="text" name="no_bpjs" class="form-control" value="<?= esc(old('no_bpjs', $p['no_bpjs'] ?? '')) ?>" placeholder="13 digit No. JKN">
+      </div>
+      <div class="form-group">
+        <label class="form-label"><i class="bi bi-whatsapp" style="color:#059669;"></i> Nomor WhatsApp / HP</label>
+        <input type="text" name="no_hp" class="form-control" value="<?= esc(old('no_hp', $p['no_hp'] ?? '')) ?>" placeholder="08xxxxxxxxxx">
       </div>
     </div>
+
+    <?php if (! empty($p['id']) && ! empty($p['no_rekening'])): ?>
+    <div style="margin-top:14px; background:var(--field); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:var(--radius-sm); padding:12px 16px;">
+      <div style="font-weight:700; font-size:0.88rem; color:var(--text); display:flex; align-items:center; gap:6px; margin-bottom:8px;">
+        <i class="bi bi-shield-lock-fill" style="color:var(--accent);"></i> Kontrol Pengawasan Rekening Bank (Anti-Fraud Audit)
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-3); margin-bottom:10px;">
+        Jika Anda mengubah Nomor Rekening di atas, sistem akan mencatat riwayat perubahan ke Audit Trail Rekening Bank. Harap lengkapi alasan dan bukti pendukung.
+      </div>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Alasan Perubahan Rekening</label>
+          <input type="text" name="alasan_ubah_rekening" class="form-control" placeholder="Contoh: Buku tabungan hilang / Rekening dorman">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Upload Scan/Foto Buku Tabungan Baru (Opsional)</label>
+          <input type="file" name="file_buku_tabungan" class="form-control" accept="image/jpeg,image/png,application/pdf">
+        </div>
+      </div>
+    </div>
+    <?php endif; ?>
   </div>
 
   <!-- Card 3: Komponen Gaji & Kalkulator Pajak Otomatis -->

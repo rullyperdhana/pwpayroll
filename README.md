@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.5.1-blue.svg?style=flat-square" alt="Version v2.5.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.6.0-blue.svg?style=flat-square" alt="Version v2.6.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -114,6 +114,39 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
   - **15 Butir Uji Kelengkapan**: Dibagi menjadi 5 kelompok verifikasi (Dokumen Utama SPJ, Penyaluran Rekening Bank Kalsel & CMS Payroll, Kepatuhan BPJS Kesehatan & PPh 21 TER, Keabsahan Data Pegawai & Pengendalian Pensiun BUP/Mutasi, serta Ketersediaan Pagu Kas DPA).
   - Checkbox interaktif di browser, tombol cepat *"Centang Semua"*, kotak kesimpulan verifikasi (*Lengkap / Dikembalikan*), dan pengesahan bertingkat 3 pihak (Pembuat Daftar, PPK-SKPD, dan Bendahara Pengeluaran).
   - Terintegrasi langsung pada modul Gaji Bulanan, THR Keagamaan, dan Gaji Ke-13.
+
+### 14. 🛡️ Pengawasan Khusus Rekening Bank Kalsel (Anti-Fraud & Audit Trail)
+- **Tabel Log Khusus Mutasi Rekening (`bank_account_logs`)**:
+  - Rekam jejak lengkap per pegawai saat nomor rekening diubah: nomor rekening lama vs baru, nama pemilik rekening lama vs baru, nama bank lama vs baru, alasan perubahan, operator pengubah, IP address, dan stempel waktu WITA.
+  - Dukungan unggah berkas fisik scan / foto Buku Tabungan Bank Kalsel pegawai di `public/uploads/buku_tabungan/`.
+- **Deteksi Anomali Rekening Ganda (*Duplicate Account Anomaly*)**:
+  - Deteksi otomatis jika sebuah nomor rekening digunakan bersama oleh lebih dari satu pegawai aktif.
+  - Memberikan indikator peringatan bahaya (*Anti-Fraud Alert*) untuk mengantisipasi rekening fiktif atau salah input data.
+- **Menu Audit Antarmuka (`/audit-rekening`)**:
+  - Tersedia tab *Riwayat Perubahan Rekening* dan tab *Deteksi Rekening Ganda* dengan filter SKPD, pencarian kata kunci, serta tombol unduh scan buku tabungan.
+
+### 15. 📱 Pelayanan Pegawai — Notifikasi WhatsApp Gateway (SP2D Cair)
+- **Integrasi Multi-Provider Gateway**:
+  - Mendukung provider Fonnte, Wablas, dan Generic REST API dengan normalisasi format nomor HP internasional Indonesia (`628...`).
+  - Dilengkapi *Mode Simulasi Sandbox* otomatis jika token API belum diisi admin.
+- **Broadcast Otomatis & Manual**:
+  - Otomatis terkirim ke seluruh pegawai dalam daftar pembayaran saat status pencairan disahkan menjadi `SP2D Cair` oleh Admin BPKAD.
+  - Tombol pengiriman ulang manual (*Broadcast WhatsApp*) di halaman Rincian Pembayaran Gaji, THR, dan Gaji-13.
+- **Template Pesan Dinamis**:
+  - Mendukung placeholder variabel: `{nama}`, `{nip}`, `{bulan}`, `{tahun}`, `{nominal}`, `{no_rekening}`, `{nama_skpd}`, `{no_sp2d}`, `{tgl_sp2d}`, dan `{link_slip}`.
+- **Log Riwayat Pengiriman & Uji Coba**:
+  - Riwayat pengiriman tercatat di `wa_notification_logs` dan formulir pengujian koneksi (*Test WhatsApp*) di menu `/settings`.
+
+### 16. 📈 Executive BI Dashboard Monitoring Realisasi Belanja Pegawai
+- **Pusat Analitik Serapan APBD (`/executive-dashboard`)**:
+  - Indikator Kinerja Utama (KPI): Pagu Belanja Pegawai, Realisasi SP2D Cair, Sisa Pagu, Persentase Serapan, Jumlah Pegawai Aktif, dan Rata-rata Take Home Pay (Netto).
+  - Grafik tren pengeluaran bulanan 12 bulan anggaran (Januari s/d Desember) membandingkan realisasi Gaji Rutin, THR, dan Gaji-13.
+- **Analisis Klaster Sektor Strategis**:
+  - Klaster Pendidikan & Kebudayaan, Klaster Kesehatan & Rumah Sakit, serta Klaster Teknis, Operasional & Administrasi Daerah.
+- **Leaderboard Kepatuhan Pengajuan SKPD**:
+  - Peringkat serapan anggaran, jumlah pegawai, dan status tahapan pengajuan dokumen SKPD (*SP2D Cair, Verifikasi SKPD, Draft, Belum Mengajukan*).
+- **Cetak Ringkasan Eksekutif Resmi A4 Landscape (`/executive-dashboard/print`)**:
+  - Format cetak 1 halaman A4 Landscape resmi lengkap dengan Kop Surat Pemprov Kalsel, tabel indikator makro, tabel bulanan, dan kolom tanda tangan pengesahan pimpinan.
 
 ---
 

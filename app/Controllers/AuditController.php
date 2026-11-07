@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\AuditLogModel;
+use App\Models\BankAccountLogModel;
+use App\Models\SkpdModel;
 
 class AuditController extends BaseController
 {
@@ -31,4 +33,54 @@ class AuditController extends BaseController
             'search'       => $search ?? '',
         ]);
     }
+
+    /**
+     * Audit Trail Perubahan Nomor Rekening Bank Kalsel & Deteksi Rekening Ganda.
+     */
+    public function rekening()
+    {
+        if (! $this->canAccess('audit-rekening') && ! $this->canAccess('audit-logs') && ! $this->isSuper && ! $this->isAdminBpkad) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin melihat audit rekening.');
+        }
+
+        $logModel = new BankAccountLogModel();
+        $search   = trim((string) $this->request->getGet('q')) ?: null;
+        $skpdId   = (int) $this->request->getGet('skpd_id') ?: null;
+
+        $scopedIds = $this->allowedSkpdIds;
+
+        $logs       = $logModel->getLogs($skpdId, $search, $scopedIds, 150);
+        $duplicates = $logModel->getDuplicateAccounts($scopedIds);
+        $skpdList   = $this->getScopedSkpdDropdown();
+
+        return $this->render('audit/rekening', [
+            'title'        => 'Pengawasan & Audit Rekening Bank Kalsel',
+            'activeMenu'   => 'audit-rekening',
+            'logs'         => $logs,
+            'duplicates'   => $duplicates,
+            'skpdList'     => $skpdList,
+            'search'       => $search ?? '',
+            'selectedSkpd' => $skpdId,
+        ]);
+    }
+
+    /**
+     * Unduh berkas scan/foto buku tabungan pendukung perubahan rekening.
+     */
+    public function downloadBukuTabungan(string $filename)
+    {
+        if (! $this->canAccess('audit-rekening') && ! $this->canAccess('audit-logs') && ! $this->isSuper && ! $this->isAdminBpkad && ! $this->isKoordinator) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
+        }
+
+        $cleanFilename = basename($filename);
+        $filepath      = FCPATH . 'uploads/buku_tabungan/' . $cleanFilename;
+
+        if (! file_exists($filepath)) {
+            return redirect()->back()->with('error', 'Berkas buku tabungan tidak ditemukan di server.');
+        }
+
+        return $this->response->download($filepath, null);
+    }
 }
+

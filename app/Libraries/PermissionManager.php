@@ -43,6 +43,22 @@ class PermissionManager
                 'icon'     => 'bi-shield-check',
                 'actions'  => ['view', 'export'],
             ],
+            'executive-dashboard' => [
+                'category' => 'Eksekutif & Pengawasan',
+                'name'     => 'Executive BI Dashboard',
+                'desc'     => 'Analitik makro belanja pegawai, tren serapan bulanan, klaster sektor & leaderboard SKPD',
+                'url'      => '/executive-dashboard',
+                'icon'     => 'bi-speedometer2',
+                'actions'  => ['view', 'export'],
+            ],
+            'audit-rekening' => [
+                'category' => 'Eksekutif & Pengawasan',
+                'name'     => 'Audit Rekening Bank',
+                'desc'     => 'Audit trail perubahan rekening Bank Kalsel & deteksi anomali rekening ganda pegawai',
+                'url'      => '/audit-rekening',
+                'icon'     => 'bi-shield-lock-fill',
+                'actions'  => ['view', 'export'],
+            ],
 
             // 2. Kepegawaian (SDM)
             'pegawai' => [
@@ -217,7 +233,7 @@ class PermissionManager
                 $row['can_export'] = in_array('export', $mDef['actions'], true) ? 1 : 0;
                 $row['can_verify'] = in_array('verify', $mDef['actions'], true) ? 1 : 0;
             } elseif ($role === 'admin') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
@@ -229,14 +245,14 @@ class PermissionManager
                 if (in_array($mKey, ['perencanaan-anggaran', 'rka', 'pptk', 'users'], true)) {
                     $row['can_delete'] = 1;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
                     $row['can_export'] = 1;
                 }
                 if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {
                     $row['can_verify'] = 1;
                 }
             } elseif ($role === 'koordinator') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk'], true)) {
@@ -248,7 +264,7 @@ class PermissionManager
                 if (in_array($mKey, ['rka', 'pptk'], true)) {
                     $row['can_delete'] = 0;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan'], true)) {
                     $row['can_export'] = 1;
                 }
                 if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {

@@ -40,6 +40,13 @@ class SettingController extends BaseController
             'thr_reference_month',
             'budget_guard_mode',
             'allow_registration',
+            'wa_enabled',
+            'wa_provider',
+            'wa_api_url',
+            'wa_api_token',
+            'wa_template_gaji',
+            'wa_template_thr',
+            'wa_template_gaji13',
         ];
 
         $updated = [];
@@ -96,6 +103,31 @@ class SettingController extends BaseController
         $model->setVal('app_logo', 'assets/img/logo-kalsel.png');
         AuditLogger::log('RESET_LOGO', 'Mengembalikan logo resmi ke default Pemprov Kalimantan Selatan', 'system_settings', null, null, ['app_logo' => 'assets/img/logo-kalsel.png']);
         return redirect()->to('/settings')->with('success', 'Logo resmi berhasil dikembalikan ke standar Pemerintah Provinsi Kalimantan Selatan.');
+    }
+
+    /**
+     * Uji coba pengiriman pesan WhatsApp Gateway.
+     */
+    public function testWa()
+    {
+        if (! $this->can('edit', 'settings')) {
+            return redirect()->to('/settings')->with('error', 'Akses ditolak.');
+        }
+
+        $phone = trim((string) $this->request->getPost('test_phone'));
+        if (empty($phone)) {
+            return redirect()->to('/settings')->with('error', 'Nomor WhatsApp tujuan tes tidak boleh kosong.');
+        }
+
+        $msg = "Halo! Ini adalah pesan uji coba WhatsApp Gateway dari Sistem PW-PAYROLL Pemerintah Provinsi Kalimantan Selatan (" . date('d/m/Y H:i:s') . " WITA). Layanan aktif dan siap digunakan.";
+
+        $res = \App\Libraries\WhatsAppGateway::sendSingle($phone, $msg);
+        if ($res['success']) {
+            $simText = ! empty($res['simulated']) ? ' (Mode Simulasi Sandbox - Token belum diisi)' : '';
+            return redirect()->to('/settings')->with('success', 'Uji coba pesan WhatsApp berhasil dikirim ke ' . $phone . $simText);
+        }
+
+        return redirect()->to('/settings')->with('error', 'Gagal mengirim pesan WhatsApp: ' . ($res['message'] ?? 'Error gateway'));
     }
 
     /**

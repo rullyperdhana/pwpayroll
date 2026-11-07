@@ -211,6 +211,59 @@
   </form>
 </div>
 
+<!-- Card Pelayanan Pegawai: Notifikasi WhatsApp Gateway (SP2D Cair) -->
+<div class="card" style="border-left: 4px solid #10b981;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <h3 style="font-size:1rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-whatsapp" style="color:#10b981; font-size:1.2rem;"></i> Pelayanan Pegawai — Notifikasi WhatsApp Gateway (SP2D Cair)
+      </h3>
+      <p style="font-size:0.8rem; color:var(--text-3); margin-top:3px; margin-bottom:0;">
+        Pengiriman pesan konfirmasi pencairan gaji ke rekening Bank Kalsel &amp; tautan slip digital langsung ke nomor WhatsApp pegawai.
+      </p>
+    </div>
+    <div>
+      <?php if ($wf === 'sp2d'): ?>
+        <form action="<?= site_url('payment/broadcast-wa/' . $header['id']) ?>" method="post" onsubmit="return confirm('Kirim notifikasi WhatsApp ke seluruh pegawai dalam daftar pembayaran ini?');" style="display:inline;">
+          <?= csrf_field() ?>
+          <button type="submit" class="btn btn-sm" style="background:#10b981; color:#fff; border:none; font-weight:700;">
+            <i class="bi bi-broadcast"></i> Broadcast Pesan WhatsApp
+          </button>
+        </form>
+      <?php else: ?>
+        <button type="button" class="btn btn-sm btn-secondary" disabled title="Notifikasi otomatis aktif setelah status menjadi SP2D Cair">
+          <i class="bi bi-lock-fill"></i> Broadcast Terkunci (Menunggu SP2D)
+        </button>
+      <?php endif; ?>
+    </div>
+  </div>
+
+  <?php if (! empty($waStats) && $waStats['total'] > 0): ?>
+    <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); display:flex; gap:20px; flex-wrap:wrap; align-items:center;">
+      <div style="font-size:0.82rem;">
+        <span style="color:var(--text-3);">Terkirim:</span>
+        <strong style="color:#10b981;"><?= (int) $waStats['sent'] ?></strong>
+      </div>
+      <div style="font-size:0.82rem;">
+        <span style="color:var(--text-3);">Gagal:</span>
+        <strong style="color:#ef4444;"><?= (int) $waStats['failed'] ?></strong>
+      </div>
+      <div style="font-size:0.82rem;">
+        <span style="color:var(--text-3);">Total Riwayat:</span>
+        <strong><?= (int) $waStats['total'] ?></strong>
+      </div>
+      <div style="font-size:0.82rem;">
+        <span style="color:var(--text-3);">Terakhir Dikirim:</span>
+        <span><?= $waStats['last_sent'] ? esc($waStats['last_sent']) . ' WITA' : '-' ?></span>
+      </div>
+    </div>
+  <?php else: ?>
+    <div style="margin-top:12px; font-size:0.8rem; color:var(--text-3);">
+      <i class="bi bi-info-circle"></i> Belum ada notifikasi WhatsApp yang dikirim untuk daftar pembayaran ini. Notifikasi akan terkirim otomatis saat status disahkan menjadi SP2D Cair, atau dapat dikirim ulang sewaktu-waktu melalui tombol di atas.
+    </div>
+  <?php endif; ?>
+</div>
+
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
     <h3 style="font-size:1rem; font-weight:700;">Daftar Nominatif Pegawai Penerima (<?= count($details) ?> Orang)</h3>

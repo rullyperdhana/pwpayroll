@@ -648,5 +648,6 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 <p align="center">
   <strong>Ditetapkan di Banjarbaru, Provinsi Kalimantan Selatan</strong><br>
   <strong>TIM PENGEMBANG SISTEM PENGGAJIAN TERPADU PEMPROV KALSEL</strong><br>
-  <em>Versi Dokumen: 2.7.0 — Tahun Anggaran 2027</em>
+  <em>Versi Dokumen: 2.7.1 — Tahun Anggaran 2027</em>
 </p>
+

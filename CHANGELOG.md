@@ -9,6 +9,39 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.7.1] - 2026-11-07
+
+### ⚡ Optimalisasi Performa, Indeks Database & Peningkatan Keamanan Data
+
+#### 1. Indeks Database Komprehensif (Akselerasi Query & JOIN)
+- **`pegawai_pw`**: Penambahan 6 indeks strategis: `idx_pegawai_idskpd (idskpd)`, `idx_pegawai_status_aktif (status_aktif)`, compound index `idx_pegawai_skpd_status (idskpd, status_aktif)`, `idx_pegawai_nik (nik)`, `idx_pegawai_no_rek (no_rekening)`, dan `idx_pegawai_tgl_lahir (tgl_lahir)`. Mengeliminasi full table scan pada 6.322 data pegawai dan mempercepat load halaman Master Pegawai serta kalkulasi BUP.
+- **`tb_payment`, `tb_thr`, `tb_gaji13`**: Penambahan indeks `idx_payment_wf (workflow_status)` dan compound `idx_payment_year_wf (year, workflow_status)`.
+- **`sub_kegiatan` & `kegiatan`**: Penambahan indeks `idx_sub_giat_giat (id_giat)`, `idx_sub_giat_kode (kode_sub_giat)`, dan `idx_giat_kode (kode_giat)` pada 2.590 data sub-kegiatan APBD.
+- **`rka_settings` & `pptk_settings`**: Penambahan indeks relasi `idx_rka_pptk (pptk_id)`, `idx_rka_tahun (tahun)`, `idx_pptk_skpd (skpd_id)`, dan `idx_pptk_tahun (tahun)` untuk mempercepat seluruh operasi query JOIN pada daftar gaji dan Budget Guard.
+- **`skpd` & `users`**: Penambahan indeks `idx_skpd_kode`, `idx_skpd_is_skpd`, `idx_users_role`, dan `idx_users_status`.
+- **`riwayat_mutasi_pegawai`**: Penambahan indeks `idx_mutasi_dari (dari_skpd_id)` dan `idx_mutasi_ke (ke_skpd_id)`.
+- Seluruh indeks telah diterapkan pada database aktif dan disinkronkan ke dalam berkas `database_schema.sql`.
+
+#### 2. Kerapian Paginasi & Pengurangan Beban Memori (*Lightweight Pagination*)
+- **Paginasi Dinamis Master Pegawai (`/pegawai`)**: Dukungan dropdown pemilih jumlah data per halaman (15, 25, 50, 100 data) dengan navigasi halaman terstruktur dan informasi rentang baris akurat.
+- **Optimalisasi Kolom SELECT (`PegawaiModel::getFiltered`)**: Memilih kolom data spesifik yang diperlukan oleh tampilan antarmuka dan menghindari pengambilan kolom teks besar yang tidak digunakan untuk menghemat memori PHP.
+- **Paginasi Modul Penggajian (`/payment`)**: Menerapkan `getPaginatedList` dan `getTotalsSummary` sehingga kartu akumulasi nominal tetap menampilkan grand total keseluruhan secara instan tanpa membebani memori rendering tabel.
+- **Paginasi Audit Rekening (`/audit-rekening`)**: Menerapkan `getLogsPaginated` dan navigasi halaman terstruktur pada riwayat mutasi rekening bank.
+
+#### 3. Penguatan Keamanan Data (*Data Security Hardening*)
+- **Aktivasi Global CSRF Protection (`Config\Filters.php`)**: Mengaktifkan filter `csrf` pada seluruh request POST untuk mencegah serangan Cross-Site Request Forgery.
+- **Aktivasi SecureHeaders Filter (`Config\Filters.php`)**: Mengaktifkan pengiriman header keamanan HTTP standar OWASP:
+  - `X-Frame-Options: SAMEORIGIN` (mencegah Clickjacking).
+  - `X-Content-Type-Options: nosniff` (mencegah MIME type sniffing).
+  - `X-Download-Options: noopen`.
+  - `X-Permitted-Cross-Domain-Policies: none`.
+  - `Referrer-Policy: same-origin`.
+- **Aktivasi InvalidChars Filter (`Config\Filters.php`)**: Melindungi parameter input dari karakter kontrol low-byte dan null byte injection.
+- **Pencegahan Kebocoran Hash Password (`UserModel::getUsersWithSkpd`)**: Mengecualikan kolom `password` dari query pemilihan daftar pengguna sehingga hash tidak pernah terkirim ke layer antarmuka.
+- **Graceful CSRF Redirection (`Config\Security.php`)**: Mengatur `$redirect = true` agar formulir kedaluwarsa diarahkan kembali secara ramah pengguna dengan pesan peringatan.
+
+---
+
 ## [v2.7.0] - 2026-11-07
 
 ### 🚀 Fitur Baru: Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW)

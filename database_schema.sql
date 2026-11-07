@@ -40,7 +40,8 @@ CREATE TABLE `kegiatan` (
   `id_giat` int NOT NULL AUTO_INCREMENT,
   `kode_giat` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `nama_giat` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`id_giat`)
+  PRIMARY KEY (`id_giat`),
+  KEY `idx_giat_kode` (`kode_giat`)
 ) ENGINE=InnoDB AUTO_INCREMENT=636 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Dumping data for table `kegiatan`
@@ -756,7 +757,13 @@ CREATE TABLE `pegawai_pw` (
   PRIMARY KEY (`id`),
   KEY `idx_nama` (`nama`),
   KEY `idx_skpd` (`skpd`),
-  KEY `nip` (`nip`) USING BTREE
+  KEY `nip` (`nip`) USING BTREE,
+  KEY `idx_pegawai_idskpd` (`idskpd`),
+  KEY `idx_pegawai_status_aktif` (`status_aktif`),
+  KEY `idx_pegawai_skpd_status` (`idskpd`, `status_aktif`),
+  KEY `idx_pegawai_nik` (`nik`),
+  KEY `idx_pegawai_no_rek` (`no_rekening`),
+  KEY `idx_pegawai_tgl_lahir` (`tgl_lahir`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6323 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -816,7 +823,9 @@ CREATE TABLE `pptk_settings` (
   `pangkat_pptk` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `skpd_id` int NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_pptk_skpd` (`skpd_id`),
+  KEY `idx_pptk_tahun` (`tahun`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -860,7 +869,9 @@ CREATE TABLE `riwayat_mutasi_pegawai` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_mutasi_pegawai` (`pegawai_id`),
-  KEY `idx_mutasi_tgl` (`tgl_efektif`)
+  KEY `idx_mutasi_tgl` (`tgl_efektif`),
+  KEY `idx_mutasi_dari` (`dari_skpd_id`),
+  KEY `idx_mutasi_ke` (`ke_skpd_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -877,7 +888,9 @@ CREATE TABLE `rka_settings` (
   `pagu_anggaran` decimal(20,2) DEFAULT '0.00',
   `tahun` varchar(4) COLLATE utf8mb4_general_ci NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_rka_pptk` (`pptk_id`),
+  KEY `idx_rka_tahun` (`tahun`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -975,7 +988,9 @@ CREATE TABLE `skpd` (
   `kode_skpd` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `nama_skpd` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_skpd` int NOT NULL,
-  PRIMARY KEY (`id_skpd`)
+  PRIMARY KEY (`id_skpd`),
+  KEY `idx_skpd_kode` (`kode_skpd`),
+  KEY `idx_skpd_is_skpd` (`is_skpd`)
 ) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Dumping data for table `skpd`
@@ -1110,7 +1125,9 @@ CREATE TABLE `sub_kegiatan` (
   `id_giat` int NOT NULL,
   `kode_sub_giat` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `nama_sub_giat` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`id_sub_giat`)
+  PRIMARY KEY (`id_sub_giat`),
+  KEY `idx_sub_giat_giat` (`id_giat`),
+  KEY `idx_sub_giat_kode` (`kode_sub_giat`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6517 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Dumping data for table `sub_kegiatan`
@@ -3781,7 +3798,8 @@ CREATE TABLE `tb_gaji13` (
   `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_year` (`year`),
-  KEY `idx_rka_id` (`rka_id`)
+  KEY `idx_rka_id` (`rka_id`),
+  KEY `idx_gaji13_wf` (`workflow_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Header pembayaran Gaji-13';
 
 -- --------------------------------------------------------
@@ -3888,6 +3906,8 @@ CREATE TABLE `tb_payment` (
   KEY `idx_month` (`month`),
   KEY `idx_payment_date` (`payment_date`),
   KEY `idx_rka_id` (`rka_id`),
+  KEY `idx_payment_wf` (`workflow_status`),
+  KEY `idx_payment_year_wf` (`year`, `workflow_status`),
   CONSTRAINT `fk_payment_rka` FOREIGN KEY (`rka_id`) REFERENCES `rka_settings` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -3938,7 +3958,8 @@ CREATE TABLE `tb_thr` (
   `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_thr_year` (`year`),
-  KEY `idx_thr_rka_id` (`rka_id`)
+  KEY `idx_thr_rka_id` (`rka_id`),
+  KEY `idx_thr_wf` (`workflow_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Header pembayaran THR Keagamaan';
 
 -- --------------------------------------------------------
@@ -4003,7 +4024,9 @@ CREATE TABLE `users` (
   `profile_photo` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`),
-  UNIQUE KEY `email` (`email`)
+  UNIQUE KEY `email` (`email`),
+  KEY `idx_users_role` (`role`),
+  KEY `idx_users_status` (`status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=555 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

@@ -28,7 +28,16 @@ class PegawaiModel extends Model
         ?array $skpdIds = null,
         ?string $statusAktif = null
     ): array {
-        $this->select('pegawai_pw.*, skpd.nama_skpd')
+        $this->select('
+            pegawai_pw.id, pegawai_pw.idskpd, pegawai_pw.nip, pegawai_pw.nama, pegawai_pw.nik,
+            pegawai_pw.jabatan, pegawai_pw.golru, pegawai_pw.skpd, pegawai_pw.upt, pegawai_pw.satker,
+            pegawai_pw.status_ptkp, pegawai_pw.status_aktif, pegawai_pw.no_rekening, pegawai_pw.nama_bank,
+            pegawai_pw.nama_rekening, pegawai_pw.npwp, pegawai_pw.no_bpjs, pegawai_pw.gapok,
+            pegawai_pw.tunjangan, pegawai_pw.potongan, pegawai_pw.pajak, pegawai_pw.iwp,
+            pegawai_pw.no_sk_pensiun, pegawai_pw.tgl_sk_pensiun, pegawai_pw.tmt_pensiun,
+            pegawai_pw.file_sk_pensiun, pegawai_pw.tgl_nonaktif, pegawai_pw.tgl_lahir,
+            skpd.nama_skpd
+        ')
              ->join('skpd', 'skpd.id_skpd = pegawai_pw.idskpd', 'left');
 
         if (! empty($skpdIds)) {

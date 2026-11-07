@@ -49,7 +49,12 @@ class AuditController extends BaseController
 
         $scopedIds = $this->allowedSkpdIds;
 
-        $logs       = $logModel->getLogs($skpdId, $search, $scopedIds, 150);
+        $perPage = (int) ($this->request->getGet('per_page') ?: 25);
+        if (! in_array($perPage, [15, 25, 50, 100], true)) {
+            $perPage = 25;
+        }
+
+        $logs       = $logModel->getLogsPaginated($skpdId, $search, $scopedIds, $perPage);
         $duplicates = $logModel->getDuplicateAccounts($scopedIds);
         $skpdList   = $this->getScopedSkpdDropdown();
 
@@ -57,10 +62,13 @@ class AuditController extends BaseController
             'title'        => 'Pengawasan & Audit Rekening Bank Kalsel',
             'activeMenu'   => 'audit-rekening',
             'logs'         => $logs,
+            'pager'        => $logModel->pager,
+            'totalLogs'    => $logModel->pager->getTotal('default'),
             'duplicates'   => $duplicates,
             'skpdList'     => $skpdList,
             'search'       => $search ?? '',
             'selectedSkpd' => $skpdId,
+            'perPage'      => $perPage,
         ]);
     }
 

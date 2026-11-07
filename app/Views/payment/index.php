@@ -81,6 +81,16 @@
       <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Sub-kegiatan, penerima, atau No. SP2D...">
     </div>
 
+    <div style="min-width:115px;">
+      <label class="form-label">Tampilkan</label>
+      <select name="per_page" class="form-select" onchange="this.form.submit()">
+        <option value="15" <?= ($perPage ?? 25) === 15 ? 'selected' : '' ?>>15 / hal</option>
+        <option value="25" <?= ($perPage ?? 25) === 25 ? 'selected' : '' ?>>25 / hal</option>
+        <option value="50" <?= ($perPage ?? 25) === 50 ? 'selected' : '' ?>>50 / hal</option>
+        <option value="100" <?= ($perPage ?? 25) === 100 ? 'selected' : '' ?>>100 / hal</option>
+      </select>
+    </div>
+
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Terapkan</button>
       <?php if ($filterMonth || $filterSkpd || ! empty($filterWorkflow) || $search !== ''): ?>
@@ -162,5 +172,19 @@
       </tbody>
     </table>
   </div>
+
+  <?php if (! empty($pager) && $pager->getPageCount('default') > 0): ?>
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+    <div style="font-size:0.84rem; color:var(--text-2);">
+      Menampilkan <?= count($payments) ?> dari total <strong><?= number_format((int) ($totalPayments ?? count($payments)), 0, ',', '.') ?></strong> berkas pembayaran
+      <?php if ($pager->getPageCount('default') > 1): ?>
+        <span style="color:var(--text-3); margin-left:6px;">(Halaman <?= $pager->getCurrentPage('default') ?> dari <?= $pager->getPageCount('default') ?>)</span>
+      <?php endif; ?>
+    </div>
+    <div class="pagination-wrapper">
+      <?= $pager->links('default', 'default_full') ?>
+    </div>
+  </div>
+  <?php endif; ?>
 </div>
 <?= $this->endSection() ?>

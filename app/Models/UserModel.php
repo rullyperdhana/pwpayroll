@@ -26,7 +26,9 @@ class UserModel extends Model
     public function getUsersWithSkpd(?string $status = null, ?string $search = null): array
     {
         $builder = $this->db->table('users u')
-            ->select('u.*, s.nama_skpd, s.kode_skpd')
+            ->select('u.id, u.username, u.email, u.role, u.has_custom_permissions, u.institution,
+                      u.status, u.upload_file, u.profile_photo, u.created_at, u.updated_at,
+                      s.nama_skpd, s.kode_skpd')
             ->join('skpd s', 's.id_skpd = CAST(NULLIF(u.institution, "") AS UNSIGNED)', 'left');
 
         if (! empty($status)) {

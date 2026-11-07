@@ -63,6 +63,86 @@ class PaymentModel extends Model
                        ->getResultArray();
     }
 
+    public function getPaginatedList(
+        int $year,
+        ?int $month = null,
+        ?int $skpdId = null,
+        ?string $search = null,
+        int $perPage = 25,
+        ?array $skpdIds = null,
+        ?string $workflowStatus = null
+    ): array {
+        $this->select('tb_payment.*, r.kode_sub_giat, r.nama_sub_giat, r.kode_giat, r.nama_giat, pt.skpd_id, pt.nama_pptk, s.nama_skpd')
+            ->join('rka_settings r', 'r.id = tb_payment.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+            ->where('tb_payment.year', $year);
+
+        if ($month) {
+            $this->where('tb_payment.month', $month);
+        }
+        if (! empty($skpdIds)) {
+            $this->whereIn('pt.skpd_id', $skpdIds);
+        } elseif ($skpdId) {
+            $this->where('pt.skpd_id', $skpdId);
+        }
+        if (! empty($workflowStatus)) {
+            $this->where('tb_payment.workflow_status', $workflowStatus);
+        }
+        if (! empty($search)) {
+            $this->groupStart()
+                ->like('s.nama_skpd', $search)
+                ->orLike('r.nama_sub_giat', $search)
+                ->orLike('r.kode_sub_giat', $search)
+                ->orLike('tb_payment.nama_penerima', $search)
+                ->orLike('tb_payment.no_sp2d', $search)
+                ->groupEnd();
+        }
+
+        return $this->orderBy('tb_payment.month', 'DESC')
+                    ->orderBy('tb_payment.id', 'DESC')
+                    ->paginate($perPage, 'default');
+    }
+
+    public function getTotalsSummary(
+        int $year,
+        ?int $month = null,
+        ?int $skpdId = null,
+        ?string $search = null,
+        ?array $skpdIds = null,
+        ?string $workflowStatus = null
+    ): array {
+        $builder = $this->db->table('tb_payment p')
+            ->select('COALESCE(SUM(p.total_amount), 0) AS sum_amount, COALESCE(SUM(p.total_employees), 0) AS sum_employees, COUNT(p.id) AS total_count')
+            ->join('rka_settings r', 'r.id = p.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+            ->where('p.year', $year);
+
+        if ($month) {
+            $builder->where('p.month', $month);
+        }
+        if (! empty($skpdIds)) {
+            $builder->whereIn('pt.skpd_id', $skpdIds);
+        } elseif ($skpdId) {
+            $builder->where('pt.skpd_id', $skpdId);
+        }
+        if (! empty($workflowStatus)) {
+            $builder->where('p.workflow_status', $workflowStatus);
+        }
+        if (! empty($search)) {
+            $builder->groupStart()
+                ->like('s.nama_skpd', $search)
+                ->orLike('r.nama_sub_giat', $search)
+                ->orLike('r.kode_sub_giat', $search)
+                ->orLike('p.nama_penerima', $search)
+                ->orLike('p.no_sp2d', $search)
+                ->groupEnd();
+        }
+
+        return $builder->get()->getRowArray() ?? ['sum_amount' => 0, 'sum_employees' => 0, 'total_count' => 0];
+    }
+
     public function getFullHeader(int $id): ?array
     {
         return $this->db->table('tb_payment p')

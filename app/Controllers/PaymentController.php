@@ -35,19 +35,25 @@ class PaymentController extends BaseController
             $skpdIds = null;
         }
 
-        $payments = $paymentModel->getList($this->activeYear, $month, $skpdId, $search, 300, $skpdIds, $wfStatus);
-
-        $sumAmount    = 0.0;
-        $sumEmployees = 0;
-        foreach ($payments as $p) {
-            $sumAmount    += (float) $p['total_amount'];
-            $sumEmployees += (int) $p['total_employees'];
+        $perPage = (int) ($this->request->getGet('per_page') ?: 25);
+        if (! in_array($perPage, [15, 25, 50, 100], true)) {
+            $perPage = 25;
         }
+
+        $summary = $paymentModel->getTotalsSummary($this->activeYear, $month, $skpdId, $search, $skpdIds, $wfStatus);
+        $sumAmount    = (float) ($summary['sum_amount'] ?? 0);
+        $sumEmployees = (int) ($summary['sum_employees'] ?? 0);
+        $totalPayments= (int) ($summary['total_count'] ?? 0);
+
+        $payments = $paymentModel->getPaginatedList($this->activeYear, $month, $skpdId, $search, $perPage, $skpdIds, $wfStatus);
 
         return $this->render('payment/index', [
             'title'          => 'Pembayaran Gaji Bulanan',
             'activeMenu'     => 'payment',
             'payments'       => $payments,
+            'pager'          => $paymentModel->pager,
+            'totalPayments'  => $totalPayments,
+            'perPage'        => $perPage,
             'filterMonth'    => $month,
             'filterSkpd'     => $skpdId,
             'filterWorkflow' => $wfStatus,

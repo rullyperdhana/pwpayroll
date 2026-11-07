@@ -76,6 +76,16 @@
       <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama, NIP, atau no. rekening...">
     </div>
 
+    <div style="min-width:115px;">
+      <label class="form-label">Tampilkan</label>
+      <select name="per_page" class="form-select" onchange="this.form.submit()">
+        <option value="15" <?= ($perPage ?? 25) === 15 ? 'selected' : '' ?>>15 / hal</option>
+        <option value="25" <?= ($perPage ?? 25) === 25 ? 'selected' : '' ?>>25 / hal</option>
+        <option value="50" <?= ($perPage ?? 25) === 50 ? 'selected' : '' ?>>50 / hal</option>
+        <option value="100" <?= ($perPage ?? 25) === 100 ? 'selected' : '' ?>>100 / hal</option>
+      </select>
+    </div>
+
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Filter</button>
       <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus)): ?>
@@ -201,12 +211,15 @@
     </table>
   </div>
 
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:12px;">
-    <div style="font-size:0.82rem; color:var(--text-3);">
-      Menampilkan <?= count($pegawaiList) ?> dari total <?= number_format((int) $totalPegawai, 0, ',', '.') ?> pegawai
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+    <div style="font-size:0.84rem; color:var(--text-2);">
+      Menampilkan <strong><?= count($pegawaiList) > 0 ? $startNo : 0 ?></strong> s/d <strong><?= min($startNo + count($pegawaiList) - 1, (int) $totalPegawai) ?></strong> dari total <strong><?= number_format((int) $totalPegawai, 0, ',', '.') ?></strong> pegawai
+      <?php if ($pager->getPageCount('default') > 1): ?>
+        <span style="color:var(--text-3); margin-left:6px;">(Halaman <?= $pager->getCurrentPage('default') ?> dari <?= $pager->getPageCount('default') ?>)</span>
+      <?php endif; ?>
     </div>
-    <div>
-      <?= $pager->links('default') ?>
+    <div class="pagination-wrapper">
+      <?= $pager->links('default', 'default_full') ?>
     </div>
   </div>
 </div>

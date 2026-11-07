@@ -46,6 +46,33 @@ class BankAccountLogModel extends Model
     }
 
     /**
+     * Ambil riwayat audit perubahan rekening dengan paginasi.
+     */
+    public function getLogsPaginated(?int $skpdId = null, ?string $search = null, ?array $skpdIds = null, int $perPage = 25): array
+    {
+        $this->orderBy('created_at', 'DESC');
+
+        if (! empty($skpdIds)) {
+            $this->whereIn('skpd_id', $skpdIds);
+        } elseif ($skpdId) {
+            $this->where('skpd_id', $skpdId);
+        }
+
+        if (! empty($search)) {
+            $this->groupStart()
+                ->like('nip', $search)
+                ->orLike('nama', $search)
+                ->orLike('no_rek_lama', $search)
+                ->orLike('no_rek_baru', $search)
+                ->orLike('nama_skpd', $search)
+                ->orLike('changed_by_username', $search)
+            ->groupEnd();
+        }
+
+        return $this->paginate($perPage, 'default');
+    }
+
+    /**
      * Deteksi potensi rekening ganda / nomor rekening yang dipakai bersama oleh >1 pegawai.
      */
     public function getDuplicateAccounts(?array $skpdIds = null): array

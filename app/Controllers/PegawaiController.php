@@ -46,7 +46,12 @@ class PegawaiController extends BaseController
             $skpdIds = null;
         }
 
-        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, 25, $skpdIds, $statusAktif);
+        $perPage = (int) ($this->request->getGet('per_page') ?: 25);
+        if (! in_array($perPage, [15, 25, 50, 100], true)) {
+            $perPage = 25;
+        }
+
+        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif);
 
         return $this->render('pegawai/index', [
             'title'         => 'Data Pegawai PPPK-PW',
@@ -58,6 +63,7 @@ class PegawaiController extends BaseController
             'filterSkpd'    => $skpdId,
             'filterScope'   => $scope,
             'filterStatus'  => $statusAktif,
+            'perPage'       => $perPage,
             'skpdList'      => $this->getScopedSkpdDropdown(),
             'allSkpdList'   => $skpdModel->getOrderedForDropdown(),
         ]);

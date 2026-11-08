@@ -3,6 +3,9 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\WhatsAppGateway;
+use App\Models\BankAccountLogModel;
+use App\Models\BankAccountSubmissionModel;
 use App\Models\PaymentModel;
 use App\Models\PegawaiModel;
 use App\Models\ReportSettingModel;
@@ -301,5 +304,252 @@ class PortalPegawaiController extends BaseController
             'isValid' => ($parsed !== null && $record !== null),
             'record'  => $record,
         ]);
+    }
+
+    /**
+     * Halaman Pengelolaan Rekening & Kontak di Portal Mandiri Pegawai.
+     */
+    public function rekening()
+    {
+        if (! $this->session->get('portal_logged_in')) {
+            return redirect()->to('/portal-pegawai')->with('error', 'Silakan masuk terlebih dahulu.');
+        }
+
+        $empId = (int) $this->session->get('portal_emp_id');
+        $db    = \Config\Database::connect();
+
+        $emp = $db->table('pegawai_pw p')
+            ->select('p.*, s.nama_skpd')
+            ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
+            ->where('p.id', $empId)
+            ->get()
+            ->getRowArray();
+
+        if (! $emp) {
+            return redirect()->to('/portal-pegawai')->with('error', 'Data pegawai tidak ditemukan.');
+        }
+
+        $submModel   = new BankAccountSubmissionModel();
+        $submissions = $submModel->getRecentByEmployee($empId, 10);
+        $pending     = $submModel->where('employee_id', $empId)->where('status', 'pending')->first();
+
+        return view('portal/rekening', [
+            'title'       => 'Pembaruan & Riwayat Rekening Bank Kalsel — ' . $emp['nama'],
+            'emp'         => $emp,
+            'submissions' => $submissions,
+            'pending'     => $pending,
+        ]);
+    }
+
+    /**
+     * Simpan Pengajuan Rekening Bank dari Portal Mandiri (Skema 3).
+     */
+    public function saveRekening()
+    {
+        if (! $this->session->get('portal_logged_in')) {
+            return redirect()->to('/portal-pegawai')->with('error', 'Sesi Anda telah berakhir.');
+        }
+
+        $empId = (int) $this->session->get('portal_emp_id');
+        $db    = \Config\Database::connect();
+
+        $emp = $db->table('pegawai_pw p')
+            ->select('p.*, s.nama_skpd')
+            ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
+            ->where('p.id', $empId)
+            ->get()
+            ->getRowArray();
+
+        if (! $emp) {
+            return redirect()->to('/portal-pegawai')->with('error', 'Data pegawai tidak valid.');
+        }
+
+        $submModel = new BankAccountSubmissionModel();
+        if ($submModel->hasPendingSubmission($empId)) {
+            return redirect()->back()->with('error', 'Anda masih memiliki permohonan rekening yang sedang dalam antrean verifikasi operator.');
+        }
+
+        $noRekBaru        = preg_replace('/\D/', '', (string) $this->request->getPost('no_rek_baru'));
+        $noRekBaruConfirm = preg_replace('/\D/', '', (string) $this->request->getPost('no_rek_baru_confirm'));
+        $namaRekBaru      = strtoupper(trim((string) $this->request->getPost('nama_rek_baru')));
+        $noHpBaru         = trim((string) $this->request->getPost('no_hp_baru'));
+        $alasan           = trim((string) $this->request->getPost('alasan'));
+        $ip               = (string) $this->request->getIPAddress();
+        $userAgent        = substr((string) ($this->request->getUserAgent() ?? ''), 0, 250);
+
+        // Validasi Nomor Rekening
+        if (strlen($noRekBaru) < 8 || strlen($noRekBaru) > 20) {
+            return redirect()->back()->withInput()->with('error', 'Nomor rekening Bank Kalsel harus berupa angka 8–20 digit.');
+        }
+
+        if ($noRekBaru !== $noRekBaruConfirm) {
+            return redirect()->back()->withInput()->with('error', 'Konfirmasi nomor rekening tidak sama.');
+        }
+
+        if (strlen($namaRekBaru) < 3) {
+            return redirect()->back()->withInput()->with('error', 'Nama pemilik rekening wajib diisi sesuai buku tabungan.');
+        }
+
+        $cleanPhone = WhatsAppGateway::normalizePhone($noHpBaru);
+        if (! $cleanPhone || strlen($cleanPhone) < 10) {
+            return redirect()->back()->withInput()->with('error', 'Nomor WhatsApp tidak valid.');
+        }
+
+        // Anti-Fraud
+        $duplicate = $db->table('pegawai_pw')
+            ->select('id, nip, nama')
+            ->where('no_rekening', $noRekBaru)
+            ->where('id !=', $empId)
+            ->where('status_aktif', 'Aktif')
+            ->get()
+            ->getRowArray();
+
+        if ($duplicate) {
+            return redirect()->back()->withInput()->with('error', 'Nomor rekening tersebut sudah terdaftar pada pegawai lain di sistem. Demi keamanan, penggunaan rekening bersama tidak diizinkan.');
+        }
+
+        // Berkas Foto Buku Tabungan
+        $file = $this->request->getFile('file_buku_tabungan');
+        if (! $file || ! $file->isValid()) {
+            return redirect()->back()->withInput()->with('error', 'Foto buku tabungan Bank Kalsel wajib diunggah.');
+        }
+
+        $validMimes = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+        if (! in_array($file->getMimeType(), $validMimes, true)) {
+            return redirect()->back()->withInput()->with('error', 'Format berkas harus JPG, PNG, atau PDF.');
+        }
+
+        if ($file->getSizeByUnit('kb') > 2048) {
+            return redirect()->back()->withInput()->with('error', 'Ukuran foto maksimal 2 MB.');
+        }
+
+        $uploadDir = FCPATH . 'uploads/buku_tabungan';
+        if (! is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+
+        $ext      = $file->guessExtension() ?: 'jpg';
+        $filename = 'buku_' . $empId . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $file->move($uploadDir, $filename);
+
+        $currentRek = trim((string) ($emp['no_rekening'] ?? ''));
+        $isPerdana  = ($currentRek === '');
+        $skpdNama   = (string) ($emp['nama_skpd'] ?: $emp['skpd']);
+
+        if ($isPerdana) {
+            // KONDISI A: AKTIVASI PERDANA (LANGSUNG AKTIF)
+            $db->table('pegawai_pw')->where('id', $empId)->update([
+                'no_rekening'   => $noRekBaru,
+                'nama_bank'     => 'BANK KALSEL',
+                'nama_rekening' => $namaRekBaru,
+                'no_hp'         => $cleanPhone,
+                'updated_at'    => date('Y-m-d H:i:s'),
+            ]);
+
+            $logModel = new BankAccountLogModel();
+            $logModel->insert([
+                'employee_id'         => $empId,
+                'nip'                 => $emp['nip'],
+                'nama'                => $emp['nama'],
+                'skpd_id'             => (int) $emp['idskpd'],
+                'nama_skpd'           => $skpdNama,
+                'bank_lama'           => '-',
+                'no_rek_lama'         => '-',
+                'nama_rek_lama'       => '-',
+                'bank_baru'           => 'BANK KALSEL',
+                'no_rek_baru'         => $noRekBaru,
+                'nama_rek_baru'       => $namaRekBaru,
+                'alasan'              => 'Aktivasi rekening perdana mandiri via Portal',
+                'file_buku_tabungan'  => $filename,
+                'changed_by_user_id'  => null,
+                'changed_by_username' => 'PORTAL: ' . $emp['nip'],
+                'ip_address'          => $ip,
+                'created_at'          => date('Y-m-d H:i:s'),
+            ]);
+
+            $submModel->insert([
+                'employee_id'          => $empId,
+                'nip'                  => $emp['nip'],
+                'nama'                 => $emp['nama'],
+                'skpd_id'              => (int) $emp['idskpd'],
+                'nama_skpd'            => $skpdNama,
+                'submission_type'      => 'aktivasi_awal',
+                'bank_lama'            => null,
+                'no_rek_lama'          => null,
+                'nama_rek_lama'        => null,
+                'no_hp_lama'           => $emp['no_hp'] ?: null,
+                'bank_baru'            => 'BANK KALSEL',
+                'no_rek_baru'          => $noRekBaru,
+                'nama_rek_baru'        => $namaRekBaru,
+                'no_hp_baru'           => $cleanPhone,
+                'alasan'               => 'Aktivasi rekening perdana mandiri via Portal',
+                'file_buku_tabungan'   => $filename,
+                'status'               => 'approved',
+                'catatan_verifikator'  => 'Aktivasi rekening perdana mandiri diverifikasi otomatis oleh sistem.',
+                'verified_by_user_id'  => null,
+                'verified_by_username' => 'SISTEM (AUTO-VERIFIED)',
+                'verified_at'          => date('Y-m-d H:i:s'),
+                'ip_address'           => $ip,
+                'user_agent'           => $userAgent,
+                'created_at'           => date('Y-m-d H:i:s'),
+            ]);
+
+            $waMessage = "Halo Bapak/Ibu *{$emp['nama']}*,\n\n"
+                       . "Selamat! Aktivasi rekening Bank Kalsel Anda telah *BERHASIL & LANGSUNG AKTIF*.\n\n"
+                       . "📋 *Rincian Rekening:* \n"
+                       . "• Bank: BANK KALSEL\n"
+                       . "• No. Rekening: *{$noRekBaru}*\n"
+                       . "• Atas Nama: {$namaRekBaru}\n"
+                       . "• No. WhatsApp: {$cleanPhone}\n\n"
+                       . "Data telah tersimpan di sistem PW-PAYROLL untuk penyaluran gaji berikutnya.";
+            WhatsAppGateway::sendSingle($cleanPhone, $waMessage);
+
+            AuditLogger::log('AKTIVASI_REKENING_PERDANA', "Pegawai {$emp['nama']} ({$emp['nip']}) aktivasi rekening perdana Bank Kalsel: {$noRekBaru}", 'pegawai_pw', $empId);
+
+            return redirect()->to('/portal-pegawai/rekening')->with('success', 'Aktivasi rekening perdana berhasil! Rekening Bank Kalsel Anda telah aktif.');
+        } else {
+            // KONDISI B: PERUBAHAN REKENING (PENDING VERIFIKASI)
+            if (empty($alasan)) {
+                return redirect()->back()->withInput()->with('error', 'Alasan perubahan rekening wajib diisi.');
+            }
+
+            $submId = $submModel->insert([
+                'employee_id'          => $empId,
+                'nip'                  => $emp['nip'],
+                'nama'                 => $emp['nama'],
+                'skpd_id'              => (int) $emp['idskpd'],
+                'nama_skpd'            => $skpdNama,
+                'submission_type'      => 'perubahan_rekening',
+                'bank_lama'            => $emp['nama_bank'] ?: 'BANK KALSEL',
+                'no_rek_lama'          => $emp['no_rekening'],
+                'nama_rek_lama'        => $emp['nama_rekening'],
+                'no_hp_lama'           => $emp['no_hp'] ?: null,
+                'bank_baru'            => 'BANK KALSEL',
+                'no_rek_baru'          => $noRekBaru,
+                'nama_rek_baru'        => $namaRekBaru,
+                'no_hp_baru'           => $cleanPhone,
+                'alasan'               => $alasan,
+                'file_buku_tabungan'   => $filename,
+                'status'               => 'pending',
+                'catatan_verifikator'  => null,
+                'ip_address'           => $ip,
+                'user_agent'           => $userAgent,
+                'created_at'           => date('Y-m-d H:i:s'),
+            ]);
+
+            $waMessage = "Halo Bapak/Ibu *{$emp['nama']}*,\n\n"
+                       . "Pengajuan perubahan rekening Bank Kalsel Anda telah kami terima (*ID Antrean: #{$submId}*).\n\n"
+                       . "🔒 *Rincian Pengajuan:* \n"
+                       . "• Rekening Lama: {$emp['no_rekening']} ({$emp['nama_rekening']})\n"
+                       . "• Rekening Baru: *{$noRekBaru}* ({$namaRekBaru})\n"
+                       . "• Alasan: {$alasan}\n"
+                       . "• Status: *MENUNGGU VERIFIKASI OPERATOR SKPD*\n\n"
+                       . "Demi integritas data penyaluran gaji, rekening akan aktif setelah diverifikasi operator SKPD/BPKAD.";
+            WhatsAppGateway::sendSingle($cleanPhone, $waMessage);
+
+            AuditLogger::log('PENGAJUAN_GANTI_REKENING', "Pegawai {$emp['nama']} ({$emp['nip']}) mengajukan ganti rekening ke {$noRekBaru} (ID: #{$submId})", 'bank_account_submissions', (int) $submId);
+
+            return redirect()->to('/portal-pegawai/rekening')->with('success', 'Pengajuan perubahan rekening berhasil diajukan dan sedang menunggu verifikasi Operator SKPD.');
+        }
     }
 }

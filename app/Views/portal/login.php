@@ -71,7 +71,13 @@
         </button>
       </form>
 
-      <div style="border-top:1px solid var(--border); margin-top:20px; padding-top:16px; display:flex; justify-content:space-between; font-size:0.8rem;">
+      <div style="margin-top:14px; text-align:center;">
+        <a href="<?= site_url('aktivasi-rekening') ?>" class="btn btn-outline-primary" style="width:100%; padding:10px; font-size:0.86rem; font-weight:700;">
+          <i class="bi bi-bank2"></i> Aktivasi &amp; Ubah Rekening Bank Kalsel
+        </a>
+      </div>
+
+      <div style="border-top:1px solid var(--border); margin-top:18px; padding-top:14px; display:flex; justify-content:space-between; font-size:0.8rem;">
         <a href="<?= site_url('verify-slip') ?>"><i class="bi bi-qr-code-scan"></i> Cek Keaslian Slip QR</a>
         <a href="<?= site_url('login') ?>">Login Operator SKPD &rarr;</a>
       </div>

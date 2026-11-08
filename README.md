@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.7.1-blue.svg?style=flat-square" alt="Version v2.7.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.8.0-blue.svg?style=flat-square" alt="Version v2.8.0" /></a>
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -118,15 +118,18 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
   - Checkbox interaktif di browser, tombol cepat *"Centang Semua"*, kotak kesimpulan verifikasi (*Lengkap / Dikembalikan*), dan pengesahan bertingkat 3 pihak (Pembuat Daftar, PPK-SKPD, dan Bendahara Pengeluaran).
   - Terintegrasi langsung pada modul Gaji Bulanan, THR Keagamaan, dan Gaji Ke-13.
 
-### 14. 🛡️ Pengawasan Khusus Rekening Bank Kalsel (Anti-Fraud & Audit Trail)
+### 14. 🛡️ Pengawasan Khusus Rekening Bank Kalsel & Modul Mandiri Pegawai (Skema 3 Hibrida / Cerdas)
+- **Modul Mandiri Aktivasi Rekening & Kontak (`/aktivasi-rekening`)**:
+  - Pegawai dapat melakukan aktivasi dan pembaruan nomor rekening Bank Kalsel serta nomor WhatsApp secara mandiri melalui verifikasi 3 variabel resmi: **NIP PPPK-PW**, **NIK KTP 16 Digit**, dan **Unit Kerja (SKPD)** dengan proteksi anti-brute force.
+  - **Kondisi A (Aktivasi Perdana / Rekening Kosong)**: Data divalidasi dan **langsung aktif otomatis di master `pegawai_pw`**, dicatat di audit log, serta dikonfirmasi via WhatsApp Gateway.
+  - **Kondisi B (Perubahan / Ganti Rekening)**: Data **tidak langsung mengubah master** demi keamanan dana APBD, melainkan ditampung sementara (*staged*) di antrean `bank_account_submissions` berstatus `pending` untuk diverifikasi Operator SKPD/BPKAD.
+- **Antrean Verifikasi Operator SKPD (`/audit-rekening`)**:
+  - Tab *Antrean Pengajuan Pegawai (Skema 3)* dengan badge counter pending, modal pratinjau foto buku tabungan (JPG/PNG/PDF), serta tombol *Setujui* dan *Tolak* (dengan alasan penolakan wajib). Notifikasi WhatsApp otomatis terkirim pada setiap keputusan verifikasi.
 - **Tabel Log Khusus Mutasi Rekening (`bank_account_logs`)**:
   - Rekam jejak lengkap per pegawai saat nomor rekening diubah: nomor rekening lama vs baru, nama pemilik rekening lama vs baru, nama bank lama vs baru, alasan perubahan, operator pengubah, IP address, dan stempel waktu WITA.
-  - Dukungan unggah berkas fisik scan / foto Buku Tabungan Bank Kalsel pegawai di `public/uploads/buku_tabungan/`.
-- **Deteksi Anomali Rekening Ganda (*Duplicate Account Anomaly*)**:
-  - Deteksi otomatis jika sebuah nomor rekening digunakan bersama oleh lebih dari satu pegawai aktif.
-  - Memberikan indikator peringatan bahaya (*Anti-Fraud Alert*) untuk mengantisipasi rekening fiktif atau salah input data.
-- **Menu Audit Antarmuka (`/audit-rekening`)**:
-  - Tersedia tab *Riwayat Perubahan Rekening* dan tab *Deteksi Rekening Ganda* dengan filter SKPD, pencarian kata kunci, serta tombol unduh scan buku tabungan.
+  - Berkas fisik scan/foto Buku Tabungan Bank Kalsel tersimpan aman di `public/uploads/buku_tabungan/`.
+- **Deteksi Anomali Rekening Ganda (*Anti-Fraud Alert*)**:
+  - Deteksi otomatis jika sebuah nomor rekening digunakan bersama oleh lebih dari satu pegawai aktif untuk mencegah rekening fiktif atau salah sasaran transfer.
 
 ### 15. 📱 Pelayanan Pegawai — Notifikasi WhatsApp Gateway (SP2D Cair)
 - **Integrasi Multi-Provider Gateway**:

@@ -33,6 +33,74 @@ CREATE TABLE `audit_logs` (
 ) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table structure for table `bank_account_logs`
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `bank_account_logs`;
+CREATE TABLE `bank_account_logs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `employee_id` int NOT NULL,
+  `nip` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `skpd_id` int NOT NULL,
+  `nama_skpd` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `bank_lama` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `no_rek_lama` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nama_rek_lama` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bank_baru` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `no_rek_baru` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_rek_baru` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alasan` text COLLATE utf8mb4_unicode_ci,
+  `file_buku_tabungan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `changed_by_user_id` int DEFAULT NULL,
+  `changed_by_username` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_emp` (`employee_id`),
+  KEY `idx_nip` (`nip`),
+  KEY `idx_skpd` (`skpd_id`),
+  KEY `idx_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Table structure for table `bank_account_submissions`
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `bank_account_submissions`;
+CREATE TABLE `bank_account_submissions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `employee_id` int NOT NULL,
+  `nip` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `skpd_id` int NOT NULL,
+  `nama_skpd` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `submission_type` enum('aktivasi_awal','perubahan_rekening') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'perubahan_rekening',
+  `bank_lama` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `no_rek_lama` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nama_rek_lama` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `no_hp_lama` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bank_baru` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BANK KALSEL',
+  `no_rek_baru` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_rek_baru` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `no_hp_baru` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `alasan` text COLLATE utf8mb4_unicode_ci,
+  `file_buku_tabungan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `catatan_verifikator` text COLLATE utf8mb4_unicode_ci,
+  `verified_by_user_id` int DEFAULT NULL,
+  `verified_by_username` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `verified_at` datetime DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_subm_status` (`status`),
+  KEY `idx_subm_emp` (`employee_id`),
+  KEY `idx_subm_skpd` (`skpd_id`),
+  KEY `idx_subm_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Antrean Pengajuan Aktivasi & Perubahan Rekening Pegawai Mandiri (Skema 3)';
+
+-- --------------------------------------------------------
 -- Table structure for table `kegiatan`
 -- --------------------------------------------------------
 DROP TABLE IF EXISTS `kegiatan`;

@@ -9,6 +9,39 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.8.0] - 2026-11-08
+
+### 🏦 Modul Mandiri Aktivasi Rekening Bank Kalsel & Nomor WhatsApp (Skema 3: Model Hibrida / Cerdas)
+
+#### 1. Arsitektur Mandiri Aman (Skema 3: Hibrida / Cerdas)
+- **Verifikasi Identitas Multi-Faktor (`/aktivasi-rekening`)**: Layanan mandiri yang memungkinkan pegawai mengisi rekening Bank Kalsel dan nomor WhatsApp secara aman dengan memverifikasi 3 variabel identitas resmi: **NIP PPPK-PW**, **NIK KTP 16 Digit**, dan **Unit Kerja (SKPD)**. Dilengkapi proteksi anti-brute force (maks. 10 percobaan gagal per 15 menit per IP).
+- **Kondisi A — Aktivasi Perdana (Langsung Aktif / Auto-Approved)**:
+  - Berlaku bagi pegawai yang nomor rekeningnya masih kosong di sistem.
+  - Setelah verifikasi NIP + NIK + SKPD dan pengunggahan foto buku tabungan Bank Kalsel, data **langsung aktif di basis data `pegawai_pw`**.
+  - Sistem otomatis mencatat log ke `bank_account_logs` dan `bank_account_submissions` dengan status `approved`.
+  - Mengirimkan pesan konfirmasi tanda terima resmi secara otomatis ke nomor WhatsApp pegawai melalui WhatsApp Gateway.
+- **Kondisi B — Perubahan Rekening (Staged / Memerlukan Verifikasi Operator)**:
+  - Berlaku bagi pegawai yang sudah memiliki nomor rekening terdaftar.
+  - Demi integritas dana APBD dan mencegah manipulasi rekening transfer, perubahan data **TIDAK langsung mengubah database utama**.
+  - Permohonan disimpan sementara (*staged*) di tabel `bank_account_submissions` dengan status `pending` beserta alasan perubahan dan berkas pendukung buku tabungan.
+  - Notifikasi tanda terima pengajuan dan peringatan keamanan instan dikirim ke nomor WhatsApp pegawai.
+- **Deteksi Anti-Fraud Rekening Ganda**: Pengecekan otomatis saat penginputan rekening untuk memastikan nomor rekening belum digunakan oleh pegawai aktif lain.
+
+#### 2. Antarmuka Mandiri & Integrasi Portal Pegawai
+- **Halaman Mandiri Interaktif 3 Langkah (`/aktivasi-rekening`)**: Wizard responsif perangkat seluler yang memandu pegawai dari Verifikasi Identitas &rarr; Pengisian Rekening Bank Kalsel, WhatsApp & Unggah Berkas &rarr; Tanda Terima Elektronik dengan opsi cetak bukti.
+- **Menu Portal Mandiri Pegawai (`/portal-pegawai/rekening`)**: Bagi pegawai yang telah masuk ke Portal Mandiri, tersedia panel monitoring rekening gaji terdaftar, status pengajuan pending, dan formulir perubahan data tanpa perlu memasukkan ulang identitas.
+- **Tautan Cepat Navigasi Portal**: Pintasan langsung pada kartu profil pegawai di Dashboard Portal (`/portal-pegawai/dashboard`) dan halaman login portal (`/portal-pegawai`).
+
+#### 3. Panel Verifikasi Operator SKPD & BPKAD (`/audit-rekening`)
+- **Tab Antrean Pengajuan Pegawai**: Tab navigasi baru dengan lencana (*badge*) jumlah pengajuan pending secara *real-time*.
+- **Modal Pratinjau Buku Tabungan**: Operator dapat langsung memeriksa kejelasan nama pemilik rekening dan nomor rekening pada foto buku tabungan (format JPG, PNG, atau PDF).
+- **Alur Persetujuan (*Approval Flow*)**:
+  - Tombol **"Setujui"**: Memperbarui nomor rekening, nama pemilik rekening, dan nomor WhatsApp di `pegawai_pw`, menandai status pengajuan `approved`, mencatat audit trail di `bank_account_logs`, serta mengirim notifikasi WhatsApp bahwa rekening telah aktif untuk penggajian berikutnya.
+  - Tombol **"Tolak"**: Menandai pengajuan `rejected` dengan alasan penolakan wajib, mempertahankan rekening lama, dan mengirimkan penjelasan penolakan via WhatsApp ke pegawai.
+- **Paginasi & Filter Khusus**: Filter SKPD, status (Semua, Pending, Disetujui, Ditolak), dan pencarian terintegrasi.
+
+---
+
 ## [v2.7.1] - 2026-11-07
 
 ### ⚡ Optimalisasi Performa, Indeks Database & Peningkatan Keamanan Data

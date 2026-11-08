@@ -279,33 +279,55 @@ Untuk menjamin tidak ada uang negara yang terbayar kepada pegawai non-aktif:
   - **Otomatis Dikeluarkan (Excluded)** dari daftar checklist pemilihan pegawai saat pembuatan usulan gaji baru.
   - **Validasi Sisi Server (Backend Enforcement)**: Method `store()` pada Controller `PaymentController`, `ThrController`, dan `Gaji13Controller` melakukan validasi ganda. Pengajuan akan ditolak seketika (*Exception Block*) jika terdeteksi manipulasi request yang menyertakan ID pegawai nonaktif.
 
-### 3.6 Audit Trail Mutasi Rekening Bank Kalsel & Deteksi Rekening Ganda
-Untuk menutup celah manipulasi rekening atau penyelewengan honorarium:
+### 3.6 Modul Mandiri Rekening Bank Kalsel & Audit Trail (Skema 3: Model Hibrida / Cerdas)
+Untuk memberikan kemudahan bagi pegawai PPPK-PW sekaligus menjamin keamanan dana APBD dari risiko pengalihan rekening gaji secara tidak sah, sistem menerapkan **Skema 3: Model Hibrida / Cerdas**:
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor OP as Operator SKPD
-    participant SYS as Aplikasi PW-PAYROLL
-    participant DB as Database (bank_account_logs)
-    actor KOOR as Koordinator / BPKAD
-
-    OP->>SYS: Ubah Nomor Rekening Pegawai + Alasan + Unggah Scan Buku Tabungan
-    SYS->>SYS: Validasi format rekening & ekstensi berkas
-    SYS->>DB: Catat Rekening Lama vs Baru, User, IP, Timestamp, File Path
-    SYS->>DB: Jalankan Algoritma Deteksi Rekening Duplikat Lintas SKPD
-    alt Terdeteksi Nomor Rekening Dipakai Pegawai Lain
-        DB-->>SYS: Anomali Terdeteksi (Duplicate Found)
-        SYS-->>KOOR: Trigger Notifikasi Bahaya Anti-Fraud di /audit-rekening
-    else Rekening Unik
-        DB-->>SYS: Status Aman (Unique)
-    end
-    SYS-->>OP: Konfirmasi Perubahan Berhasil Disimpan
+flowchart TD
+    START([Pegawai Buka /aktivasi-rekening atau Portal]) --> VERIF[1. Verifikasi Multi-Faktor: NIP + NIK 16 Digit + SKPD]
+    VERIF --> CEK_STATUS{Pegawai Aktif & Cocok?}
+    CEK_STATUS -- Tidak --> REJECT_AUTH[Tolak Akses & Catat Percobaan Gagal]
+    CEK_STATUS -- Ya --> INPUT_DATA[2. Input No Rekening Bank Kalsel, Nama Pemilik, No WA & Foto Buku Tabungan]
+    INPUT_DATA --> CEK_DUPLIKAT{Rekening Dipakai Pegawai Lain?}
+    CEK_DUPLIKAT -- Ya --> REJECT_FRAUD[Peringatan Anti-Fraud: Rekening Ganda Dilarang]
+    CEK_DUPLIKAT -- Tidak --> CEK_KONDISI{Kondisi Rekening Saat Ini}
+    
+    CEK_KONDISI -- "Kondisi A: Rekening Kosong (Aktivasi Perdana)" --> AUTO_APPROVE[3A. Langsung Aktif di Master pegawai_pw]
+    AUTO_APPROVE --> LOG_PERDANA[Catat ke bank_account_logs & submissions 'approved']
+    LOG_PERDANA --> WA_PERDANA[Kirim Notifikasi WhatsApp Konfirmasi Langsung Aktif]
+    WA_PERDANA --> FINISH_A([Selesai - Rekening Aktif Siap Gaji])
+    
+    CEK_KONDISI -- "Kondisi B: Sudah Ada Rekening (Ganti Rekening)" --> STAGE_PENDING[3B. Simpan Sementara di bank_account_submissions 'pending']
+    STAGE_PENDING --> WA_ALERT[Kirim WA Peringatan Tanda Terima Pengajuan ke Pegawai]
+    WA_ALERT --> OPERATOR_QUEUE[4. Masuk Antrean Verifikasi Operator SKPD /audit-rekening]
+    OPERATOR_QUEUE --> OPERATOR_REVIEW{Operator Periksa Fisik Buku Tabungan}
+    OPERATOR_REVIEW -- Disetujui --> OP_APPROVE[Operator Klik 'Setujui': Perbarui pegawai_pw, Catat Audit Log]
+    OP_APPROVE --> WA_OP_OK[Kirim WA: Rekening Baru Telah Disetujui & Aktif]
+    OPERATOR_REVIEW -- Ditolak --> OP_REJECT[Operator Klik 'Tolak' + Alasan Penolakan Wajib]
+    OP_REJECT --> WA_OP_NO[Kirim WA: Pengajuan Ditolak + Penjelasan Penyebab]
 ```
 
-- **Halaman Audit Rekening (`/audit-rekening`)**:
-  - **Tab Riwayat Perubahan Rekening**: Menampilkan jejak lengkap waktu perubahan, nomor lama vs baru, nama rekening lama vs baru, dan link unduh scan buku tabungan.
-  - **Tab Deteksi Rekening Ganda**: Menampilkan daftar merah bila terdapat 1 nomor rekening yang didaftarkan pada 2 pegawai berbeda atau lebih di seluruh wilayah Kalimantan Selatan.
+#### Aturan Bisnis & Mekanisme Pengamanan Skema 3:
+1. **Verifikasi Identitas Multi-Faktor**:
+   - Pegawai wajib mencocokkan 3 data kunci: **NIP 18 Digit**, **NIK e-KTP 16 Digit**, dan **Unit Kerja (SKPD)** tempat bertugas.
+   - Sistem dilengkapi proteksi *anti-brute force* yang membatasi maksimal 10 kegagalan per 15 menit per alamat IP.
+2. **Kondisi A — Aktivasi Rekening Perdana (Langsung Aktif)**:
+   - Berlaku jika `pegawai_pw.no_rekening` berstatus `NULL` atau kosong.
+   - Karena sebelumnya belum ada rekening yang bisa dirugikan, sistem memverifikasi berkas dan **langsung mengaktifkan rekening** di tabel master `pegawai_pw`.
+   - Log audit dicatat di `bank_account_logs` dan `bank_account_submissions` (status `approved`).
+   - Sistem secara otomatis mengirimkan pesan konfirmasi tanda terima resmi ke nomor WhatsApp pegawai.
+3. **Kondisi B — Perubahan Rekening (Menunggu Verifikasi Operator)**:
+   - Berlaku jika pegawai sudah memiliki nomor rekening terdaftar di sistem.
+   - Demi mencegah pembajakan rekening transfer gaji oleh pihak tidak berwenang, data perubahan **TIDAK langsung merubah database master**.
+   - Data ditampung sementara (*staged*) di tabel `bank_account_submissions` dengan status `pending` beserta alasan perubahan dan berkas scan buku tabungan.
+   - WhatsApp Gateway langsung mengirimkan peringatan keamanan ke pegawai: *"Jika Anda tidak merasa mengajukan perubahan ini, segera hubungi Operator SKPD"*.
+4. **Panel Verifikasi Operator & Admin SKPD (`/audit-rekening`)**:
+   - **Tab Antrean Pengajuan Pegawai (Skema 3)**: Menampilkan badge counter jumlah pengajuan pending.
+   - **Pratinjau Berkas**: Operator dapat melihat zoom foto halaman depan buku tabungan Bank Kalsel (JPG, PNG, atau PDF) untuk mencocokkan nomor rekening dan nama pemilik rekening secara visual.
+   - **Tombol Setujui**: Mengesahkan rekening baru ke `pegawai_pw`, menandai status `approved`, mencatat stempel waktu dan user verifikator di `bank_account_logs`, serta mengirim notifikasi WhatsApp sukses ke pegawai.
+   - **Tombol Tolak**: Menandai status `rejected` dengan kewajiban mengisi alasan penolakan, mempertahankan rekening lama pegawai agar pembayaran gaji tidak terganggu, serta mengirimkan pesan WhatsApp penjelasan kepada pegawai.
+5. **Deteksi Rekening Ganda (Anti-Fraud)**:
+   - Tab *Deteksi Rekening Ganda* menampilkan peringatan merah jika sebuah nomor rekening terdaftar pada $\ge 2$ pegawai aktif guna mencegah rekening fiktif atau transfer ganda.
 
 ---
 

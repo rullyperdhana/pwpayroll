@@ -17,10 +17,17 @@ $routes->get('logout', 'AuthController::logout');
 $routes->get('portal-pegawai', 'PortalPegawaiController::login');
 $routes->post('portal-pegawai/login', 'PortalPegawaiController::attemptLogin');
 $routes->get('portal-pegawai/dashboard', 'PortalPegawaiController::dashboard');
+$routes->get('portal-pegawai/rekening', 'PortalPegawaiController::rekening');
+$routes->post('portal-pegawai/rekening/save', 'PortalPegawaiController::saveRekening');
 $routes->get('portal-pegawai/slip/(:num)', 'PortalPegawaiController::printSlip/$1');
 $routes->get('portal-pegawai/skp', 'PortalPegawaiController::printSkp');
 $routes->get('portal-pegawai/logout', 'PortalPegawaiController::logout');
 $routes->get('verify-slip', 'PortalPegawaiController::verifySlip');
+
+// Modul Publik Mandiri: Aktivasi & Pembaruan Rekening Bank Kalsel (Skema 3)
+$routes->get('aktivasi-rekening', 'AktivasiRekeningController::index');
+$routes->post('aktivasi-rekening/verify', 'AktivasiRekeningController::verifyIdentity');
+$routes->post('aktivasi-rekening/save', 'AktivasiRekeningController::save');
 
 // Authenticated Routes (Superadmin, Admin, Koordinator, Operator)
 $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
@@ -124,8 +131,10 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('executive-dashboard', 'ExecutiveController::index');
     $routes->get('executive-dashboard/print', 'ExecutiveController::print');
 
-    // Audit Rekening Bank Kalsel (Anti-Fraud)
+    // Audit Rekening Bank Kalsel (Anti-Fraud) & Verifikasi Pengajuan Rekening (Skema 3)
     $routes->get('audit-rekening', 'AuditController::rekening');
+    $routes->post('audit-rekening/approve/(:num)', 'AuditController::approveSubmission/$1');
+    $routes->post('audit-rekening/reject/(:num)', 'AuditController::rejectSubmission/$1');
     $routes->get('audit-rekening/buku-tabungan/(:segment)', 'AuditController::downloadBukuTabungan/$1');
 
     // Modul Perencanaan Anggaran Belanja PPPK-PW & Iuran Pemda (Admin BPKAD Only)

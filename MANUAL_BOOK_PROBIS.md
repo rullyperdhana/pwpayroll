@@ -569,6 +569,18 @@ Setiap lembar slip gaji yang dicetak memuat **Kode QR Dinamis Berpengaman Kripto
 ### 8.4 Pencetakan Sasaran Kinerja Pegawai (SKP) Paruh Waktu
 Pegawai dapat mencetak Formulir Penilaian Sasaran Kinerja Pegawai (SKP) Paruh Waktu secara mandiri melalui menu **Cetak SKP** (`/portal-pegawai/skp`) lengkap dengan target kinerja periodik dan kolom tanda tangan atasan langsung.
 
+### 8.5 Modul Aktivasi & Pembaruan Rekening Bank Kalsel Mandiri
+Pegawai PPPK-PW dapat mengelola dan memutakhirkan rekening penerimaan gaji serta nomor kontak aktif melalui 2 jalur mandiri:
+1. **Jalur Publik Cepat (`/aktivasi-rekening`)**:
+   - Dapat diakses langsung oleh pegawai tanpa memerlukan login portal.
+   - Menggunakan panduan interaktif Wizard 3 Langkah:
+     - **Langkah 1 (Verifikasi Identitas Multi-Faktor)**: Memasukkan NIP 18 Digit, NIK e-KTP 16 Digit, dan memilih Unit Kerja (SKPD). Dilindungi pembatas frekuensi (*rate limiting* maks. 10 percobaan gagal per 15 menit per IP). NIK KTP disamarkan (*masked*) demi privasi.
+     - **Langkah 2 (Pengisian Data & Berkas)**: Memasukkan Nomor Rekening Bank Kalsel (dengan konfirmasi nomor rekening ganda untuk mencegah typo), Nama Pemilik Rekening sesuai Buku Tabungan, Nomor WhatsApp Aktif (diawali `08...` atau `628...`), Alasan Perubahan (wajib diisi jika kondisi pergantian rekening), dan mengunggah Foto/Scan Halaman Depan Buku Tabungan (format JPG, PNG, atau PDF maks. 2 MB).
+     - **Langkah 3 (Tanda Terima Elektronik)**: Menampilkan bukti nomor antrean transaksi, status aktivasi (*Aktif Langsung* untuk aktivasi perdana atau *Menunggu Verifikasi Operator* untuk pergantian rekening), serta tombol cetak bukti fisik.
+2. **Jalur Portal Mandiri Terintegrasi (`/portal-pegawai/rekening`)**:
+   - Bagi pegawai yang telah masuk ke Portal Mandiri, tersedia panel khusus untuk memantau rekening gaji terdaftar, riwayat pengajuan sebelumnya (beserta catatan operator jika ditolak), dan formulir pengajuan tanpa perlu memasukkan ulang NIK e-KTP.
+   - Pintasan langsung dapat diakses dari kartu profil kepegawaian pada Dashboard Portal (`/portal-pegawai/dashboard`) dan halaman login portal (`/portal-pegawai`).
+
 ---
 
 ## BAB IX: PENGAWASAN EKSEKUTIF, ANALITIKA SDM & AUDIT TRAIL
@@ -635,6 +647,18 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 - **Penyebab**: Terdapat karakter khusus pada nama pegawai (koma ganda, tanda petik tak standar) atau format nomor rekening tidak memenuhi standar digit Bank Kalsel.
 - **Solusi**: Buka file ekspor CSV, periksa baris yang ditolak oleh sistem CMS Bank Kalsel. Perbaiki penulisan karakter di Master Pegawai aplikasi lalu lakukan ekspor ulang.
 
+#### 5. Pegawai Gagal Verifikasi di Modul Aktivasi Mandiri (`/aktivasi-rekening`)
+- **Penyebab**: Data NIP, NIK 16 digit, atau Unit Kerja SKPD yang dimasukkan tidak cocok dengan basis data master pegawai yang ada di BKD/SKPD, atau pegawai tercatat berstatus nonaktif.
+- **Solusi**: Pastikan pegawai memasukkan 16 digit NIK sesuai e-KTP dan memilih SKPD yang sesuai dengan SK penempatan. Jika NIK pada database belum terisi atau salah ketik, Operator SKPD dapat memutakhirkannya terlebih dahulu di menu Master Pegawai.
+
+#### 6. Pengajuan Perubahan Rekening Pegawai Tertahan dalam Status Pending
+- **Penyebab**: Sesuai regulasi Skema 3 Hibrida, pergantian rekening yang sudah ada tidak langsung aktif otomatis demi mencegah pembajakan rekening transfer gaji.
+- **Solusi**: Operator SKPD membuka menu **Audit Rekening** (`/audit-rekening`) &rarr; Tab **Antrean Pengajuan Pegawai (Skema 3)** &rarr; Klik tombol *"Cek Buku Tabungan"* untuk memeriksa kejelasan fisik buku tabungan &rarr; Klik tombol *"Setujui"* jika nama dan nomor rekening sesuai, atau *"Tolak"* disertai alasan penolakan tertulis.
+
+#### 7. Peringatan Keamanan: "Nomor Rekening Tersebut Sudah Terdaftar pada Pegawai Lain"
+- **Penyebab**: Fitur Anti-Fraud mendeteksi bahwa nomor rekening Bank Kalsel yang diinput telah aktif digunakan oleh pegawai lain di Pemprov Kalsel.
+- **Solusi**: Rekening bersama tidak diizinkan untuk penyaluran gaji APBD. Pegawai wajib menggunakan nomor rekening atas nama pribadi yang terpisah. Minta pegawai membuka rekening mandiri di kantor cabang Bank Kalsel terdekat.
+
 ### 10.3 Pertanyaan yang Sering Diajukan (FAQ)
 
 **Q1: Apakah pegawai PPPK-PW yang baru diangkat di pertengahan bulan bisa langsung diusulkan gajinya?**  
@@ -645,6 +669,9 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 
 **Q3: Siapa yang berhak menyetujui penghapusan data pegawai dari sistem?**  
 *A3: Penghapusan fisik data pegawai (Hard Delete) hanya dapat dilakukan oleh Superadmin BPKAD dan wajib menyertakan alasan tertulis. Untuk pegawai yang mengundurkan diri atau pensiun, operator SKPD tidak boleh menghapus data, melainkan cukup mengubah status keaktifannya menjadi `Pensiun/BUP` atau `Nonaktif` agar riwayat historis gaji masa lalunya tetap terjaga secara akuntabel.*
+
+**Q4: Apakah pegawai baru yang belum punya nomor rekening bisa mengaktifkan sendiri tanpa login ke aplikasi?**  
+*A4: Ya, sangat bisa. Pegawai cukup membuka tautan `/aktivasi-rekening` di browser ponsel/komputer, memverifikasi NIP + NIK KTP + SKPD, lalu memasukkan nomor rekening Bank Kalsel, nomor WhatsApp, serta mengunggah foto buku tabungan. Sesuai aturan Skema 3 Kondisi A, rekening akan langsung aktif seketika (Auto-Approved).*
 
 ---
 
@@ -670,6 +697,6 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 <p align="center">
   <strong>Ditetapkan di Banjarbaru, Provinsi Kalimantan Selatan</strong><br>
   <strong>TIM PENGEMBANG SISTEM PENGGAJIAN TERPADU PEMPROV KALSEL</strong><br>
-  <em>Versi Dokumen: 2.7.1 — Tahun Anggaran 2027</em>
+  <em>Versi Dokumen: 2.8.0 — Tahun Anggaran 2027</em>
 </p>
 

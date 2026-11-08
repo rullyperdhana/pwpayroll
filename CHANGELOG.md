@@ -40,6 +40,10 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
   - Tombol **"Tolak"**: Menandai pengajuan `rejected` dengan alasan penolakan wajib, mempertahankan rekening lama, dan mengirimkan penjelasan penolakan via WhatsApp ke pegawai.
 - **Paginasi & Filter Khusus**: Filter SKPD, status (Semua, Pending, Disetujui, Ditolak), dan pencarian terintegrasi.
 
+#### 4. Perbaikan Bug & Ketahanan Paginasi (*Bug Fixes*)
+- **Penanganan Galat `$startNo` pada Pencarian Nihil (`/pegawai`)**: Menginisialisasi variabel nomor urut dan rentang halaman (`$startNo`, `$endNo`, `$countList`, `$totalItems`) sebelum tabel dirender, sehingga pencarian nama/NIP pegawai yang tidak ada di database menampilkan status *"Menampilkan 0 pegawai dari total 0 pegawai"* secara bersih tanpa memicu peringatan PHP.
+- **Proteksi Null-Coalescing Operator (`??`)**: Menambahkan fallback aman pada atribut pegawai (seperti `$p['status_ptkp'] ?? 'TK/0'`) pada tabel antarmuka.
+
 ---
 
 ## [v2.7.1] - 2026-11-07

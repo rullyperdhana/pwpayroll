@@ -171,6 +171,26 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
 - **Ekspor Lembar Kerja Excel (`/pegawai/laporan/export-excel`)**:
   - Ekspor seluruh data demografi makro, pendidikan, usia, dan tabel SKPD ke format spreadsheet `.xls`.
 
+### 18. ⚡ Akselerasi Database (23 Indeks Strategis) & Paginasi Berkinerja Tinggi
+- **23 Indeks Database Terpasang**:
+  - Penambahan indeks strategis pada tabel utama: `pegawai_pw` (`idskpd`, `status_aktif`, `nik`, `no_rekening`, `tgl_lahir`), `tb_payment`/`thr`/`gaji13` (`workflow_status`), `sub_kegiatan` (`id_giat`, `kode_sub_giat`), `rka_settings`, `pptk_settings`, `skpd`, dan `bank_account_submissions`.
+  - Mengeliminasi *full-table scan* pada pencarian dan operasi JOIN data 6.322 pegawai aktif se-Kalsel.
+- **Paginasi Ringan Dinamis (*Lightweight Pagination*)**:
+  - Paginasi modular pada Master Pegawai (`/pegawai`), Daftar Gaji (`/payment`), dan Audit Rekening (`/audit-rekening`) dengan opsi pemilih jumlah data per halaman (15, 25, 50, 100).
+  - Optimasi pemilihan kolom SELECT pada model database untuk menghemat alokasi memori PHP.
+  - Penanganan kasus hasil pencarian nihil (*zero-result search*) secara aman dan *graceful* tanpa galat PHP.
+
+### 19. 🔒 Penguatan Keamanan Siber Standar OWASP
+- **CSRF Protection Global (`Config\Filters.php`)**: Seluruh request POST wajib menyertakan token CSRF dengan masa kedaluwarsa otomatis dan pengalihan ramah pengguna.
+- **Header Keamanan HTTP Standar OWASP (`SecureHeaders`)**:
+  - `X-Frame-Options: SAMEORIGIN` (Mencegah eksploitasi Clickjacking).
+  - `X-Content-Type-Options: nosniff` (Mencegah eksploitasi MIME-type sniffing).
+  - `X-Download-Options: noopen`.
+  - `X-Permitted-Cross-Domain-Policies: none`.
+  - `Referrer-Policy: same-origin`.
+- **Proteksi Sanitasi Input (`InvalidChars`)**: Memblokir serangan injeksi karakter low-byte dan null byte pada seluruh parameter request.
+- **Isolasi Hash Password Pengguna**: Query daftar akun mengecualikan kolom `password` dari result set antarmuka untuk mencegah potensi kebocoran hash kredensial.
+
 ---
 
 ## 🛠️ Kebutuhan Sistem

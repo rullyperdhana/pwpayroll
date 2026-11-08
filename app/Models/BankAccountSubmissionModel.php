@@ -110,3 +110,4 @@ class BankAccountSubmissionModel extends Model
             ->findAll($limit);
     }
 }
+

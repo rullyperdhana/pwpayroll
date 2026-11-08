@@ -94,6 +94,15 @@
     </div>
   </form>
 
+  <?php
+    $currentPage = ! empty($pager) ? (int) $pager->getCurrentPage('default') : 1;
+    $perPageVal  = ! empty($pager) ? (int) $pager->getPerPage('default') : (int) ($perPage ?? 25);
+    $totalItems  = (int) ($totalPegawai ?? 0);
+    $countList   = count($pegawaiList ?? []);
+    $startNo     = $countList > 0 ? (($currentPage - 1) * $perPageVal) + 1 : 0;
+    $endNo       = $countList > 0 ? min($startNo + $countList - 1, $totalItems) : 0;
+  ?>
+
   <div class="table-responsive">
     <table class="table">
       <thead>
@@ -115,7 +124,6 @@
         </tr>
         <?php else: ?>
           <?php
-            $startNo = (($pager->getCurrentPage('default') - 1) * $pager->getPerPage('default')) + 1;
             foreach ($pegawaiList as $idx => $p):
               $gp    = (float) ($p['gapok'] ?? 0);
               $tj    = (float) ($p['tunjangan'] ?? 0);
@@ -162,7 +170,7 @@
                 <?php if (! empty($p['golru'])): ?>
                   <span class="badge badge-info">Gol <?= esc($p['golru']) ?></span>
                 <?php endif; ?>
-                <span class="badge badge-info"><?= esc($p['status_ptkp'] ?: 'TK/0') ?></span>
+                <span class="badge badge-info"><?= esc($p['status_ptkp'] ?? 'TK/0') ?></span>
                 <?php if ($stAkt === 'Aktif'): ?>
                   <span class="badge badge-success">Aktif</span>
                 <?php elseif ($stAkt === 'Pensiun/BUP'): ?>
@@ -213,14 +221,20 @@
 
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
     <div style="font-size:0.84rem; color:var(--text-2);">
-      Menampilkan <strong><?= count($pegawaiList) > 0 ? $startNo : 0 ?></strong> s/d <strong><?= min($startNo + count($pegawaiList) - 1, (int) $totalPegawai) ?></strong> dari total <strong><?= number_format((int) $totalPegawai, 0, ',', '.') ?></strong> pegawai
-      <?php if ($pager->getPageCount('default') > 1): ?>
+      <?php if ($countList > 0): ?>
+        Menampilkan <strong><?= $startNo ?></strong> s/d <strong><?= $endNo ?></strong> dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> pegawai
+      <?php else: ?>
+        Menampilkan <strong>0</strong> pegawai dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> pegawai
+      <?php endif; ?>
+      <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
         <span style="color:var(--text-3); margin-left:6px;">(Halaman <?= $pager->getCurrentPage('default') ?> dari <?= $pager->getPageCount('default') ?>)</span>
       <?php endif; ?>
     </div>
+    <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
     <div class="pagination-wrapper">
       <?= $pager->links('default', 'default_full') ?>
     </div>
+    <?php endif; ?>
   </div>
 </div>
 

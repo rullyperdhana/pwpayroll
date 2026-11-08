@@ -496,3 +496,4 @@ class AktivasiRekeningController extends BaseController
         }
     }
 }
+

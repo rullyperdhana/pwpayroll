@@ -51,29 +51,29 @@
 <!-- 4 KPI Makro Demografi SDM -->
 <div class="grid-4" style="margin-bottom:20px;">
   <!-- Card 1: Total Pegawai Aktif -->
-  <div class="card" style="padding:18px; border-left:4px solid var(--accent); margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid var(--accent); margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Total Pegawai Aktif
     </div>
-    <div style="font-size:1.6rem; font-weight:800; color:var(--text); margin-top:4px;">
+    <div class="kpi-nominal" style="color:var(--text); margin-top:4px;">
       <?= number_format($totalAktif, 0, ',', '.') ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+    <div class="kpi-sub-ellipsis" title="Pensiun: <?= number_format((int) ($macro['total_pensiun'] ?? 0)) ?> | Nonaktif: <?= number_format((int) ($macro['total_nonaktif'] ?? 0)) ?>">
       Pensiun: <strong><?= number_format((int) ($macro['total_pensiun'] ?? 0)) ?></strong> | Nonaktif: <strong><?= number_format((int) ($macro['total_nonaktif'] ?? 0)) ?></strong>
     </div>
   </div>
 
   <!-- Card 2: Komposisi Gender -->
-  <div class="card" style="padding:18px; border-left:4px solid #2563eb; margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #2563eb; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Komposisi Jenis Kelamin
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:4px;">
-      <div style="font-size:1.25rem; font-weight:800; color:#2563eb;">
-        <i class="bi bi-gender-male"></i> <?= number_format($totalLaki, 0, ',', '.') ?> <span style="font-size:0.8rem; font-weight:600;">(<?= $pctLaki ?>%)</span>
+    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:4px; gap:8px;">
+      <div style="font-size:clamp(1rem, 1.2vw, 1.2rem); font-weight:800; color:#2563eb; white-space:nowrap;">
+        <i class="bi bi-gender-male"></i> <?= number_format($totalLaki, 0, ',', '.') ?> <span style="font-size:0.75rem; font-weight:600;">(<?= $pctLaki ?>%)</span>
       </div>
-      <div style="font-size:1.25rem; font-weight:800; color:#ec4899;">
-        <i class="bi bi-gender-female"></i> <?= number_format($totalPerem, 0, ',', '.') ?> <span style="font-size:0.8rem; font-weight:600;">(<?= $pctPerem ?>%)</span>
+      <div style="font-size:clamp(1rem, 1.2vw, 1.2rem); font-weight:800; color:#ec4899; white-space:nowrap;">
+        <i class="bi bi-gender-female"></i> <?= number_format($totalPerem, 0, ',', '.') ?> <span style="font-size:0.75rem; font-weight:600;">(<?= $pctPerem ?>%)</span>
       </div>
     </div>
     <!-- Visual Gender Ratio Bar -->
@@ -83,28 +83,28 @@
   </div>
 
   <!-- Card 3: Kepatuhan Dokumen & Bank Kalsel -->
-  <div class="card" style="padding:18px; border-left:4px solid #059669; margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #059669; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Integritas Rekening &amp; Pajak
     </div>
-    <div style="font-size:1.2rem; font-weight:800; color:#059669; margin-top:4px;">
+    <div class="kpi-nominal" style="color:#059669; margin-top:4px;">
       Rekening: <?= $pctRek ?>% <span style="font-size:0.78rem; font-weight:500; color:var(--text-3);">(<?= number_format((int) ($macro['total_rek'] ?? 0)) ?>)</span>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+    <div class="kpi-sub-ellipsis" title="NPWP: <?= $pctNpwp ?>% | BPJS: <?= $pctBpjs ?>% | No HP: <?= $pctHp ?>%">
       NPWP: <strong><?= $pctNpwp ?>%</strong> | BPJS: <strong><?= $pctBpjs ?>%</strong> | No HP: <strong><?= $pctHp ?>%</strong>
     </div>
   </div>
 
   <!-- Card 4: Beban Finansial Gaji Bulanan -->
-  <div class="card" style="padding:18px; border-left:4px solid #d97706; margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #d97706; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Total Beban Gaji Pokok (1 Bln)
     </div>
-    <div style="font-size:1.35rem; font-weight:800; color:#d97706; margin-top:4px;">
+    <div class="kpi-nominal" style="color:#d97706; margin-top:4px;" title="<?= rupiah((float) ($macro['sum_gapok'] ?? 0)) ?>">
       <?= rupiah((float) ($macro['sum_gapok'] ?? 0)) ?>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
-      Take Home Pay Bersih: <strong><?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?></strong>
+    <div class="kpi-sub-ellipsis" title="Take Home Pay Bersih: <?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?>">
+      Take Home Pay: <strong><?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?></strong>
     </div>
   </div>
 </div>

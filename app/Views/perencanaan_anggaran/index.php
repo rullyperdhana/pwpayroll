@@ -59,61 +59,61 @@
 </div>
 
 <!-- KPI SUMMARY CARDS -->
-<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:18px;">
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap:14px; margin-bottom:18px;">
   <!-- Total Jiwa -->
-  <div class="card stat-card" style="padding:14px;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">PPPK-PW Aktif</div>
-    <div style="font-size:1.45rem; font-weight:900; color:var(--text); margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">PPPK-PW Aktif</div>
+    <div style="font-size:1.35rem; font-weight:800; color:var(--text); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       <?= number_format($summary['total_pegawai'], 0, ',', '.') ?> <span style="font-size:0.85rem; font-weight:500; color:var(--text-3);">Jiwa</span>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Basis data database riil</div>
+    <div class="kpi-sub-ellipsis" title="Basis data database riil">Basis data database riil</div>
   </div>
 
   <!-- Belanja Gaji PPPK-PW (1 Tahun) -->
-  <div class="card stat-card" style="padding:14px; border-left:4px solid #3B82F6;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Anggaran Belanja Gaji</div>
-    <div style="font-size:1.25rem; font-weight:900; color:#2563EB; margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; border-left:4px solid #3B82F6; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Anggaran Belanja Gaji</div>
+    <div class="kpi-nominal" style="color:#2563EB; margin-top:2px;" title="<?= rupiah($summary['total_upah']) ?>">
       <?= rupiah($summary['total_upah']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">
-      <?= rupiah($summary['total_gaji_bln']) ?>/bln (&times; <?= $filter['durasi_upah'] ?> Bulan)
+    <div class="kpi-sub-ellipsis" title="<?= rupiah($summary['total_gaji_bln']) ?>/bln (&times; <?= $filter['durasi_upah'] ?> Bulan)">
+      <?= rupiah($summary['total_gaji_bln']) ?>/bln (&times;<?= $filter['durasi_upah'] ?>)
     </div>
   </div>
 
   <!-- BPJS 4% Pemda -->
-  <div class="card stat-card" style="padding:14px; border-left:4px solid #8B5CF6;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">BPJS 4% (Beban Pemda)</div>
-    <div style="font-size:1.25rem; font-weight:900; color:#7C3AED; margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; border-left:4px solid #8B5CF6; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">BPJS 4% (Beban Pemda)</div>
+    <div class="kpi-nominal" style="color:#7C3AED; margin-top:2px;" title="<?= rupiah($summary['total_bpjs']) ?>">
       <?= rupiah($summary['total_bpjs']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Plafon maks upah 12jt</div>
+    <div class="kpi-sub-ellipsis" title="Plafon maks upah 12jt (beban Pemda 4%)">Plafon maks upah 12jt</div>
   </div>
 
   <!-- JKK 0,24% Pemda -->
-  <div class="card stat-card" style="padding:14px; border-left:4px solid #F59E0B;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">JKK 0,24% Pemda</div>
-    <div style="font-size:1.25rem; font-weight:900; color:#D97706; margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; border-left:4px solid #F59E0B; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">JKK 0,24% Pemda</div>
+    <div class="kpi-nominal" style="color:#D97706; margin-top:2px;" title="<?= rupiah($summary['total_jkk']) ?>">
       <?= rupiah($summary['total_jkk']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Koefisien: <?= $filter['durasi_jkk'] ?> Bulan</div>
+    <div class="kpi-sub-ellipsis" title="Koefisien: <?= $filter['durasi_jkk'] ?> Bulan">Koefisien: <?= $filter['durasi_jkk'] ?> Bulan</div>
   </div>
 
   <!-- JKM 0,72% Pemda -->
-  <div class="card stat-card" style="padding:14px; border-left:4px solid #EF4444;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">JKM 0,72% Pemda</div>
-    <div style="font-size:1.25rem; font-weight:900; color:#DC2626; margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; border-left:4px solid #EF4444; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">JKM 0,72% Pemda</div>
+    <div class="kpi-nominal" style="color:#DC2626; margin-top:2px;" title="<?= rupiah($summary['total_jkm']) ?>">
       <?= rupiah($summary['total_jkm']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Koefisien: <?= $filter['durasi_jkm'] ?> Bulan</div>
+    <div class="kpi-sub-ellipsis" title="Koefisien: <?= $filter['durasi_jkm'] ?> Bulan">Koefisien: <?= $filter['durasi_jkm'] ?> Bulan</div>
   </div>
 
   <!-- GRAND TOTAL -->
-  <div class="card stat-card" style="padding:14px; border-left:4px solid #10B981; background:linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, transparent 100%);">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Grand Total APBD</div>
-    <div style="font-size:1.35rem; font-weight:900; color:#059669; margin-top:2px;">
+  <div class="card stat-card" style="padding:14px; border-left:4px solid #10B981; background:linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, transparent 100%); min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Grand Total APBD</div>
+    <div class="kpi-nominal" style="color:#059669; margin-top:2px;" title="<?= rupiah($summary['grand_total']) ?>">
       <?= rupiah($summary['grand_total']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Gaji + BPJS 4% + JKK + JKM</div>
+    <div class="kpi-sub-ellipsis" title="Gaji + BPJS 4% + JKK + JKM">Gaji + BPJS + JKK + JKM</div>
   </div>
 </div>
 

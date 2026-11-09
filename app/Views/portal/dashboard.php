@@ -68,10 +68,10 @@
             </a>
           </div>
         </div>
-        <div style="background:var(--accent-soft); padding:12px 16px; border-radius:var(--radius-sm);">
-          <div style="font-size:0.73rem; color:var(--accent); font-weight:700; text-transform:uppercase;">Penghasilan Bersih Standar / Bln</div>
-          <div style="font-size:1.35rem; font-weight:800; color:var(--accent);"><?= rupiah($net) ?></div>
-          <div style="font-size:0.74rem; color:var(--text-2);">Bruto <?= rupiah($gp + $tj) ?> &minus; Potongan <?= rupiah($pot) ?></div>
+        <div style="background:var(--accent-soft); padding:12px 16px; border-radius:var(--radius-sm); min-width:0; overflow:hidden;">
+          <div style="font-size:0.73rem; color:var(--accent); font-weight:700; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Penghasilan Bersih Standar / Bln</div>
+          <div class="kpi-nominal" style="color:var(--accent); margin-top:2px;" title="<?= rupiah($net) ?>"><?= rupiah($net) ?></div>
+          <div class="kpi-sub-ellipsis" title="Bruto <?= rupiah($gp + $tj) ?> &minus; Potongan <?= rupiah($pot) ?>">Bruto <?= rupiah($gp + $tj) ?> &minus; Potongan <?= rupiah($pot) ?></div>
         </div>
       </div>
     </div>

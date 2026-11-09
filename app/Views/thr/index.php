@@ -19,7 +19,7 @@
   </a>
 </div>
 
-<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));">
   <div class="stat-card">
     <div class="stat-icon amber"><i class="bi bi-stars"></i></div>
     <div>
@@ -37,8 +37,8 @@
   <div class="stat-card">
     <div class="stat-icon emerald"><i class="bi bi-cash-coin"></i></div>
     <div>
-      <div class="stat-value" style="font-size:1.18rem;"><?= rupiah($sumAmt) ?></div>
-      <div class="stat-label">Total Realisasi THR</div>
+      <div class="stat-value nominal" title="<?= rupiah($sumAmt) ?>"><?= rupiah($sumAmt) ?></div>
+      <div class="stat-label" title="Total Realisasi THR">Total Realisasi THR</div>
     </div>
   </div>
 </div>

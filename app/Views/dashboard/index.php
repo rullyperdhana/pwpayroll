@@ -53,7 +53,7 @@
     <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
     <div>
       <div class="stat-value"><?= number_format($totalPegawai, 0, ',', '.') ?></div>
-      <div class="stat-label">
+      <div class="stat-label" title="Pegawai Aktif <?= $isSuper ? '(' . number_format($totalSkpd, 0, ',', '.') . ' Unit)' : ($isKoordinator ? '(' . $totalSkpd . ' Unit)' : 'SKPD Anda') ?>">
         Pegawai Aktif <?= $isSuper ? '(' . number_format($totalSkpd, 0, ',', '.') . ' Unit)' : ($isKoordinator ? '(' . $totalSkpd . ' Unit)' : 'SKPD Anda') ?>
       </div>
     </div>
@@ -62,24 +62,30 @@
   <div class="stat-card">
     <div class="stat-icon emerald"><i class="bi bi-cash-coin"></i></div>
     <div>
-      <div class="stat-value" style="font-size:1.15rem;"><?= rupiah($totalRealisasi) ?></div>
-      <div class="stat-label">Gaji Bulanan (<?= (int) ($sp2dTransaksi ?? 0) ?>/<?= (int) $totalTransaksi ?> SP2D Cair)</div>
+      <div class="stat-value nominal" title="<?= rupiah($totalRealisasi) ?>"><?= rupiah($totalRealisasi) ?></div>
+      <div class="stat-label" title="Gaji Bulanan (<?= (int) ($sp2dTransaksi ?? 0) ?>/<?= (int) $totalTransaksi ?> SP2D Cair)">
+        Gaji Bulanan (<?= (int) ($sp2dTransaksi ?? 0) ?>/<?= (int) $totalTransaksi ?> SP2D Cair)
+      </div>
     </div>
   </div>
 
   <div class="stat-card">
     <div class="stat-icon amber"><i class="bi bi-pie-chart-fill"></i></div>
     <div>
-      <div class="stat-value" style="font-size:1.15rem;"><?= rupiah($totalPagu) ?></div>
-      <div class="stat-label">Pagu RKA TA <?= (int) $activeYear ?> (Serapan <?= $persenSerap ?>%)</div>
+      <div class="stat-value nominal" title="<?= rupiah($totalPagu) ?>"><?= rupiah($totalPagu) ?></div>
+      <div class="stat-label" title="Pagu RKA TA <?= (int) $activeYear ?> (Serapan <?= $persenSerap ?>%)">
+        Pagu RKA TA <?= (int) $activeYear ?> (Serapan <?= $persenSerap ?>%)
+      </div>
     </div>
   </div>
 
   <div class="stat-card">
     <div class="stat-icon purple"><i class="bi bi-stars"></i></div>
     <div>
-      <div class="stat-value" style="font-size:1.12rem;"><?= rupiah(($totalThr ?? 0) + ($totalGaji13 ?? 0)) ?></div>
-      <div class="stat-label">THR (<?= rupiah($totalThr ?? 0) ?>) &amp; Gaji-13</div>
+      <div class="stat-value nominal" title="Total: <?= rupiah(($totalThr ?? 0) + ($totalGaji13 ?? 0)) ?> (THR: <?= rupiah($totalThr ?? 0) ?> + Gaji 13: <?= rupiah($totalGaji13 ?? 0) ?>)"><?= rupiah(($totalThr ?? 0) + ($totalGaji13 ?? 0)) ?></div>
+      <div class="stat-label" title="THR: <?= rupiah($totalThr ?? 0) ?> | Gaji-13: <?= rupiah($totalGaji13 ?? 0) ?>">
+        Akumulasi THR &amp; Gaji-13
+      </div>
     </div>
   </div>
 </div>

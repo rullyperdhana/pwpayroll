@@ -94,45 +94,45 @@
 </div>
 
 <!-- KPI Summary Cards -->
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:24px;">
-  <div class="card" style="padding:16px; border-left:4px solid #6366F1;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Total Jiwa Pegawai</div>
-    <div style="font-size:1.5rem; font-weight:900; color:var(--text); margin-top:4px;">
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(215px, 1fr)); gap:14px; margin-bottom:24px;">
+  <div class="card" style="padding:16px; border-left:4px solid #6366F1; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Total Jiwa Pegawai</div>
+    <div style="font-size:1.35rem; font-weight:800; color:var(--text); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       <?= number_format($summary['total_jiwa'], 0, ',', '.') ?> <span style="font-size:0.85rem; font-weight:500; color:var(--text-3);">Orang</span>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Dari <?= $summary['total_skpd'] ?> SKPD / <?= $summary['total_jabatan'] ?> Jabatan</div>
+    <div class="kpi-sub-ellipsis" title="Dari <?= $summary['total_skpd'] ?> SKPD / <?= $summary['total_jabatan'] ?> Jabatan">Dari <?= $summary['total_skpd'] ?> SKPD / <?= $summary['total_jabatan'] ?> Jabatan</div>
   </div>
 
-  <div class="card" style="padding:16px; border-left:4px solid #0EA5E9;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Dasar Pengenaan Iuran (Bruto)</div>
-    <div style="font-size:1.3rem; font-weight:800; color:#0EA5E9; margin-top:4px;">
+  <div class="card" style="padding:16px; border-left:4px solid #0EA5E9; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Dasar Pengenaan Iuran (Bruto)</div>
+    <div class="kpi-nominal" style="color:#0EA5E9; margin-top:4px;" title="<?= rupiah($summary['total_bruto']) ?>">
       <?= rupiah($summary['total_bruto']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Akumulasi penghasilan kotor pegawai</div>
+    <div class="kpi-sub-ellipsis" title="Akumulasi penghasilan kotor pegawai">Akumulasi penghasilan kotor pegawai</div>
   </div>
 
-  <div class="card" style="padding:16px; border-left:4px solid #EF4444;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">IWP 1% (Kewajiban Pegawai)</div>
-    <div style="font-size:1.3rem; font-weight:900; color:#EF4444; margin-top:4px;">
+  <div class="card" style="padding:16px; border-left:4px solid #EF4444; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">IWP 1% (Kewajiban Pegawai)</div>
+    <div class="kpi-nominal" style="color:#EF4444; margin-top:4px;" title="<?= rupiah($summary['total_iwp_peg']) ?>">
       <?= rupiah($summary['total_iwp_peg']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Dipotong langsung dari daftar gaji</div>
+    <div class="kpi-sub-ellipsis" title="Dipotong langsung dari daftar gaji">Dipotong langsung dari daftar gaji</div>
   </div>
 
-  <div class="card" style="padding:16px; border-left:4px solid #2563EB;">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Iuran 4% (Beban Pemda / APBD)</div>
-    <div style="font-size:1.3rem; font-weight:900; color:#2563EB; margin-top:4px;">
+  <div class="card" style="padding:16px; border-left:4px solid #2563EB; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Iuran 4% (Beban Pemda / APBD)</div>
+    <div class="kpi-nominal" style="color:#2563EB; margin-top:4px;" title="<?= rupiah($summary['total_iwp_pemda']) ?>">
       <?= rupiah($summary['total_iwp_pemda']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Beban kewajiban pemberi kerja APBD</div>
+    <div class="kpi-sub-ellipsis" title="Beban kewajiban pemberi kerja APBD">Beban kewajiban pemberi kerja APBD</div>
   </div>
 
-  <div class="card" style="padding:16px; border-left:4px solid #10B981; background:linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, transparent 100%);">
-    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700;">Total Iuran 5% (Setor BPJS)</div>
-    <div style="font-size:1.35rem; font-weight:900; color:#059669; margin-top:4px;">
+  <div class="card" style="padding:16px; border-left:4px solid #10B981; background:linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, transparent 100%); min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-3); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Total Iuran 5% (Setor BPJS)</div>
+    <div class="kpi-nominal" style="color:#059669; margin-top:4px;" title="<?= rupiah($summary['grand_total_5']) ?>">
       <?= rupiah($summary['grand_total_5']) ?>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">Total setoran kasda ke BPJS Kesehatan</div>
+    <div class="kpi-sub-ellipsis" title="Total setoran kasda ke BPJS Kesehatan">Total setoran kasda ke BPJS</div>
   </div>
 </div>
 

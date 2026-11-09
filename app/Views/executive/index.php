@@ -26,42 +26,42 @@
 <!-- KPI Makro APBD Cards -->
 <div class="grid-4" style="margin-bottom:20px;">
   <!-- Card 1: Pagu APBD -->
-  <div class="card" style="padding:18px; border-left:4px solid #2563eb; margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #2563eb; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Total Pagu Belanja Pegawai (TA <?= $year ?>)
     </div>
-    <div style="font-size:1.55rem; font-weight:800; color:#2563eb; margin-top:4px;">
+    <div class="kpi-nominal" style="color:#2563eb; margin-top:4px;" title="<?= rupiah($totalPagu) ?>">
       <?= rupiah($totalPagu) ?>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+    <div class="kpi-sub-ellipsis" title="Alokasi RKA Sub-Kegiatan PPPK-PW">
       Alokasi RKA Sub-Kegiatan PPPK-PW
     </div>
   </div>
 
   <!-- Card 2: Realisasi Total SP2D -->
-  <div class="card" style="padding:18px; border-left:4px solid #059669; margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #059669; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Realisasi Terbit SP2D (Cair)
     </div>
-    <div style="font-size:1.55rem; font-weight:800; color:#059669; margin-top:4px;">
+    <div class="kpi-nominal" style="color:#059669; margin-top:4px;" title="<?= rupiah($totalRealisasi) ?>">
       <?= rupiah($totalRealisasi) ?>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+    <div class="kpi-sub-ellipsis" title="Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>">
       Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>
     </div>
   </div>
 
   <!-- Card 3: Sisa Pagu & Serapan -->
-  <div class="card" style="padding:18px; border-left:4px solid #d97706; margin-bottom:0;">
-    <div style="display:flex; justify-content:space-between; align-items:baseline;">
-      <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid #d97706; margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+      <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
         Sisa Pagu APBD
       </div>
-      <span class="badge <?= $persenSerapan >= 80 ? 'badge-success' : ($persenSerapan >= 50 ? 'badge-info' : 'badge-warning') ?>" style="font-size:0.75rem;">
-        <?= $persenSerapan ?>% Serapan
+      <span class="badge <?= $persenSerapan >= 80 ? 'badge-success' : ($persenSerapan >= 50 ? 'badge-info' : 'badge-warning') ?>" style="font-size:0.72rem; padding:2px 6px; flex-shrink:0;">
+        <?= $persenSerapan ?>% Serap
       </span>
     </div>
-    <div style="font-size:1.55rem; font-weight:800; color:#d97706; margin-top:4px;">
+    <div class="kpi-nominal" style="color:#d97706; margin-top:4px;" title="<?= rupiah($sisaPagu) ?>">
       <?= rupiah($sisaPagu) ?>
     </div>
     <!-- Visual Progress Bar -->
@@ -71,14 +71,14 @@
   </div>
 
   <!-- Card 4: Demografi Pegawai & Rata-rata Take Home Pay -->
-  <div class="card" style="padding:18px; border-left:4px solid var(--accent); margin-bottom:0;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">
+  <div class="card" style="padding:16px 18px; border-left:4px solid var(--accent); margin-bottom:0; min-width:0; overflow:hidden;">
+    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
       Pegawai Aktif &amp; Rata-rata Netto
     </div>
-    <div style="font-size:1.55rem; font-weight:800; color:var(--text); margin-top:4px;">
+    <div class="kpi-nominal" style="color:var(--text); margin-top:4px;">
       <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
     </div>
-    <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+    <div class="kpi-sub-ellipsis" title="Avg. Netto: <?= rupiah($avgNetto) ?> / pegawai / bulan">
       Avg. Netto: <strong><?= rupiah($avgNetto) ?></strong> / pegawai / bulan
     </div>
   </div>

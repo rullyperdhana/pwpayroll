@@ -34,8 +34,8 @@
   <div class="stat-card">
     <div class="stat-icon emerald"><i class="bi bi-cash-stack"></i></div>
     <div>
-      <div class="stat-value" style="font-size:1.2rem;"><?= rupiah($sumAmount) ?></div>
-      <div class="stat-label">Akumulasi Gaji Bersih</div>
+      <div class="stat-value nominal" title="<?= rupiah($sumAmount) ?>"><?= rupiah($sumAmount) ?></div>
+      <div class="stat-label" title="Akumulasi Gaji Bersih Sesuai Filter">Akumulasi Gaji Bersih</div>
     </div>
   </div>
 </div>

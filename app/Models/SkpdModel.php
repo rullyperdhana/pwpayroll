@@ -10,7 +10,7 @@ class SkpdModel extends Model
     protected $primaryKey       = 'id_skpd';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['kode_skpd', 'nama_skpd', 'is_skpd'];
+    protected $allowedFields    = ['kode_skpd', 'nama_skpd', 'is_skpd', 'sumber_dana'];
 
     /**
      * Extract the 7-segment SKPD Induk prefix before the trailing 4-digit sub-unit code (.XXXX).

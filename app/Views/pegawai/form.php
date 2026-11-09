@@ -67,7 +67,7 @@
       </div>
     </div>
 
-    <div class="grid-3">
+    <div class="grid-4">
       <div class="form-group">
         <label class="form-label">Agama</label>
         <?php $agamaVal = old('agama', $p['agama'] ?? 'Islam'); ?>
@@ -78,12 +78,20 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Status Keaktifan Penggajian</label>
+        <label class="form-label">Status Keaktifan</label>
         <?php $stAkt = old('status_aktif', $p['status_aktif'] ?? 'Aktif'); ?>
         <select name="status_aktif" id="f_status_aktif" class="form-select">
           <?php foreach (['Aktif', 'Mutasi', 'Pensiun/BUP', 'PPPK Penuh Waktu', 'Mengundurkan Diri', 'Nonaktif'] as $st): ?>
             <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?>><?= $st ?></option>
           <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sumber Dana <span style="color:var(--error);">*</span></label>
+        <?php $sdVal = old('sumber_dana', $p['sumber_dana'] ?? 'APBD'); ?>
+        <select name="sumber_dana" class="form-select" style="font-weight:700;">
+          <option value="APBD" <?= $sdVal === 'APBD' ? 'selected' : '' ?>>APBD (Kas Daerah)</option>
+          <option value="BLUD" <?= $sdVal === 'BLUD' ? 'selected' : '' ?>>BLUD (Layanan RSUD)</option>
         </select>
       </div>
       <div class="form-group">

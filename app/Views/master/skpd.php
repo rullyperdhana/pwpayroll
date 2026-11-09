@@ -268,11 +268,12 @@
             $groupKey    = 'grp_' . $parentId;
 
             $parentEditPayload = [
-                'id_skpd'   => $parentId,
-                'kode_skpd' => $parent['kode_skpd'],
-                'nama_skpd' => $parent['nama_skpd'],
-                'is_skpd'   => (int) $parent['is_skpd'],
-                'prefix'    => $pPrefix,
+                'id_skpd'     => $parentId,
+                'kode_skpd'   => $parent['kode_skpd'],
+                'nama_skpd'   => $parent['nama_skpd'],
+                'is_skpd'     => (int) $parent['is_skpd'],
+                'sumber_dana' => $parent['sumber_dana'] ?? 'APBD',
+                'prefix'      => $pPrefix,
             ];
           ?>
           <!-- Parent SKPD Induk Row -->
@@ -301,6 +302,11 @@
                   </div>
                   <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px;">
                     <span class="badge badge-info">SKPD Induk</span>
+                    <?php if (($parent['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                      <span class="badge" style="background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe; font-weight:700;"><i class="bi bi-hospital"></i> BLUD</span>
+                    <?php else: ?>
+                      <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;"><i class="bi bi-bank"></i> APBD</span>
+                    <?php endif; ?>
                     <?php if ($totalKids > 0): ?>
                       <span class="badge badge-purple" style="cursor:<?= $hasRendered ? 'pointer' : 'default' ?>;"
                         <?= $hasRendered ? "onclick=\"toggleSkpdGroup('{$groupKey}')\"" : '' ?>>
@@ -390,11 +396,12 @@
               $cCentPeg    = (int) ($child['centralized_pegawai'] ?? 0);
 
               $childEditPayload = [
-                  'id_skpd'   => $childId,
-                  'kode_skpd' => $child['kode_skpd'],
-                  'nama_skpd' => $child['nama_skpd'],
-                  'is_skpd'   => (int) $child['is_skpd'],
-                  'prefix'    => $cPrefix,
+                  'id_skpd'     => $childId,
+                  'kode_skpd'   => $child['kode_skpd'],
+                  'nama_skpd'   => $child['nama_skpd'],
+                  'is_skpd'     => (int) $child['is_skpd'],
+                  'sumber_dana' => $child['sumber_dana'] ?? 'APBD',
+                  'prefix'      => $cPrefix,
               ];
             ?>
             <tr class="row-child <?= ! empty($child['is_matched']) ? 'match-highlight' : '' ?>" data-group-child="<?= $groupKey ?>">
@@ -415,6 +422,9 @@
                     </div>
                     <div style="display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:wrap;">
                       <span class="badge badge-muted"><?= esc($child['unit_label']) ?></span>
+                      <?php if (($child['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                        <span class="badge" style="background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe; font-weight:700; font-size:0.7rem;"><i class="bi bi-hospital"></i> BLUD</span>
+                      <?php endif; ?>
                       <?php if ($cPeg === 0 && $cCentPeg > 0): ?>
                         <span class="badge badge-warning" title="Administrasi gaji & DPA terpusat pada <?= esc($parent['nama_skpd']) ?>">
                           Penggajian Terpusat di Induk
@@ -512,6 +522,17 @@
           <label class="form-label">Nama SKPD / Sub-Unit Kerja <span style="color:var(--error);">*</span></label>
           <input type="text" name="nama_skpd" id="m_nama_skpd" class="form-control" required placeholder="Nama lengkap SKPD, Biro, UPTD, atau UPPD">
         </div>
+
+        <div class="form-group" style="margin-top:14px; margin-bottom:0;">
+          <label class="form-label">Sumber Dana Standar <span style="color:var(--error);">*</span></label>
+          <select name="sumber_dana" id="m_sumber_dana" class="form-select" style="font-weight:700;">
+            <option value="APBD">APBD (Kas Daerah / APBD Murni)</option>
+            <option value="BLUD">BLUD (Badan Layanan Umum Daerah - Rumah Sakit)</option>
+          </select>
+          <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px;">
+            Pegawai baru yang didaftarkan pada unit ini secara default akan mewarisi sumber dana ini.
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeSkpdModal()">Batal</button>
@@ -587,6 +608,7 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
   var namaEl = document.getElementById('m_nama_skpd');
   var typeEl = document.getElementById('m_is_skpd');
   var parentEl = document.getElementById('m_parent_prefix');
+  var sdEl = document.getElementById('m_sumber_dana');
   var titleEl = document.getElementById('m_skpd_title');
 
   if (row) {
@@ -595,6 +617,7 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
     namaEl.value = row.nama_skpd || '';
     typeEl.value = String(row.is_skpd ?? 1);
     parentEl.value = row.prefix || '';
+    if (sdEl) sdEl.value = row.sumber_dana || 'APBD';
     titleEl.textContent = (parseInt(row.is_skpd, 10) === 1) ? 'Ubah SKPD Induk' : 'Ubah Sub-Unit / UPTD / Biro';
   } else {
     var isInduk = (typeof defaultIsSkpd === 'number') ? defaultIsSkpd : 1;
@@ -603,6 +626,7 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
     namaEl.value = '';
     typeEl.value = String(isInduk);
     parentEl.value = defaultParentPrefix || '';
+    if (sdEl) sdEl.value = 'APBD';
     titleEl.textContent = (isInduk === 1) ? 'Tambah SKPD Induk Baru' : 'Tambah Sub-Unit / UPTD / Biro';
   }
 

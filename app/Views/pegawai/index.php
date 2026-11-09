@@ -7,6 +7,7 @@
       'skpd_id'      => $filterSkpd,
       'scope'        => $filterScope ?? '',
       'status_aktif' => $filterStatus ?? '',
+      'sumber_dana'  => $filterSumberDana ?? '',
   ]));
 ?>
 <div class="page-header">
@@ -71,6 +72,15 @@
       </select>
     </div>
 
+    <div style="min-width:145px;">
+      <label class="form-label">Sumber Dana</label>
+      <select name="sumber_dana" class="form-select">
+        <option value="">-- Semua Sumber Dana --</option>
+        <option value="APBD" <?= ($filterSumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD</option>
+        <option value="BLUD" <?= ($filterSumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD</option>
+      </select>
+    </div>
+
     <div style="flex:1; min-width:220px;">
       <label class="form-label">Cari Pegawai (Nama / NIP / NIK / Rekening)</label>
       <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama, NIP, atau no. rekening...">
@@ -88,7 +98,7 @@
 
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Filter</button>
-      <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus)): ?>
+      <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus) || ! empty($filterSumberDana)): ?>
         <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary">Reset</a>
       <?php endif; ?>
     </div>
@@ -166,7 +176,12 @@
             </td>
             <td>
               <div style="font-size:0.81rem;"><?= esc($p['jabatan'] ?: '-') ?></div>
-              <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">
+              <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+                <?php if (($p['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe; font-weight:700;"><i class="bi bi-hospital"></i> BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;"><i class="bi bi-bank"></i> APBD</span>
+                <?php endif; ?>
                 <?php if (! empty($p['golru'])): ?>
                   <span class="badge badge-info">Gol <?= esc($p['golru']) ?></span>
                 <?php endif; ?>

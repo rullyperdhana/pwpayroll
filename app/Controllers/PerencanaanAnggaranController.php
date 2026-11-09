@@ -65,7 +65,11 @@ class PerencanaanAnggaranController extends BaseController
 
         $year       = (int) ($this->request->getPost('tahun_anggaran') ?: $this->activeYear);
         $judul      = trim((string) ($this->request->getPost('judul') ?: 'Rencana Kebutuhan Belanja PPPK-PW TA ' . $year));
-        $sumberDana = trim((string) ($this->request->getPost('sumber_dana') ?: 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
+        $sumberDana = trim((string) ($this->request->getPost('sumber_dana') ?: 'SEMUA'));
+        if (! in_array(strtoupper($sumberDana), ['APBD', 'BLUD', 'SEMUA'], true)) {
+            $sumberDana = 'SEMUA';
+        }
+        $sumberDana = strtoupper($sumberDana);
         $durUpah    = max(1, min(14, (int) ($this->request->getPost('durasi_upah') ?: 12)));
         $durBpjs    = max(1, min(14, (int) ($this->request->getPost('durasi_bpjs') ?: 12)));
         $durJkk     = max(1, min(14, (int) ($this->request->getPost('durasi_jkk') ?: 12)));
@@ -459,7 +463,11 @@ class PerencanaanAnggaranController extends BaseController
         $durBpjs     = max(1, min(14, (int) ($this->request->getGet('durasi_bpjs') ?: 12)));
         $durJkk      = max(1, min(14, (int) ($this->request->getGet('durasi_jkk') ?: 12)));
         $durJkm      = max(1, min(14, (int) ($this->request->getGet('durasi_jkm') ?: 12)));
-        $sumberDana  = trim((string) ($this->request->getGet('sumber_dana') ?: 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
+        $sumberDana  = trim((string) ($this->request->getGet('sumber_dana') ?: 'SEMUA'));
+        if (! in_array(strtoupper($sumberDana), ['APBD', 'BLUD', 'SEMUA'], true)) {
+            $sumberDana = 'SEMUA';
+        }
+        $sumberDana  = strtoupper($sumberDana);
         $skpdId      = (int) ($this->request->getGet('skpd_id') ?: 0);
 
         return [

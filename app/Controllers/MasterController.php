@@ -47,9 +47,13 @@ class MasterController extends BaseController
         }
 
         $model  = new SkpdModel();
-        $kode   = trim((string) $this->request->getPost('kode_skpd'));
-        $nama   = trim((string) $this->request->getPost('nama_skpd'));
-        $isSkpd = (int) ($this->request->getPost('is_skpd') ?? 1) === 1 ? 1 : 0;
+        $kode       = trim((string) $this->request->getPost('kode_skpd'));
+        $nama       = trim((string) $this->request->getPost('nama_skpd'));
+        $isSkpd     = (int) ($this->request->getPost('is_skpd') ?? 1) === 1 ? 1 : 0;
+        $sumberDana = trim((string) $this->request->getPost('sumber_dana'));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = 'APBD';
+        }
 
         if ($kode === '' || $nama === '') {
             return redirect()->back()->with('error', 'Kode SKPD dan Nama SKPD wajib diisi.');
@@ -68,11 +72,21 @@ class MasterController extends BaseController
         }
 
         if ($id > 0) {
-            $model->update($id, ['kode_skpd' => $kode, 'nama_skpd' => $nama, 'is_skpd' => $isSkpd]);
+            $model->update($id, [
+                'kode_skpd'   => $kode,
+                'nama_skpd'   => $nama,
+                'is_skpd'     => $isSkpd,
+                'sumber_dana' => $sumberDana,
+            ]);
             return redirect()->to('/skpd')->with('success', 'Data SKPD / Unit Kerja berhasil diperbarui.');
         }
 
-        $model->insert(['kode_skpd' => $kode, 'nama_skpd' => $nama, 'is_skpd' => $isSkpd]);
+        $model->insert([
+            'kode_skpd'   => $kode,
+            'nama_skpd'   => $nama,
+            'is_skpd'     => $isSkpd,
+            'sumber_dana' => $sumberDana,
+        ]);
         return redirect()->to('/skpd')->with('success', 'SKPD / Sub-Unit baru berhasil ditambahkan ke dalam hirarki.');
     }
 

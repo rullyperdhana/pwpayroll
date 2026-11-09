@@ -19,6 +19,7 @@
         <th>Golru</th>
         <th>Jabatan</th>
         <th>Status Aktif</th>
+        <th>Sumber Dana</th>
         <th>PTKP</th>
         <th>Nama Bank</th>
         <th>No. Rekening</th>
@@ -57,6 +58,7 @@
         <td><?= esc($r['golru']) ?></td>
         <td><?= esc($r['jabatan']) ?></td>
         <td><?= esc($r['status_aktif'] ?? 'Aktif') ?></td>
+        <td><?= esc($r['sumber_dana'] ?? 'APBD') ?></td>
         <td><?= esc($r['status_ptkp'] ?? 'TK/0') ?></td>
         <td><?= esc($r['nama_bank'] ?? 'BANK KALSEL') ?></td>
         <td style="mso-number-format:'\@';"><?= esc($r['no_rekening'] ?? '') ?></td>
@@ -71,7 +73,7 @@
       </tr>
       <?php endforeach; ?>
       <tr style="font-weight:bold; background:#F8FAFC;">
-        <td colspan="15" align="right">TOTAL KESELURUHAN</td>
+        <td colspan="16" align="right">TOTAL KESELURUHAN</td>
         <td><?= $sumGapok ?></td>
         <td><?= $sumTunj ?></td>
         <td colspan="3"></td>

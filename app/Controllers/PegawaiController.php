@@ -24,6 +24,7 @@ class PegawaiController extends BaseController
         $search      = trim((string) $this->request->getGet('q'));
         $scope       = trim((string) $this->request->getGet('scope'));
         $statusAktif = trim((string) $this->request->getGet('status_aktif')) ?: null;
+        $sumberDana  = trim((string) $this->request->getGet('sumber_dana')) ?: null;
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
@@ -51,21 +52,22 @@ class PegawaiController extends BaseController
             $perPage = 25;
         }
 
-        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif);
+        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif, $sumberDana);
 
         return $this->render('pegawai/index', [
-            'title'         => 'Data Pegawai PPPK-PW',
-            'activeMenu'    => 'pegawai',
-            'pegawaiList'   => $pegawaiList,
-            'pager'         => $pegawaiModel->pager,
-            'totalPegawai'  => $pegawaiModel->pager->getTotal('default'),
-            'search'        => $search,
-            'filterSkpd'    => $skpdId,
-            'filterScope'   => $scope,
-            'filterStatus'  => $statusAktif,
-            'perPage'       => $perPage,
-            'skpdList'      => $this->getScopedSkpdDropdown(),
-            'allSkpdList'   => $skpdModel->getOrderedForDropdown(),
+            'title'            => 'Data Pegawai PPPK-PW',
+            'activeMenu'       => 'pegawai',
+            'pegawaiList'      => $pegawaiList,
+            'pager'            => $pegawaiModel->pager,
+            'totalPegawai'     => $pegawaiModel->pager->getTotal('default'),
+            'search'           => $search,
+            'filterSkpd'       => $skpdId,
+            'filterScope'      => $scope,
+            'filterStatus'     => $statusAktif,
+            'filterSumberDana' => $sumberDana,
+            'perPage'          => $perPage,
+            'skpdList'         => $this->getScopedSkpdDropdown(),
+            'allSkpdList'      => $skpdModel->getOrderedForDropdown(),
         ]);
     }
 
@@ -138,6 +140,10 @@ class PegawaiController extends BaseController
         $skpdRow     = $skpdModel->find($idskpd);
         $namaSkpd    = $skpdRow['nama_skpd'] ?? '';
         $statusAktif = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
+        $sumberDana  = trim((string) $this->request->getPost('sumber_dana'));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = ($skpdRow['sumber_dana'] ?? 'APBD') === 'BLUD' ? 'BLUD' : 'APBD';
+        }
         $tglNonaktif = trim((string) $this->request->getPost('tgl_nonaktif')) ?: null;
         $noSkPensiun  = trim((string) $this->request->getPost('no_sk_pensiun')) ?: null;
         $tglSkPensiun = $this->request->getPost('tgl_sk_pensiun') ?: null;
@@ -204,6 +210,7 @@ class PegawaiController extends BaseController
             'no_hp'         => trim((string) $this->request->getPost('no_hp')) ?: null,
             'status_ptkp'   => trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0')),
             'status_aktif'  => $statusAktif,
+            'sumber_dana'   => $sumberDana,
             'tgl_nonaktif'  => $tglNonaktif,
             'no_sk_pensiun' => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($existing['no_sk_pensiun'] ?? null),
             'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
@@ -611,6 +618,7 @@ class PegawaiController extends BaseController
         $search       = trim((string) $this->request->getGet('q'));
         $scope        = trim((string) $this->request->getGet('scope'));
         $statusAktif  = trim((string) $this->request->getGet('status_aktif')) ?: null;
+        $sumberDana   = trim((string) $this->request->getGet('sumber_dana')) ?: null;
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
@@ -624,7 +632,7 @@ class PegawaiController extends BaseController
             $skpdIds = null;
         }
 
-        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif);
+        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana);
 
         $filename = 'Data_Pegawai_PPPK_PW_' . date('Ymd_His') . '.xls';
         return $this->response
@@ -871,6 +879,10 @@ class PegawaiController extends BaseController
                 SUM(CASE WHEN p.npwp IS NOT NULL AND TRIM(p.npwp) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_npwp,
                 SUM(CASE WHEN p.no_bpjs IS NOT NULL AND TRIM(p.no_bpjs) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_bpjs,
                 SUM(CASE WHEN p.no_hp IS NOT NULL AND TRIM(p.no_hp) != '' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_hp,
+                SUM(CASE WHEN p.sumber_dana = 'APBD' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_apbd,
+                SUM(CASE WHEN p.sumber_dana = 'BLUD' AND p.status_aktif = 'Aktif' THEN 1 ELSE 0 END) AS total_blud,
+                COALESCE(SUM(CASE WHEN p.sumber_dana = 'APBD' AND p.status_aktif = 'Aktif' THEN p.gapok ELSE 0 END), 0) AS sum_gapok_apbd,
+                COALESCE(SUM(CASE WHEN p.sumber_dana = 'BLUD' AND p.status_aktif = 'Aktif' THEN p.gapok ELSE 0 END), 0) AS sum_gapok_blud,
                 COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.gapok ELSE 0 END), 0) AS sum_gapok,
                 COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.tunjangan ELSE 0 END), 0) AS sum_tunjangan,
                 COALESCE(SUM(CASE WHEN p.status_aktif = 'Aktif' THEN p.pajak + p.iwp + p.potongan ELSE 0 END), 0) AS sum_potongan,

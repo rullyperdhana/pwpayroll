@@ -13,6 +13,13 @@
   $pctBpjs = $totalAktif > 0 ? round(((int) ($macro['total_bpjs'] ?? 0) / $totalAktif) * 100, 1) : 0;
   $pctHp   = $totalAktif > 0 ? round(((int) ($macro['total_hp'] ?? 0) / $totalAktif) * 100, 1) : 0;
 
+  $totalApbd    = (int) ($macro['total_apbd'] ?? 0);
+  $totalBlud    = (int) ($macro['total_blud'] ?? 0);
+  $sumGapokApbd = (float) ($macro['sum_gapok_apbd'] ?? 0);
+  $sumGapokBlud = (float) ($macro['sum_gapok_blud'] ?? 0);
+  $pctApbd      = $totalAktif > 0 ? round(($totalApbd / $totalAktif) * 100, 1) : 0;
+  $pctBlud      = $totalAktif > 0 ? round(($totalBlud / $totalAktif) * 100, 1) : 0;
+
   $filterParam = $selectedSkpd ? '?skpd_id=' . $selectedSkpd : '';
 ?>
 
@@ -105,6 +112,60 @@
     </div>
     <div class="kpi-sub-ellipsis" title="Take Home Pay Bersih: <?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?>">
       Take Home Pay: <strong><?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?></strong>
+    </div>
+  </div>
+</div>
+
+<!-- Komposisi Sumber Pembiayaan: APBD vs BLUD -->
+<div class="card" style="margin-bottom:20px; background:linear-gradient(135deg, rgba(37,99,235,0.03) 0%, rgba(124,58,237,0.03) 100%); border:1px solid rgba(99,102,241,0.2);">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+    <div>
+      <h3 style="font-size:0.95rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-wallet2" style="color:#6366f1;"></i> Komposisi Pembiayaan &amp; Sumber Dana (APBD vs BLUD)
+      </h3>
+      <div style="font-size:0.8rem; color:var(--text-2); margin-top:2px;">
+        Distribusi penggajian pegawai PPPK-PW berdasarkan beban Kas Umum Daerah (APBD Murni) dan Unit Layanan Kesehatan (BLUD).
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <span class="badge" style="background:#2563eb15; color:#2563eb; font-weight:700; border:1px solid #2563eb30;">APBD: <?= number_format($totalApbd, 0, ',', '.') ?> orang (<?= $pctApbd ?>%)</span>
+      <span class="badge" style="background:#7c3aed15; color:#7c3aed; font-weight:700; border:1px solid #7c3aed30;">BLUD: <?= number_format($totalBlud, 0, ',', '.') ?> orang (<?= $pctBlud ?>%)</span>
+    </div>
+  </div>
+
+  <div style="height:10px; background:#7c3aed; border-radius:5px; overflow:hidden; display:flex; margin-bottom:14px;">
+    <div style="width:<?= $pctApbd ?>%; height:100%; background:#2563eb;" title="APBD: <?= $pctApbd ?>%"></div>
+  </div>
+
+  <div class="grid-2" style="margin:0; gap:12px;">
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:0.75rem; color:#2563eb; font-weight:700; text-transform:uppercase;">
+          <i class="bi bi-bank"></i> APBD (Kas Umum Daerah)
+        </div>
+        <div style="font-size:1.1rem; font-weight:800; color:var(--text); margin-top:2px;">
+          <?= number_format($totalApbd, 0, ',', '.') ?> <span style="font-size:0.8rem; font-weight:500; color:var(--text-3);">Pegawai</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.72rem; color:var(--text-3);">Beban Gaji Pokok/Bln</div>
+        <div style="font-size:0.95rem; font-weight:800; color:#2563eb;"><?= rupiah($sumGapokApbd) ?></div>
+      </div>
+    </div>
+
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:0.75rem; color:#7c3aed; font-weight:700; text-transform:uppercase;">
+          <i class="bi bi-hospital"></i> BLUD (Rumah Sakit Daerah)
+        </div>
+        <div style="font-size:1.1rem; font-weight:800; color:var(--text); margin-top:2px;">
+          <?= number_format($totalBlud, 0, ',', '.') ?> <span style="font-size:0.8rem; font-weight:500; color:var(--text-3);">Pegawai</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.72rem; color:var(--text-3);">Beban Gaji Pokok/Bln</div>
+        <div style="font-size:0.95rem; font-weight:800; color:#7c3aed;"><?= rupiah($sumGapokBlud) ?></div>
+      </div>
     </div>
   </div>
 </div>

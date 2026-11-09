@@ -259,7 +259,16 @@ $isDraft = ($status === 'draf');
     </tr>
     <tr>
       <td class="meta-lbl">Sumber Dana</td>
-      <td><?= esc($filter['sumber_dana']) ?></td>
+      <td>
+        <?php
+          $sdUpper = strtoupper($filter['sumber_dana'] ?? 'SEMUA');
+          echo match($sdUpper) {
+            'APBD'  => 'APBD (Anggaran Pendapatan dan Belanja Daerah Murni)',
+            'BLUD'  => 'BLUD (Badan Layanan Umum Daerah - Rumah Sakit Daerah)',
+            default => 'SEMUA (Gabungan APBD & BLUD)',
+          };
+        ?>
+      </td>
       <td class="meta-lbl">Total Belanja Upah/Honor</td>
       <td><strong><?= rupiah($summary['total_upah']) ?></strong></td>
     </tr>

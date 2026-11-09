@@ -814,6 +814,7 @@ CREATE TABLE `pegawai_pw` (
   `no_bpjs` varchar(35) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status_ptkp` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TK/0',
   `status_aktif` enum('Aktif','Mutasi','Mengundurkan Diri','Pensiun/BUP','PPPK Penuh Waktu','Nonaktif') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Aktif',
+  `sumber_dana` enum('APBD','BLUD') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APBD',
   `tgl_nonaktif` date DEFAULT NULL,
   `gapok` decimal(15,2) DEFAULT NULL,
   `tunjangan` decimal(15,2) DEFAULT NULL,
@@ -831,6 +832,7 @@ CREATE TABLE `pegawai_pw` (
   KEY `idx_pegawai_skpd_status` (`idskpd`, `status_aktif`),
   KEY `idx_pegawai_nik` (`nik`),
   KEY `idx_pegawai_no_rek` (`no_rekening`),
+  KEY `idx_pegawai_sumber_dana` (`sumber_dana`),
   KEY `idx_pegawai_tgl_lahir` (`tgl_lahir`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6323 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -954,6 +956,7 @@ CREATE TABLE `rka_settings` (
   `kode_sub_giat` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
   `nama_sub_giat` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `pagu_anggaran` decimal(20,2) DEFAULT '0.00',
+  `sumber_dana` enum('APBD','BLUD') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'APBD',
   `tahun` varchar(4) COLLATE utf8mb4_general_ci NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -1056,9 +1059,11 @@ CREATE TABLE `skpd` (
   `kode_skpd` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `nama_skpd` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_skpd` int NOT NULL,
+  `sumber_dana` enum('APBD','BLUD') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APBD',
   PRIMARY KEY (`id_skpd`),
   KEY `idx_skpd_kode` (`kode_skpd`),
-  KEY `idx_skpd_is_skpd` (`is_skpd`)
+  KEY `idx_skpd_is_skpd` (`is_skpd`),
+  KEY `idx_skpd_sumber_dana` (`sumber_dana`)
 ) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Dumping data for table `skpd`
@@ -3856,6 +3861,7 @@ CREATE TABLE `tb_gaji13` (
   `payment_date` date NOT NULL,
   `total_employees` int NOT NULL DEFAULT '0',
   `total_amount` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `sumber_dana` enum('APBD','BLUD') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APBD',
   `nama_penerima` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `jabatan_penerima` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `notes` text COLLATE utf8mb4_unicode_ci,
@@ -3947,6 +3953,7 @@ CREATE TABLE `tb_payment` (
   `year` int NOT NULL COMMENT 'Tahun pembayaran',
   `payment_date` date NOT NULL COMMENT 'Tanggal pembayaran',
   `total_amount` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT 'Total pembayaran',
+  `sumber_dana` enum('APBD','BLUD') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'APBD',
   `total_employees` int NOT NULL DEFAULT '0' COMMENT 'Total pegawai yang dibayar',
   `notes` text COLLATE utf8mb4_general_ci COMMENT 'Catatan tambahan',
   `nama_penerima` varchar(150) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -4016,6 +4023,7 @@ CREATE TABLE `tb_thr` (
   `payment_date` date NOT NULL,
   `total_employees` int NOT NULL DEFAULT '0',
   `total_amount` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `sumber_dana` enum('APBD','BLUD') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APBD',
   `nama_penerima` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `jabatan_penerima` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,

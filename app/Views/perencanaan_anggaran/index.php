@@ -187,8 +187,12 @@
 
       <!-- Sumber Dana -->
       <div class="form-group" style="margin:0; grid-column:span 2;">
-        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Sumber Dana SIPD</label>
-        <input type="text" name="sumber_dana" value="<?= esc($filter['sumber_dana']) ?>" class="form-control form-control-sm" placeholder="Contoh: PAD / Sisa Dana Pengeluaran">
+        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Sumber Dana Pendanaan</label>
+        <select name="sumber_dana" class="form-control form-control-sm" style="font-weight:700;">
+          <option value="SEMUA" <?= strtoupper($filter['sumber_dana']) === 'SEMUA' ? 'selected' : '' ?>>-- Semua Sumber Dana (APBD &amp; BLUD) --</option>
+          <option value="APBD" <?= strtoupper($filter['sumber_dana']) === 'APBD' ? 'selected' : '' ?>>APBD (Kas Umum Daerah / APBD Murni)</option>
+          <option value="BLUD" <?= strtoupper($filter['sumber_dana']) === 'BLUD' ? 'selected' : '' ?>>BLUD (Badan Layanan Umum Daerah - RSUD)</option>
+        </select>
       </div>
 
       <!-- SKPD Filter -->

@@ -248,7 +248,17 @@ class PerencanaanAnggaranModel extends Model
         $defBpjsBln = (int) ($options['durasi_bpjs'] ?? 12);
         $defJkkBln  = (int) ($options['durasi_jkk'] ?? 12);
         $defJkmBln  = (int) ($options['durasi_jkm'] ?? 12);
-        $sumberDana = trim((string) ($options['sumber_dana'] ?? 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN'));
+        $sumberDana = trim((string) ($options['sumber_dana'] ?? 'SEMUA'));
+        if ($sumberDana === '' || $sumberDana === 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN') {
+            $sumberDana = 'SEMUA';
+        }
+
+        $labelSumberDana = match (strtoupper($sumberDana)) {
+            'APBD'  => 'APBD (Anggaran Pendapatan dan Belanja Daerah)',
+            'BLUD'  => 'BLUD (Badan Layanan Umum Daerah)',
+            default => 'SEMUA (Gabungan APBD & BLUD)',
+        };
+
         $customJson = $options['durasi_custom_json'] ?? null;
         $customMap  = [];
         if (! empty($customJson)) {
@@ -257,12 +267,16 @@ class PerencanaanAnggaranModel extends Model
 
         // Tarik data pegawai aktif dari pegawai_pw
         $builder = $this->db->table('pegawai_pw p')
-            ->select('p.id, p.nama, p.nip, p.nik, p.jabatan, p.gapok, p.tunjangan, p.idskpd, s.nama_skpd, s.kode_skpd')
+            ->select('p.id, p.nama, p.nip, p.nik, p.jabatan, p.gapok, p.tunjangan, p.idskpd, p.sumber_dana, s.nama_skpd, s.kode_skpd')
             ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
             ->where("(p.status_aktif = 'Aktif' OR p.status_aktif IS NULL)");
 
         if ($skpdId && $skpdId > 0) {
             $builder->where('p.idskpd', $skpdId);
+        }
+
+        if (in_array(strtoupper($sumberDana), ['APBD', 'BLUD'], true)) {
+            $builder->where('p.sumber_dana', strtoupper($sumberDana));
         }
 
         $pegawaiList = $builder->orderBy('p.jabatan', 'ASC')
@@ -282,7 +296,7 @@ class PerencanaanAnggaranModel extends Model
                 'cluster_key'   => $cKey,
                 'label'         => $cDef['label'],
                 'tag'           => $cDef['tag'],
-                'sumber_dana'   => $sumberDana,
+                'sumber_dana'   => $labelSumberDana,
                 'kode_upah'     => $cDef['kode_upah'],
                 'kode_bpjs'     => $cDef['kode_bpjs'],
                 'kode_jkk'      => $cDef['kode_jkk'],

@@ -16,7 +16,7 @@ class PegawaiModel extends Model
         'tmt_jabatan', 'skpd', 'upt', 'satker', 'mk_thn', 'mk_bln', 'tk_ijazah',
         'nm_pendidikan', 'th_lulus', 'usia', 'usia_bup', 'keterangan',
         'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs', 'no_hp',
-        'status_ptkp', 'status_aktif', 'tgl_nonaktif',
+        'status_ptkp', 'status_aktif', 'sumber_dana', 'tgl_nonaktif',
         'no_sk_pensiun', 'tgl_sk_pensiun', 'tmt_pensiun', 'file_sk_pensiun',
         'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'created_at', 'updated_at',
     ];
@@ -26,12 +26,13 @@ class PegawaiModel extends Model
         ?string $search = null,
         int $perPage = 25,
         ?array $skpdIds = null,
-        ?string $statusAktif = null
+        ?string $statusAktif = null,
+        ?string $sumberDana = null
     ): array {
         $this->select('
             pegawai_pw.id, pegawai_pw.idskpd, pegawai_pw.nip, pegawai_pw.nama, pegawai_pw.nik,
             pegawai_pw.jabatan, pegawai_pw.golru, pegawai_pw.skpd, pegawai_pw.upt, pegawai_pw.satker,
-            pegawai_pw.status_ptkp, pegawai_pw.status_aktif, pegawai_pw.no_rekening, pegawai_pw.nama_bank,
+            pegawai_pw.status_ptkp, pegawai_pw.status_aktif, pegawai_pw.sumber_dana, pegawai_pw.no_rekening, pegawai_pw.nama_bank,
             pegawai_pw.nama_rekening, pegawai_pw.npwp, pegawai_pw.no_bpjs, pegawai_pw.gapok,
             pegawai_pw.tunjangan, pegawai_pw.potongan, pegawai_pw.pajak, pegawai_pw.iwp,
             pegawai_pw.no_sk_pensiun, pegawai_pw.tgl_sk_pensiun, pegawai_pw.tmt_pensiun,
@@ -54,6 +55,10 @@ class PegawaiModel extends Model
             }
         }
 
+        if (! empty($sumberDana) && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $this->where('pegawai_pw.sumber_dana', $sumberDana);
+        }
+
         if (! empty($search)) {
             $this->groupStart()
                  ->like('pegawai_pw.nip', $search)
@@ -73,7 +78,8 @@ class PegawaiModel extends Model
         ?int $skpdId = null,
         ?string $search = null,
         ?array $skpdIds = null,
-        ?string $statusAktif = null
+        ?string $statusAktif = null,
+        ?string $sumberDana = null
     ): array {
         $builder = $this->db->table('pegawai_pw p')
             ->select('p.*, s.nama_skpd')
@@ -91,6 +97,10 @@ class PegawaiModel extends Model
             } else {
                 $builder->where('p.status_aktif', $statusAktif);
             }
+        }
+
+        if (! empty($sumberDana) && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $builder->where('p.sumber_dana', $sumberDana);
         }
 
         if (! empty($search)) {

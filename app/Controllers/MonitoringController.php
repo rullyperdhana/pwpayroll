@@ -125,6 +125,18 @@ class MonitoringController extends BaseController
             ];
         }
 
+        // Pagination setup agar tabel matriks tidak terlalu panjang ke bawah
+        $perPage = (int) ($this->request->getGet('per_page') ?: 20);
+        if (! in_array($perPage, [10, 15, 20, 25, 50, 100], true)) {
+            $perPage = 20;
+        }
+        $page = max(1, (int) ($this->request->getGet('page') ?: 1));
+        $offset = ($page - 1) * $perPage;
+        $pagedUnits = array_slice($units, $offset, $perPage);
+
+        $pager = service('pager');
+        $pager->store('default', $page, $perPage, $totalActiveUnits);
+
         // Induk options for top-level filter (Superadmin/Admin)
         $indukOptions = [];
         if ($this->isSuper) {
@@ -135,12 +147,15 @@ class MonitoringController extends BaseController
         return $this->render('monitoring/index', [
             'title'            => 'Matriks Kepatuhan Penggajian 12 Bulan',
             'activeMenu'       => 'monitoring',
-            'units'            => $units,
+            'units'            => $pagedUnits,
             'totalActiveUnits' => $totalActiveUnits,
             'monthStats'       => $monthStats,
             'indukOptions'     => $indukOptions,
             'filterInduk'      => $indukId,
             'search'           => $search,
+            'perPage'          => $perPage,
+            'currentPage'      => $page,
+            'pager'            => $pager,
         ]);
     }
 }

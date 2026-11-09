@@ -243,10 +243,35 @@
         Peringkat jumlah pegawai, serapan anggaran, dan status kelengkapan dokumen pengajuan per SKPD
       </p>
     </div>
-    <div style="min-width:260px;">
-      <input type="text" id="filterSkpdTable" class="form-control" placeholder="Cari nama SKPD atau kode..." onkeyup="filterLeaderboard()">
-    </div>
+    <form method="get" action="<?= site_url('executive-dashboard') ?>" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input type="hidden" name="year" value="<?= $year ?>">
+      <div style="min-width:220px;">
+        <input type="text" name="q" value="<?= esc($search ?? '') ?>" class="form-control" placeholder="Cari nama SKPD, kode, atau klaster..." style="font-size:0.84rem;">
+      </div>
+      <div>
+        <select name="per_page" class="form-select" onchange="this.form.submit()" style="font-size:0.84rem; min-width:110px;">
+          <option value="10" <?= ($perPage ?? 15) === 10 ? 'selected' : '' ?>>10 / hal</option>
+          <option value="15" <?= ($perPage ?? 15) === 15 ? 'selected' : '' ?>>15 / hal</option>
+          <option value="25" <?= ($perPage ?? 15) === 25 ? 'selected' : '' ?>>25 / hal</option>
+          <option value="50" <?= ($perPage ?? 15) === 50 ? 'selected' : '' ?>>50 / hal</option>
+          <option value="100" <?= ($perPage ?? 15) === 100 ? 'selected' : '' ?>>100 / hal</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Cari</button>
+      <?php if (! empty($search) || (isset($perPage) && (int) $perPage !== 15)): ?>
+        <a href="<?= site_url('executive-dashboard?year=' . $year) ?>" class="btn btn-secondary btn-sm">Reset</a>
+      <?php endif; ?>
+    </form>
   </div>
+
+  <?php
+    $countList   = count($skpdLeaderboard ?? []);
+    $totalItems  = (int) ($totalSkpd ?? 0);
+    $currentPage = ! empty($pager) ? (int) $pager->getCurrentPage('default') : 1;
+    $perPageVal  = ! empty($pager) ? (int) $pager->getPerPage('default') : (int) ($perPage ?? 15);
+    $startNo     = $countList > 0 ? (($currentPage - 1) * $perPageVal) + 1 : 0;
+    $endNo       = $countList > 0 ? min($startNo + $countList - 1, $totalItems) : 0;
+  ?>
 
   <div class="table-responsive">
     <table class="table" id="leaderboardTable">
@@ -265,10 +290,10 @@
       <tbody>
         <?php if (empty($skpdLeaderboard)): ?>
         <tr>
-          <td colspan="8" class="text-center" style="padding:28px; color:var(--text-3);">Belum ada data SKPD untuk tahun anggaran ini.</td>
+          <td colspan="8" class="text-center" style="padding:28px; color:var(--text-3);">Belum ada data SKPD untuk tahun anggaran ini atau pencarian tidak ditemukan.</td>
         </tr>
         <?php else: ?>
-          <?php $no = 1; foreach ($skpdLeaderboard as $sl): ?>
+          <?php $no = $startNo; foreach ($skpdLeaderboard as $sl): ?>
           <tr>
             <td><?= $no++ ?></td>
             <td>
@@ -297,27 +322,24 @@
       </tbody>
     </table>
   </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+    <div style="font-size:0.84rem; color:var(--text-2);">
+      <?php if ($countList > 0): ?>
+        Menampilkan <strong><?= $startNo ?></strong> s/d <strong><?= $endNo ?></strong> dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> SKPD
+      <?php else: ?>
+        Menampilkan <strong>0</strong> SKPD dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> SKPD
+      <?php endif; ?>
+      <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
+        <span style="color:var(--text-3); margin-left:6px;">(Halaman <?= $pager->getCurrentPage('default') ?> dari <?= $pager->getPageCount('default') ?>)</span>
+      <?php endif; ?>
+    </div>
+    <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
+    <div class="pagination-wrapper">
+      <?= $pager->links('default', 'default_full') ?>
+    </div>
+    <?php endif; ?>
+  </div>
 </div>
-
-<script>
-function filterLeaderboard() {
-  const input = document.getElementById("filterSkpdTable");
-  const filter = input.value.toUpperCase();
-  const table = document.getElementById("leaderboardTable");
-  const tr = table.getElementsByTagName("tr");
-
-  for (let i = 1; i < tr.length; i++) {
-    const td = tr[i].getElementsByTagName("td")[1];
-    if (td) {
-      const txtValue = td.textContent || td.innerText;
-      if (txtValue.toUpperCase().indexOf(filter) > -1) {
-        tr[i].style.display = "";
-      } else {
-        tr[i].style.display = "none";
-      }
-    }
-  }
-}
-</script>
 <?= $this->endSection() ?>
 

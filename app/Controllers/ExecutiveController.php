@@ -17,13 +17,43 @@ class ExecutiveController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak ke Executive BI Dashboard.');
         }
 
-        $year = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $year    = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $search  = trim((string) $this->request->getGet('q'));
+        $perPage = (int) ($this->request->getGet('per_page') ?: 15);
+        if (! in_array($perPage, [10, 15, 20, 25, 50, 100], true)) {
+            $perPage = 15;
+        }
+        $page = max(1, (int) ($this->request->getGet('page') ?: 1));
+
         $data = $this->aggregateExecutiveData($year);
+        $fullLeaderboard = $data['skpdLeaderboard'] ?? [];
+
+        // Filter leaderboard jika ada pencarian nama / kode / klaster SKPD
+        if ($search !== '') {
+            $fullLeaderboard = array_values(array_filter($fullLeaderboard, static function ($item) use ($search) {
+                return (stripos($item['nama_skpd'], $search) !== false)
+                    || (stripos((string) $item['kode_skpd'], $search) !== false)
+                    || (stripos($item['cluster'], $search) !== false);
+            }));
+        }
+
+        $totalSkpd = count($fullLeaderboard);
+        $offset = ($page - 1) * $perPage;
+        $pagedLeaderboard = array_slice($fullLeaderboard, $offset, $perPage);
+
+        $pager = service('pager');
+        $pager->store('default', $page, $perPage, $totalSkpd);
 
         return $this->render('executive/index', array_merge($data, [
-            'title'      => 'Executive BI Dashboard Belanja Pegawai',
-            'activeMenu' => 'executive-dashboard',
-            'year'       => $year,
+            'title'           => 'Executive BI Dashboard Belanja Pegawai',
+            'activeMenu'      => 'executive-dashboard',
+            'year'            => $year,
+            'search'          => $search,
+            'perPage'         => $perPage,
+            'currentPage'     => $page,
+            'totalSkpd'       => $totalSkpd,
+            'skpdLeaderboard' => $pagedLeaderboard,
+            'pager'           => $pager,
         ]));
     }
 

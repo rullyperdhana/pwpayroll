@@ -88,9 +88,20 @@
         <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama dinas, biro, RSUD, UPTD...">
       </div>
 
+      <div style="min-width:120px;">
+        <label class="form-label">Tampilkan</label>
+        <select name="per_page" class="form-select" onchange="this.form.submit()">
+          <option value="10" <?= ($perPage ?? 20) === 10 ? 'selected' : '' ?>>10 / hal</option>
+          <option value="20" <?= ($perPage ?? 20) === 20 ? 'selected' : '' ?>>20 / hal</option>
+          <option value="25" <?= ($perPage ?? 20) === 25 ? 'selected' : '' ?>>25 / hal</option>
+          <option value="50" <?= ($perPage ?? 20) === 50 ? 'selected' : '' ?>>50 / hal</option>
+          <option value="100" <?= ($perPage ?? 20) === 100 ? 'selected' : '' ?>>100 / hal</option>
+        </select>
+      </div>
+
       <div style="display:flex; gap:8px;">
         <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Terapkan</button>
-        <?php if ($search !== '' || $filterInduk > 0): ?>
+        <?php if ($search !== '' || $filterInduk > 0 || (isset($perPage) && (int) $perPage !== 20)): ?>
           <a href="<?= site_url('monitoring') ?>" class="btn btn-secondary">Reset</a>
         <?php endif; ?>
       </div>
@@ -104,10 +115,20 @@
     </div>
   </div>
 
+  <?php
+    $currentPage = ! empty($pager) ? (int) $pager->getCurrentPage('default') : 1;
+    $perPageVal  = ! empty($pager) ? (int) $pager->getPerPage('default') : (int) ($perPage ?? 20);
+    $totalItems  = (int) ($totalActiveUnits ?? 0);
+    $countList   = count($units ?? []);
+    $startNo     = $countList > 0 ? (($currentPage - 1) * $perPageVal) + 1 : 0;
+    $endNo       = $countList > 0 ? min($startNo + $countList - 1, $totalItems) : 0;
+  ?>
+
   <div class="matrix-wrap" style="max-height:640px;">
     <table class="matrix-table">
       <thead>
         <tr>
+          <th style="width:38px; text-align:center;">No</th>
           <th class="matrix-sticky">Satuan Kerja / Unit Penggajian</th>
           <th class="text-center" style="width:65px;">Pegawai Aktif</th>
           <?php for ($m = 1; $m <= 12; $m++): ?>
@@ -121,13 +142,14 @@
       <tbody>
         <?php if (empty($units)): ?>
         <tr>
-          <td colspan="14" class="text-center" style="padding:28px; color:var(--text-3);">Tidak ada unit kerja yang cocok dengan pencarian.</td>
+          <td colspan="15" class="text-center" style="padding:28px; color:var(--text-3);">Tidak ada unit kerja yang cocok dengan pencarian.</td>
         </tr>
         <?php else: ?>
-          <?php foreach ($units as $u):
+          <?php $no = $startNo; foreach ($units as $u):
             $pegAktif = (int) $u['pegawai_aktif'];
           ?>
           <tr>
+            <td class="text-center" style="font-size:0.74rem; color:var(--text-3); font-weight:700;"><?= $no++ ?></td>
             <td class="matrix-sticky" style="<?= ! empty($u['is_sub']) ? 'padding-left:20px;' : 'font-weight:700;' ?>">
               <div style="font-weight:<?= ! empty($u['is_sub']) ? '600' : '700' ?>; line-height:1.25;">
                 <?= ! empty($u['is_sub']) ? '↳ ' : '' ?><?= esc($u['nama_skpd']) ?>
@@ -163,6 +185,24 @@
         <?php endif; ?>
       </tbody>
     </table>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+    <div style="font-size:0.84rem; color:var(--text-2);">
+      <?php if ($countList > 0): ?>
+        Menampilkan <strong><?= $startNo ?></strong> s/d <strong><?= $endNo ?></strong> dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> Satker / Unit Kerja Aktif
+      <?php else: ?>
+        Menampilkan <strong>0</strong> unit kerja dari total <strong><?= number_format($totalItems, 0, ',', '.') ?></strong> unit
+      <?php endif; ?>
+      <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
+        <span style="color:var(--text-3); margin-left:6px;">(Halaman <?= $pager->getCurrentPage('default') ?> dari <?= $pager->getPageCount('default') ?>)</span>
+      <?php endif; ?>
+    </div>
+    <?php if (! empty($pager) && $pager->getPageCount('default') > 1): ?>
+    <div class="pagination-wrapper">
+      <?= $pager->links('default', 'default_full') ?>
+    </div>
+    <?php endif; ?>
   </div>
 </div>
 <?= $this->endSection() ?>

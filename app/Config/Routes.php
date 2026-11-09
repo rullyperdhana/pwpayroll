@@ -49,6 +49,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('pegawai/export', 'PegawaiController::export');
     $routes->get('pegawai/preview-tax', 'PegawaiController::previewTax');
     $routes->post('pegawai/recalc-tax', 'PegawaiController::recalculateTaxBulk');
+    $routes->post('pegawai/update-sumber-dana-bulk', 'PegawaiController::updateSumberDanaBulk');
     $routes->get('mutasi', 'PegawaiController::mutasiIndex');
     $routes->post('pegawai/mutasi', 'PegawaiController::processMutasi');
     $routes->get('pegawai/sk-pensiun/(:segment)', 'PegawaiController::downloadSkPensiun/$1');

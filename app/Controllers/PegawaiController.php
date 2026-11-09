@@ -402,6 +402,82 @@ class PegawaiController extends BaseController
     }
 
     /**
+     * Bulk update Sumber Dana (APBD vs BLUD) for employees in selected SKPD (and optionally sub-units).
+     */
+    public function updateSumberDanaBulk()
+    {
+        if (! $this->can('edit', 'pegawai') && ! $this->isSuper && ! $this->isKoordinator) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin untuk mengubah data pegawai secara massal.');
+        }
+
+        $targetSkpdId = (int) ($this->request->getPost('skpd_id') ?: 0);
+        $sumberDana   = trim((string) $this->request->getPost('sumber_dana'));
+        $includeSub   = $this->request->getPost('include_sub') === '1';
+        $syncSkpd     = $this->request->getPost('sync_skpd') === '1';
+
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            return redirect()->to('/pegawai')->with('error', 'Sumber dana yang dipilih tidak valid (harus APBD atau BLUD).');
+        }
+
+        $skpdModel = new \App\Models\SkpdModel();
+        $db        = \Config\Database::connect();
+
+        $targetSkpdIds = [];
+        if ($this->isSuper) {
+            if ($targetSkpdId > 0) {
+                $targetSkpdIds = [$targetSkpdId];
+                if ($includeSub) {
+                    $subIds        = $skpdModel->getSubtreeIds($targetSkpdId);
+                    $targetSkpdIds = array_values(array_unique(array_merge($targetSkpdIds, $subIds)));
+                }
+            } else {
+                $targetSkpdIds = null;
+            }
+        } elseif ($this->isKoordinator) {
+            if ($targetSkpdId > 0 && $this->canAccessSkpd($targetSkpdId)) {
+                $targetSkpdIds = [$targetSkpdId];
+                if ($includeSub) {
+                    $subIds        = $skpdModel->getSubtreeIds($targetSkpdId);
+                    $allowedSubIds = array_intersect($subIds, $this->allowedSkpdIds ?: []);
+                    $targetSkpdIds = array_values(array_unique(array_merge($targetSkpdIds, $allowedSubIds)));
+                }
+            } else {
+                $targetSkpdIds = $this->allowedSkpdIds ?: [0];
+            }
+        } else {
+            $targetSkpdIds = [(int) $this->userSkpdId];
+        }
+
+        $db->transStart();
+
+        $builder = $db->table('pegawai_pw');
+        if (! empty($targetSkpdIds)) {
+            $builder->whereIn('idskpd', $targetSkpdIds);
+        }
+        $builder->update(['sumber_dana' => $sumberDana]);
+        $affectedPegawai = $db->affectedRows();
+
+        if ($syncSkpd) {
+            $skpdBuilder = $db->table('skpd');
+            if (! empty($targetSkpdIds)) {
+                $skpdBuilder->whereIn('id_skpd', $targetSkpdIds);
+            }
+            $skpdBuilder->update(['sumber_dana' => $sumberDana]);
+        }
+
+        $db->transComplete();
+
+        AuditLogger::log(
+            'BULK_UPDATE_SUMBER_DANA',
+            "Ubah massal Sumber Dana menjadi {$sumberDana} untuk {$affectedPegawai} pegawai" . ($targetSkpdId ? " (SKPD ID {$targetSkpdId})" : ''),
+            'pegawai_pw',
+            $targetSkpdId ?: null
+        );
+
+        return redirect()->to('/pegawai')->with('success', "Berhasil mengubah Sumber Dana menjadi {$sumberDana} secara massal pada {$affectedPegawai} pegawai.");
+    }
+
+    /**
      * Riwayat Mutasi & Status Keaktifan Pegawai page.
      */
     public function mutasiIndex()

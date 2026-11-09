@@ -533,6 +533,20 @@
             Pegawai baru yang didaftarkan pada unit ini secara default akan mewarisi sumber dana ini.
           </div>
         </div>
+
+        <div id="wrap_cascade_options" style="margin-top:14px; padding:12px; background:var(--field); border-radius:6px; border:1px solid var(--border); display:none;">
+          <div style="font-weight:700; font-size:0.8rem; color:var(--text); margin-bottom:8px;">
+            <i class="bi bi-arrow-repeat" style="color:var(--accent);"></i> Sinkronisasi Massal Sumber Dana Pegawai
+          </div>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; font-weight:600; cursor:pointer; margin-bottom:6px;">
+            <input type="checkbox" name="cascade_pegawai" value="1" id="m_cascade_pegawai" checked style="margin-top:2px;">
+            <span>Perbarui sumber dana seluruh pegawai di SKPD/Unit ini sesuai pilihan di atas</span>
+          </label>
+          <label id="wrap_cascade_sub" style="display:flex; align-items:flex-start; gap:8px; font-size:0.8rem; color:var(--text-2); cursor:pointer; margin:0; padding-left:22px;">
+            <input type="checkbox" name="cascade_sub_unit" value="1" id="m_cascade_sub_unit" checked style="margin-top:2px;">
+            <span>Sertakan juga seluruh Sub-Unit / Biro / UPTD di bawah naungan SKPD Induk ini</span>
+          </label>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeSkpdModal()">Batal</button>
@@ -611,6 +625,9 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
   var sdEl = document.getElementById('m_sumber_dana');
   var titleEl = document.getElementById('m_skpd_title');
 
+  var wrapCascade = document.getElementById('wrap_cascade_options');
+  var wrapSub = document.getElementById('wrap_cascade_sub');
+
   if (row) {
     idEl.value = row.id_skpd;
     kodeEl.value = row.kode_skpd || '';
@@ -618,6 +635,8 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
     typeEl.value = String(row.is_skpd ?? 1);
     parentEl.value = row.prefix || '';
     if (sdEl) sdEl.value = row.sumber_dana || 'APBD';
+    if (wrapCascade) wrapCascade.style.display = 'block';
+    if (wrapSub) wrapSub.style.display = (parseInt(row.is_skpd, 10) === 1) ? 'flex' : 'none';
     titleEl.textContent = (parseInt(row.is_skpd, 10) === 1) ? 'Ubah SKPD Induk' : 'Ubah Sub-Unit / UPTD / Biro';
   } else {
     var isInduk = (typeof defaultIsSkpd === 'number') ? defaultIsSkpd : 1;
@@ -627,6 +646,7 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
     typeEl.value = String(isInduk);
     parentEl.value = defaultParentPrefix || '';
     if (sdEl) sdEl.value = 'APBD';
+    if (wrapCascade) wrapCascade.style.display = 'none';
     titleEl.textContent = (isInduk === 1) ? 'Tambah SKPD Induk Baru' : 'Tambah Sub-Unit / UPTD / Biro';
   }
 

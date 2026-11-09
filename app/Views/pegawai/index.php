@@ -30,6 +30,11 @@
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.add('show')">
       <i class="bi bi-calculator"></i> Hitung Pajak TER Massal
     </button>
+    <?php if ($isSuper || $isKoordinator): ?>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.add('show')">
+      <i class="bi bi-wallet2"></i> Ubah Sumber Dana Massal
+    </button>
+    <?php endif; ?>
     <?php if ($isSuper): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('importExcelModal').classList.add('show')">
       <i class="bi bi-file-earmark-arrow-up"></i> Import Excel (.xlsx)
@@ -398,6 +403,65 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.remove('show')">Batal</button>
         <button type="submit" class="btn btn-primary"><i class="bi bi-lightning-charge"></i> Terapkan Perhitungan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Ubah Massal Sumber Dana Pegawai -->
+<div class="modal-backdrop" id="bulkSumberDanaModal">
+  <div class="modal-box">
+    <form action="<?= site_url('pegawai/update-sumber-dana-bulk') ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span><i class="bi bi-wallet2"></i> Ubah Sumber Dana Pegawai Massal</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--accent-soft); padding:12px 14px; border-radius:var(--radius-sm); font-size:0.82rem; color:var(--text-2); margin-bottom:14px;">
+          Fitur ini memungkinkan Anda mengubah klasifikasi sumber dana (<strong>APBD</strong> atau <strong>BLUD</strong>) secara serentak untuk seluruh pegawai pada SKPD / Instansi yang dipilih.
+        </div>
+
+        <?php if (! empty($canFilterSkpd)): ?>
+        <div class="form-group">
+          <label class="form-label">Pilih SKPD / Instansi Target <span style="color:var(--error);">*</span></label>
+          <select name="skpd_id" class="form-select">
+            <?php if ($isSuper): ?>
+              <option value="0">-- Seluruh SKPD Pemprov Kalsel --</option>
+            <?php endif; ?>
+            <?php foreach ($skpdList as $s): ?>
+              <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) $filterSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
+                <?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+
+        <div class="form-group">
+          <label class="form-label">Sumber Dana Baru <span style="color:var(--error);">*</span></label>
+          <select name="sumber_dana" class="form-select" style="font-weight:700;">
+            <option value="APBD">APBD (Kas Umum Daerah / APBD Murni)</option>
+            <option value="BLUD">BLUD (Badan Layanan Umum Daerah - Unit Rumah Sakit)</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.84rem; font-weight:600; margin-bottom:8px;">
+            <input type="checkbox" name="include_sub" value="1" checked style="margin-top:2px;">
+            <span>Sertakan juga seluruh Sub-Unit / Biro / UPTD di bawah SKPD Induk terpilih</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.84rem; color:var(--text-2); margin:0;">
+            <input type="checkbox" name="sync_skpd" value="1" checked style="margin-top:2px;">
+            <span>Sinkronkan juga status Sumber Dana default pada master SKPD tersebut</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Apakah Anda yakin ingin mengubah sumber dana seluruh pegawai di SKPD tersebut secara massal?');">
+          <i class="bi bi-check2-circle"></i> Terapkan Perubahan Massal
+        </button>
       </div>
     </form>
   </div>

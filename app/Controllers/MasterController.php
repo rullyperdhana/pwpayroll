@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AuditLogger;
 use App\Models\KegiatanModel;
 use App\Models\PptkModel;
 use App\Models\ReportSettingModel;
@@ -78,7 +79,36 @@ class MasterController extends BaseController
                 'is_skpd'     => $isSkpd,
                 'sumber_dana' => $sumberDana,
             ]);
-            return redirect()->to('/skpd')->with('success', 'Data SKPD / Unit Kerja berhasil diperbarui.');
+
+            $cascadePegawai = $this->request->getPost('cascade_pegawai') === '1';
+            $cascadeSubUnit = $this->request->getPost('cascade_sub_unit') === '1';
+            $affectedMsg    = '';
+
+            if ($cascadePegawai) {
+                $db            = \Config\Database::connect();
+                $targetSkpdIds = [$id];
+                if ($cascadeSubUnit && $isSkpd === 1) {
+                    $subIds        = $model->getSubtreeIds($id);
+                    $targetSkpdIds = array_values(array_unique(array_merge($targetSkpdIds, $subIds)));
+                    $db->table('skpd')->whereIn('id_skpd', $targetSkpdIds)->update(['sumber_dana' => $sumberDana]);
+                }
+
+                $db->table('pegawai_pw')
+                    ->whereIn('idskpd', $targetSkpdIds)
+                    ->update(['sumber_dana' => $sumberDana]);
+
+                $affected    = $db->affectedRows();
+                $affectedMsg = " dan {$affected} pegawai di unit terkait berhasil diubah sumber dananya menjadi {$sumberDana}";
+
+                AuditLogger::log(
+                    'CASCADE_SKPD_SUMBER_DANA',
+                    "Perbarui SKPD ID {$id} ({$nama}) ke {$sumberDana} & sinkronisasi massal {$affected} pegawai",
+                    'skpd',
+                    $id
+                );
+            }
+
+            return redirect()->to('/skpd')->with('success', "Data SKPD / Unit Kerja berhasil diperbarui{$affectedMsg}.");
         }
 
         $model->insert([

@@ -217,6 +217,23 @@
       </div>
 
       <div class="topbar-right">
+        <?php
+          $nowDt        = new \DateTime('now', new \DateTimeZone('Asia/Makassar'));
+          $hariArr      = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+          $blnArr       = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+          $hariStr      = $hariArr[(int) $nowDt->format('w')] ?? '';
+          $blnStr       = $blnArr[(int) $nowDt->format('n')] ?? '';
+          $initDateText = $hariStr . ', ' . $nowDt->format('d') . ' ' . $blnStr . ' ' . $nowDt->format('Y');
+          $initTimeText = $nowDt->format('H:i:s') . ' WITA';
+        ?>
+        <div class="clock-chip" id="liveClockChip" data-server-ts="<?= $nowDt->getTimestamp() * 1000 ?>" title="Waktu Server WITA (Kalimantan Selatan)" style="display:inline-flex; align-items:center; gap:7px; padding:5px 12px; background:var(--field); border:1px solid var(--border); border-radius:20px; font-size:0.78rem; font-weight:600; color:var(--text-2); white-space:nowrap;">
+          <i class="bi bi-calendar3" style="color:var(--accent);"></i>
+          <span id="liveDateText"><?= esc($initDateText) ?></span>
+          <span style="color:var(--border);">|</span>
+          <i class="bi bi-clock" style="color:var(--accent);"></i>
+          <span id="liveTimeText" style="font-variant-numeric:tabular-nums; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-weight:700; color:var(--text);"><?= esc($initTimeText) ?></span>
+        </div>
+
         <div class="skpd-chip" title="<?= esc($currentUser['nama_skpd'] ?? '') ?>">
           <i class="bi bi-building"></i> <span><?= esc($currentUser['nama_skpd'] ?? 'Pemprov Kalimantan Selatan') ?></span>
         </div>
@@ -355,6 +372,35 @@
         closeMobileSidebar();
       }
     });
+
+    // Live Clock & Date WITA (UTC+8 Synchronized with Server Time)
+    var clockChip = document.getElementById('liveClockChip');
+    var dateEl    = document.getElementById('liveDateText');
+    var timeEl    = document.getElementById('liveTimeText');
+    if (clockChip && dateEl && timeEl) {
+      var serverTs   = parseInt(clockChip.getAttribute('data-server-ts'), 10) || Date.now();
+      var timeOffset = serverTs - Date.now();
+      var hariNames  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      var blnNames   = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      var pad2       = function (n) { return n < 10 ? '0' + n : '' + n; };
+
+      function tickServerClock() {
+        var nowUtcMs  = Date.now() + timeOffset;
+        var witaDate  = new Date(nowUtcMs + (8 * 3600 * 1000));
+        var dName     = hariNames[witaDate.getUTCDay()];
+        var dNum      = pad2(witaDate.getUTCDate());
+        var mName     = blnNames[witaDate.getUTCMonth()];
+        var yr        = witaDate.getUTCFullYear();
+        var hh        = pad2(witaDate.getUTCHours());
+        var mm        = pad2(witaDate.getUTCMinutes());
+        var ss        = pad2(witaDate.getUTCSeconds());
+
+        dateEl.textContent = dName + ', ' + dNum + ' ' + mName + ' ' + yr;
+        timeEl.textContent = hh + ':' + mm + ':' + ss + ' WITA';
+      }
+
+      setInterval(tickServerClock, 1000);
+    }
   })();
 </script>
 <?= $this->renderSection('scripts') ?>

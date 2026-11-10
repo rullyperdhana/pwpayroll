@@ -55,7 +55,7 @@
     PEMERINTAH PROVINSI KALIMANTAN SELATAN
   </div>
   <div class="doc-sub">
-    TAHUN ANGGARAN <?= $year ?> — POSISI DATA S.D. <?= strtoupper(tgl_indo(date('Y-m-d'))) ?>
+    TAHUN ANGGARAN <?= $year ?> — SUMBER DANA: <?= ! empty($sumberDana) ? esc($sumberDana) : 'APBD &amp; BLUD (KONSOLIDASI)' ?> — POSISI S.D. <?= strtoupper(tgl_indo(date('Y-m-d'))) ?>
   </div>
 
   <!-- Indikator Makro Keuangan APBD -->
@@ -77,9 +77,9 @@
         <div style="font-size:7.5pt; color:#6B7280; margin-top:2px;">Sisa Pagu Tersedia</div>
       </td>
       <td style="width:25%;">
-        <div class="kpi-title">Jumlah Pegawai &amp; Avg. Netto</div>
+        <div class="kpi-title">Jumlah Pegawai &amp; Sumber Dana</div>
         <div class="kpi-val"><?= number_format($totalPegawaiAktif) ?> <span style="font-size:8.5pt;">Orang</span></div>
-        <div style="font-size:7.5pt; color:#6B7280; margin-top:2px;">Rata-rata: <?= rupiah($avgNetto) ?> / bln</div>
+        <div style="font-size:7.5pt; color:#6B7280; margin-top:2px;">APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?></div>
       </td>
     </tr>
   </table>

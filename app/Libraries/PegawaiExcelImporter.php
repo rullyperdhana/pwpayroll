@@ -17,6 +17,9 @@ class PegawaiExcelImporter
     /** @var array<int, string> id_skpd => nama_skpd */
     private array $skpdNames = [];
 
+    /** @var array<int, string> id_skpd => sumber_dana (APBD|BLUD) */
+    private array $skpdSumberDana = [];
+
     /** @var array<string, int> normalized_name => id_skpd */
     private array $skpdLookup = [];
 
@@ -32,7 +35,8 @@ class PegawaiExcelImporter
         foreach ($rows as $r) {
             $sid  = (int) $r['id_skpd'];
             $nama = (string) $r['nama_skpd'];
-            $this->skpdNames[$sid] = $nama;
+            $this->skpdNames[$sid]      = $nama;
+            $this->skpdSumberDana[$sid] = (($r['sumber_dana'] ?? 'APBD') === 'BLUD') ? 'BLUD' : 'APBD';
 
             if (in_array($sid, self::INACTIVE_SUBUNITS, true)) {
                 continue;
@@ -271,6 +275,7 @@ class PegawaiExcelImporter
                 'no_bpjs'       => $cr['no_bpjs'] ?? null,
                 'status_ptkp'   => $cr['status_ptkp'] ?? 'TK/0',
                 'status_aktif'  => $cr['status_aktif'] ?? 'Aktif',
+                'sumber_dana'   => $cr['sumber_dana'] ?? null,
                 'gapok'         => (float) ($cr['gapok'] ?? 0),
                 'tunjangan'     => (float) ($cr['tunjangan'] ?? 0),
                 'pajak'         => (float) ($cr['pajak'] ?? 0),
@@ -367,6 +372,11 @@ class PegawaiExcelImporter
             $jk    = str_contains($jkRaw, 'PEREMPUAN') || $jkRaw === 'P' ? 'PEREMPUAN' : 'LAKI - LAKI';
 
             $namaSkpdDb = $idskpd ? ($this->skpdNames[$idskpd] ?? $skpdRaw) : $skpdRaw;
+            $rawSd      = strtoupper(trim((string) ($row['SUMBER_DANA'] ?? '')));
+            $defaultSd  = $idskpd ? ($this->skpdSumberDana[$idskpd] ?? 'APBD') : 'APBD';
+            $sumberDana = in_array($rawSd, ['APBD', 'BLUD'], true)
+                ? $rawSd
+                : (($prev['sumber_dana'] ?? '') !== '' ? $prev['sumber_dana'] : $defaultSd);
 
             $prepared[] = [
                 '_existing_id'  => $prev['id'] ?? 0,
@@ -404,6 +414,7 @@ class PegawaiExcelImporter
                     'no_bpjs'       => $cleanVal($row['NO_BPJS'] ?? null) ?? ($prev['no_bpjs'] ?? null),
                     'status_ptkp'   => $cleanVal($row['STATUS_PTKP'] ?? null) ?? ($prev['status_ptkp'] ?? 'TK/0'),
                     'status_aktif'  => $cleanVal($row['STATUS_AKTIF'] ?? null) ?? ($prev['status_aktif'] ?? 'Aktif'),
+                    'sumber_dana'   => $sumberDana,
                     'gapok'         => $gapok,
                     'tunjangan'     => $tunjangan,
                     'pajak'         => $pajak,

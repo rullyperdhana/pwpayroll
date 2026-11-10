@@ -54,7 +54,7 @@
     <div>
       <div class="stat-value"><?= number_format($totalPegawai, 0, ',', '.') ?></div>
       <div class="stat-label" title="Pegawai Aktif <?= $isSuper ? '(' . number_format($totalSkpd, 0, ',', '.') . ' Unit)' : ($isKoordinator ? '(' . $totalSkpd . ' Unit)' : 'SKPD Anda') ?>">
-        Pegawai Aktif <?= $isSuper ? '(' . number_format($totalSkpd, 0, ',', '.') . ' Unit)' : ($isKoordinator ? '(' . $totalSkpd . ' Unit)' : 'SKPD Anda') ?>
+        Pegawai Aktif &bull; <span style="color:#2563eb; font-weight:700;">APBD: <?= number_format((int) ($pegawaiApbd ?? 0), 0, ',', '.') ?></span> | <span style="color:#7c3aed; font-weight:700;">BLUD: <?= number_format((int) ($pegawaiBlud ?? 0), 0, ',', '.') ?></span>
       </div>
     </div>
   </div>
@@ -63,7 +63,7 @@
     <div class="stat-icon emerald"><i class="bi bi-cash-coin"></i></div>
     <div>
       <div class="stat-value nominal" title="<?= rupiah($totalRealisasi) ?>"><?= rupiah($totalRealisasi) ?></div>
-      <div class="stat-label" title="Gaji Bulanan (<?= (int) ($sp2dTransaksi ?? 0) ?>/<?= (int) $totalTransaksi ?> SP2D Cair)">
+      <div class="stat-label" title="APBD: <?= rupiah($realisasiApbd ?? 0) ?> | BLUD: <?= rupiah($realisasiBlud ?? 0) ?>">
         Gaji Bulanan (<?= (int) ($sp2dTransaksi ?? 0) ?>/<?= (int) $totalTransaksi ?> SP2D Cair)
       </div>
     </div>
@@ -152,7 +152,14 @@
           <tbody>
             <?php foreach ($topSkpd as $ts): ?>
             <tr>
-              <td style="font-weight:600; font-size:0.81rem;"><?= esc($ts['nama_skpd']) ?></td>
+              <td style="font-weight:600; font-size:0.81rem;">
+                <?= esc($ts['nama_skpd']) ?>
+                <?php if (($ts['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.63rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.63rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </td>
               <td class="text-right"><span class="badge badge-info"><?= number_format((int) $ts['jumlah_pegawai'], 0, ',', '.') ?> org</span></td>
               <td class="text-right" style="font-weight:600;"><?= rupiah($ts['estimasi_gapok']) ?></td>
             </tr>
@@ -224,7 +231,14 @@
               <span class="badge badge-info"><?= bulan_indo((int) $rp['month']) ?> <?= (int) $rp['year'] ?></span>
             </td>
             <td>
-              <div style="font-weight:700; font-size:0.83rem;"><?= esc($rp['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.83rem;">
+                <?= esc($rp['nama_skpd']) ?>
+                <?php if (($rp['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.63rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.63rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </div>
               <div style="font-size:0.76rem; color:var(--text-3);"><?= esc($rp['kode_sub_giat']) ?> — <?= esc($rp['nama_sub_giat']) ?></div>
             </td>
             <td><?= tgl_indo($rp['payment_date']) ?></td>

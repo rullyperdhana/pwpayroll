@@ -81,6 +81,15 @@
         </select>
       </div>
 
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" style="font-size:0.8rem; font-weight:700;">Sumber Dana</label>
+        <select name="sumber_dana" class="form-control form-control-sm" style="font-weight:700;">
+          <option value="all" <?= ($filter['sumber_dana'] ?? 'all') === 'all' ? 'selected' : '' ?>>-- Semua (APBD &amp; BLUD) --</option>
+          <option value="APBD" <?= ($filter['sumber_dana'] ?? '') === 'APBD' ? 'selected' : '' ?>>APBD (Kasda)</option>
+          <option value="BLUD" <?= ($filter['sumber_dana'] ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD (RSUD)</option>
+        </select>
+      </div>
+
       <div style="display:flex; gap:6px;">
         <button type="submit" class="btn btn-sm btn-primary" style="flex:1;">
           <i class="bi bi-funnel"></i> Filter
@@ -191,7 +200,14 @@
             <tr>
               <td><?= $noS++ ?></td>
               <td><code><?= esc($rs['kode_skpd']) ?></code></td>
-              <td><strong><?= esc($rs['nama_skpd']) ?></strong></td>
+              <td>
+                <strong><?= esc($rs['nama_skpd']) ?></strong>
+                <?php if (($rs['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.63rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.63rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </td>
               <td class="text-center"><span class="badge badge-info"><?= $rs['count'] ?> org</span></td>
               <td class="text-right"><?= rupiah($rs['bruto']) ?></td>
               <td class="text-right" style="font-weight:700; color:var(--error);"><?= rupiah($rs['iwp_pegawai']) ?></td>

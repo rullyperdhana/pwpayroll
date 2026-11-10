@@ -13,6 +13,8 @@ class DashboardController extends BaseController
 
         if ($this->isSuper) {
             $totalPegawai    = (int) $db->table('pegawai_pw')->where('status_aktif', 'Aktif')->countAllResults();
+            $pegawaiApbd     = (int) $db->table('pegawai_pw')->where('status_aktif', 'Aktif')->where('sumber_dana', 'APBD')->countAllResults();
+            $pegawaiBlud     = (int) $db->table('pegawai_pw')->where('status_aktif', 'Aktif')->where('sumber_dana', 'BLUD')->countAllResults();
             $missingRekCount = (int) $db->table('pegawai_pw')
                 ->where('status_aktif', 'Aktif')
                 ->groupStart()
@@ -23,11 +25,17 @@ class DashboardController extends BaseController
             $totalSkpd = (int) $db->table('skpd')->countAllResults();
 
             $payRow = $db->query(
-                "SELECT COALESCE(SUM(total_amount), 0) AS total_amount,
-                        COUNT(*) AS total_tx,
-                        SUM(CASE WHEN workflow_status = 'sp2d' THEN 1 ELSE 0 END) AS sp2d_tx,
-                        COALESCE(SUM(total_employees), 0) AS total_emp
-                 FROM tb_payment WHERE year = ?",
+                "SELECT COALESCE(SUM(p.total_amount), 0) AS total_amount,
+                        COALESCE(SUM(CASE WHEN s.sumber_dana = 'BLUD' THEN p.total_amount ELSE 0 END), 0) AS blud_amount,
+                        COALESCE(SUM(CASE WHEN s.sumber_dana != 'BLUD' OR s.sumber_dana IS NULL THEN p.total_amount ELSE 0 END), 0) AS apbd_amount,
+                        COUNT(p.id) AS total_tx,
+                        SUM(CASE WHEN p.workflow_status = 'sp2d' THEN 1 ELSE 0 END) AS sp2d_tx,
+                        COALESCE(SUM(p.total_employees), 0) AS total_emp
+                 FROM tb_payment p
+                 JOIN rka_settings r ON r.id = p.rka_id
+                 JOIN pptk_settings pt ON pt.id = r.pptk_id
+                 JOIN skpd s ON s.id_skpd = pt.skpd_id
+                 WHERE p.year = ?",
                 [$year]
             )->getRowArray();
 
@@ -55,7 +63,7 @@ class DashboardController extends BaseController
             )->getResultArray();
 
             $recentPayments = $db->query(
-                "SELECT p.*, r.kode_sub_giat, r.nama_sub_giat, s.nama_skpd
+                "SELECT p.*, r.kode_sub_giat, r.nama_sub_giat, s.nama_skpd, s.sumber_dana
                  FROM tb_payment p
                  JOIN rka_settings r ON r.id = p.rka_id
                  JOIN pptk_settings pt ON pt.id = r.pptk_id
@@ -66,7 +74,7 @@ class DashboardController extends BaseController
             )->getResultArray();
 
             $topSkpd = $db->query(
-                "SELECT s.nama_skpd, COUNT(pw.id) AS jumlah_pegawai, COALESCE(SUM(pw.gapok), 0) AS estimasi_gapok
+                "SELECT s.nama_skpd, s.sumber_dana, COUNT(pw.id) AS jumlah_pegawai, COALESCE(SUM(pw.gapok), 0) AS estimasi_gapok
                  FROM skpd s
                  JOIN pegawai_pw pw ON pw.idskpd = s.id_skpd AND pw.status_aktif = 'Aktif'
                  GROUP BY s.id_skpd
@@ -79,6 +87,16 @@ class DashboardController extends BaseController
             $totalPegawai = (int) $db->table('pegawai_pw')
                 ->whereIn('idskpd', $skpdIds)
                 ->where('status_aktif', 'Aktif')
+                ->countAllResults();
+            $pegawaiApbd = (int) $db->table('pegawai_pw')
+                ->whereIn('idskpd', $skpdIds)
+                ->where('status_aktif', 'Aktif')
+                ->where('sumber_dana', 'APBD')
+                ->countAllResults();
+            $pegawaiBlud = (int) $db->table('pegawai_pw')
+                ->whereIn('idskpd', $skpdIds)
+                ->where('status_aktif', 'Aktif')
+                ->where('sumber_dana', 'BLUD')
                 ->countAllResults();
 
             $missingRekCount = (int) $db->table('pegawai_pw')
@@ -94,12 +112,15 @@ class DashboardController extends BaseController
 
             $payRow = $db->query(
                 "SELECT COALESCE(SUM(p.total_amount), 0) AS total_amount,
+                        COALESCE(SUM(CASE WHEN s.sumber_dana = 'BLUD' THEN p.total_amount ELSE 0 END), 0) AS blud_amount,
+                        COALESCE(SUM(CASE WHEN s.sumber_dana != 'BLUD' OR s.sumber_dana IS NULL THEN p.total_amount ELSE 0 END), 0) AS apbd_amount,
                         COUNT(p.id) AS total_tx,
                         SUM(CASE WHEN p.workflow_status = 'sp2d' THEN 1 ELSE 0 END) AS sp2d_tx,
                         COALESCE(SUM(p.total_employees), 0) AS total_emp
                  FROM tb_payment p
                  JOIN rka_settings r ON r.id = p.rka_id
                  JOIN pptk_settings pt ON pt.id = r.pptk_id
+                 JOIN skpd s ON s.id_skpd = pt.skpd_id
                  WHERE pt.skpd_id IN ({$placeholders}) AND p.year = ?",
                 array_merge($skpdIds, [$year])
             )->getRowArray();
@@ -141,7 +162,7 @@ class DashboardController extends BaseController
             )->getResultArray();
 
             $recentPayments = $db->query(
-                "SELECT p.*, r.kode_sub_giat, r.nama_sub_giat, s.nama_skpd
+                "SELECT p.*, r.kode_sub_giat, r.nama_sub_giat, s.nama_skpd, s.sumber_dana
                  FROM tb_payment p
                  JOIN rka_settings r ON r.id = p.rka_id
                  JOIN pptk_settings pt ON pt.id = r.pptk_id
@@ -166,9 +187,13 @@ class DashboardController extends BaseController
             'title'           => 'Dashboard - PW-PAYROLL',
             'activeMenu'      => 'dashboard',
             'totalPegawai'    => $totalPegawai,
+            'pegawaiApbd'     => $pegawaiApbd,
+            'pegawaiBlud'     => $pegawaiBlud,
             'missingRekCount' => $missingRekCount,
             'totalSkpd'       => $totalSkpd,
             'totalRealisasi'  => (float) ($payRow['total_amount'] ?? 0),
+            'realisasiApbd'   => (float) ($payRow['apbd_amount'] ?? 0),
+            'realisasiBlud'   => (float) ($payRow['blud_amount'] ?? 0),
             'totalTransaksi'  => (int) ($payRow['total_tx'] ?? 0),
             'sp2dTransaksi'   => (int) ($payRow['sp2d_tx'] ?? 0),
             'totalGaji13'     => (float) ($g13Row['total_amount'] ?? 0),

@@ -20,7 +20,15 @@
   $pctApbd      = $totalAktif > 0 ? round(($totalApbd / $totalAktif) * 100, 1) : 0;
   $pctBlud      = $totalAktif > 0 ? round(($totalBlud / $totalAktif) * 100, 1) : 0;
 
-  $filterParam = $selectedSkpd ? '?skpd_id=' . $selectedSkpd : '';
+  $selSumberDana = $selectedSumberDana ?? '';
+  $queryParts = [];
+  if (! empty($selectedSkpd)) {
+      $queryParts['skpd_id'] = $selectedSkpd;
+  }
+  if ($selSumberDana !== '') {
+      $queryParts['sumber_dana'] = $selSumberDana;
+  }
+  $filterParam = ! empty($queryParts) ? '?' . http_build_query($queryParts) : '';
 ?>
 
 <div class="page-header">
@@ -29,10 +37,10 @@
     <p class="page-desc">Pusat Analisis Data Demografi Pegawai, Struktur Gender, Sebaran Usia, Jenjang Pendidikan, Kepatuhan Administrasi &amp; Rekapitulasi SKPD</p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-    <!-- Filter SKPD -->
-    <?php if ($canFilterSkpd): ?>
-    <form method="get" action="<?= site_url('pegawai/laporan') ?>" style="display:flex; gap:8px; align-items:center;">
-      <select name="skpd_id" class="form-select" onchange="this.form.submit()" style="min-width:240px; font-weight:600;">
+    <!-- Filter SKPD & Sumber Dana -->
+    <form method="get" action="<?= site_url('pegawai/laporan') ?>" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <?php if ($canFilterSkpd): ?>
+      <select name="skpd_id" class="form-select" onchange="this.form.submit()" style="min-width:220px; font-weight:600;">
         <option value="">-- Seluruh SKPD Pemprov Kalsel --</option>
         <?php foreach ($skpdList as $s): ?>
           <option value="<?= (int) $s['id_skpd'] ?>" <?= $selectedSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
@@ -40,8 +48,14 @@
           </option>
         <?php endforeach; ?>
       </select>
+      <?php endif; ?>
+
+      <select name="sumber_dana" class="form-select" onchange="this.form.submit()" style="min-width:170px; font-weight:700;">
+        <option value="" <?= $selSumberDana === '' ? 'selected' : '' ?>>-- Semua Sumber Dana --</option>
+        <option value="APBD" <?= $selSumberDana === 'APBD' ? 'selected' : '' ?>>APBD (Kasda)</option>
+        <option value="BLUD" <?= $selSumberDana === 'BLUD' ? 'selected' : '' ?>>BLUD (RSUD)</option>
+      </select>
     </form>
-    <?php endif; ?>
 
     <a href="<?= site_url('pegawai/laporan/print' . $filterParam) ?>" target="_blank" class="btn btn-outline-primary" style="font-weight:700;">
       <i class="bi bi-printer-fill"></i> Cetak Profil SDM A4
@@ -265,7 +279,14 @@
         <tr>
           <td><?= $no++ ?></td>
           <td>
-            <div style="font-weight:700; font-size:0.86rem; color:var(--text);"><?= esc($ts['nama_skpd']) ?></div>
+            <div style="font-weight:700; font-size:0.86rem; color:var(--text);">
+              <?= esc($ts['nama_skpd']) ?>
+              <?php if (($ts['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.65rem; margin-left:4px;">BLUD</span>
+              <?php else: ?>
+                <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.65rem; margin-left:4px;">APBD</span>
+              <?php endif; ?>
+            </div>
             <div style="font-size:0.72rem; color:var(--text-3); font-family:monospace;"><?= esc($ts['kode_skpd'] ?: '-') ?></div>
           </td>
           <td class="text-center">
@@ -362,7 +383,14 @@
           <tr>
             <td><?= $no++ ?></td>
             <td>
-              <div style="font-weight:700; font-size:0.85rem; color:var(--text);"><?= esc($sr['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.85rem; color:var(--text);">
+                <?= esc($sr['nama_skpd']) ?>
+                <?php if (($sr['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.65rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.65rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </div>
               <div style="font-size:0.72rem; color:var(--text-3); font-family:monospace;"><?= esc($sr['kode_skpd'] ?: '-') ?></div>
             </td>
             <td class="text-center font-bold" style="font-size:0.88rem;"><?= number_format($sr['total_pegawai']) ?></td>

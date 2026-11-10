@@ -51,6 +51,22 @@
       <td><?= (int) ($macro['total_bpjs'] ?? 0) ?></td>
     </tr>
     <tr>
+      <td>Total Pegawai Aktif — Sumber Dana APBD</td>
+      <td><?= (int) ($macro['total_apbd'] ?? 0) ?></td>
+    </tr>
+    <tr>
+      <td>Total Pegawai Aktif — Sumber Dana BLUD</td>
+      <td><?= (int) ($macro['total_blud'] ?? 0) ?></td>
+    </tr>
+    <tr>
+      <td>Beban Gaji Pokok APBD (1 Bulan)</td>
+      <td><?= (float) ($macro['sum_gapok_apbd'] ?? 0) ?></td>
+    </tr>
+    <tr>
+      <td>Beban Gaji Pokok BLUD (1 Bulan)</td>
+      <td><?= (float) ($macro['sum_gapok_blud'] ?? 0) ?></td>
+    </tr>
+    <tr>
       <td>Total Beban Gaji Pokok (1 Bulan)</td>
       <td><?= (float) ($macro['sum_gapok'] ?? 0) ?></td>
     </tr>
@@ -99,6 +115,7 @@
         <th rowspan="2">No</th>
         <th rowspan="2">Kode SKPD</th>
         <th rowspan="2">Nama Satuan Kerja Perangkat Daerah (SKPD)</th>
+        <th rowspan="2">Sumber Dana</th>
         <th rowspan="2">Total SDM</th>
         <th colspan="2">Jenis Kelamin</th>
         <th colspan="4">Jenjang Pendidikan</th>
@@ -152,6 +169,7 @@
         <td><?= $noS++ ?></td>
         <td style="mso-number-format:'\@';"><?= esc($sr['kode_skpd'] ?: '-') ?></td>
         <td><?= esc($sr['nama_skpd']) ?></td>
+        <td><?= esc($sr['sumber_dana'] ?? 'APBD') ?></td>
         <td><?= (int) $sr['total_pegawai'] ?></td>
         <td><?= (int) $sr['laki'] ?></td>
         <td><?= (int) $sr['perempuan'] ?></td>
@@ -169,7 +187,7 @@
     </tbody>
     <tfoot>
       <tr style="background:#F3F4F6; font-weight:bold;">
-        <td colspan="3" align="center">TOTAL KESELURUHAN</td>
+        <td colspan="4" align="center">TOTAL KESELURUHAN</td>
         <td><?= $totAllSDM ?></td>
         <td><?= $totAllL ?></td>
         <td><?= $totAllP ?></td>

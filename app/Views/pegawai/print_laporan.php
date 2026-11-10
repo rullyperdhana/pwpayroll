@@ -99,7 +99,7 @@
         <div class="kpi-title">Beban Belanja Gaji Pokok (1 Bln)</div>
         <div class="kpi-val" style="color:#D97706;"><?= rupiah((float) ($macro['sum_gapok'] ?? 0)) ?></div>
         <div style="font-size:7pt; color:#4B5563; margin-top:2px;">
-          Estimasi Netto: <?= rupiah((float) ($macro['sum_netto'] ?? 0)) ?>
+          APBD: <?= number_format((int) ($macro['total_apbd'] ?? 0)) ?> org | BLUD: <?= number_format((int) ($macro['total_blud'] ?? 0)) ?> org
         </div>
       </td>
     </tr>
@@ -228,7 +228,7 @@
         <td class="ctr"><?= $noS++ ?></td>
         <td>
           <strong><?= esc($sr['nama_skpd']) ?></strong>
-          <span style="color:#6B7280; font-size:6.8pt;">(<?= esc($sr['kode_skpd'] ?: '-') ?>)</span>
+          <span style="color:#6B7280; font-size:6.8pt;">(<?= esc($sr['kode_skpd'] ?: '-') ?> &bull; <?= esc($sr['sumber_dana'] ?? 'APBD') ?>)</span>
         </td>
         <td class="ctr"><strong><?= number_format((int) $sr['total_pegawai']) ?></strong></td>
         <td class="ctr"><?= number_format((int) $sr['laki']) ?></td>

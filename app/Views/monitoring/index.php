@@ -88,6 +88,15 @@
         <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama dinas, biro, RSUD, UPTD...">
       </div>
 
+      <div style="min-width:155px;">
+        <label class="form-label">Sumber Dana</label>
+        <select name="sumber_dana" class="form-select">
+          <option value="">-- Semua --</option>
+          <option value="APBD" <?= ($filterSumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD (Kasda)</option>
+          <option value="BLUD" <?= ($filterSumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD (RSUD)</option>
+        </select>
+      </div>
+
       <div style="min-width:120px;">
         <label class="form-label">Tampilkan</label>
         <select name="per_page" class="form-select" onchange="this.form.submit()">
@@ -101,7 +110,7 @@
 
       <div style="display:flex; gap:8px;">
         <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Terapkan</button>
-        <?php if ($search !== '' || $filterInduk > 0 || (isset($perPage) && (int) $perPage !== 20)): ?>
+        <?php if ($search !== '' || $filterInduk > 0 || ! empty($filterSumberDana) || (isset($perPage) && (int) $perPage !== 20)): ?>
           <a href="<?= site_url('monitoring') ?>" class="btn btn-secondary">Reset</a>
         <?php endif; ?>
       </div>
@@ -153,6 +162,11 @@
             <td class="matrix-sticky" style="<?= ! empty($u['is_sub']) ? 'padding-left:20px;' : 'font-weight:700;' ?>">
               <div style="font-weight:<?= ! empty($u['is_sub']) ? '600' : '700' ?>; line-height:1.25;">
                 <?= ! empty($u['is_sub']) ? '↳ ' : '' ?><?= esc($u['nama_skpd']) ?>
+                <?php if (($u['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem; margin-left:3px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem; margin-left:3px;">APBD</span>
+                <?php endif; ?>
               </div>
               <div style="font-size:0.69rem; color:var(--text-3); font-family:monospace;"><?= esc($u['kode_skpd']) ?></div>
             </td>

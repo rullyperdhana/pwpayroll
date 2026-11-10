@@ -12,7 +12,7 @@
     </div>
   <?php endif; ?>
   <p>
-    <strong>SKPD:</strong> <?= esc($header['nama_skpd']) ?><br>
+    <strong>SKPD:</strong> <?= esc($header['nama_skpd']) ?> (Sumber Dana: <strong><?= esc($header['sumber_dana'] ?? 'APBD') ?></strong>)<br>
     <strong>Sub-Kegiatan:</strong> <?= esc($header['kode_sub_giat']) ?> - <?= esc($header['nama_sub_giat']) ?><br>
     <strong>Periode:</strong> <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?> |
     <strong>Tanggal Bayar:</strong> <?= tgl_indo($header['payment_date']) ?> |

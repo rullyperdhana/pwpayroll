@@ -17,7 +17,11 @@ class ExecutiveController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak ke Executive BI Dashboard.');
         }
 
-        $year    = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $year       = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
         $search  = trim((string) $this->request->getGet('q'));
         $perPage = (int) ($this->request->getGet('per_page') ?: 15);
         if (! in_array($perPage, [10, 15, 20, 25, 50, 100], true)) {
@@ -25,7 +29,7 @@ class ExecutiveController extends BaseController
         }
         $page = max(1, (int) ($this->request->getGet('page') ?: 1));
 
-        $data = $this->aggregateExecutiveData($year);
+        $data = $this->aggregateExecutiveData($year, $sumberDana);
         $fullLeaderboard = $data['skpdLeaderboard'] ?? [];
 
         // Filter leaderboard jika ada pencarian nama / kode / klaster SKPD
@@ -33,7 +37,8 @@ class ExecutiveController extends BaseController
             $fullLeaderboard = array_values(array_filter($fullLeaderboard, static function ($item) use ($search) {
                 return (stripos($item['nama_skpd'], $search) !== false)
                     || (stripos((string) $item['kode_skpd'], $search) !== false)
-                    || (stripos($item['cluster'], $search) !== false);
+                    || (stripos($item['cluster'], $search) !== false)
+                    || (stripos((string) ($item['sumber_dana'] ?? ''), $search) !== false);
             }));
         }
 
@@ -48,6 +53,7 @@ class ExecutiveController extends BaseController
             'title'           => 'Executive BI Dashboard Belanja Pegawai',
             'activeMenu'      => 'executive-dashboard',
             'year'            => $year,
+            'sumberDana'      => $sumberDana,
             'search'          => $search,
             'perPage'         => $perPage,
             'currentPage'     => $page,
@@ -66,23 +72,28 @@ class ExecutiveController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
         }
 
-        $year = (int) ($this->request->getGet('year') ?: $this->activeYear);
-        $data = $this->aggregateExecutiveData($year);
+        $year       = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
+        $data = $this->aggregateExecutiveData($year, $sumberDana);
 
         $repModel = new ReportSettingModel();
         $rep = $repModel->getBySkpd(0); // SKPD 0 = Induk Pemprov Kalsel
 
         return view('executive/print', array_merge($data, [
             'year'          => $year,
+            'sumberDana'    => $sumberDana,
             'reportSetting' => $rep,
             'sysSettings'   => $this->sysSettings,
         ]));
     }
 
     /**
-     * Kumpulan kalkulasi analitik makro belanja pegawai APBD.
+     * Kumpulan kalkulasi analitik makro belanja pegawai APBD & BLUD.
      */
-    protected function aggregateExecutiveData(int $year): array
+    protected function aggregateExecutiveData(int $year, ?string $sumberDana = null): array
     {
         $db = \Config\Database::connect();
         $scopedIds = $this->allowedSkpdIds;
@@ -92,6 +103,7 @@ class ExecutiveController extends BaseController
             SELECT COALESCE(SUM(r.pagu_anggaran), 0) AS total_pagu
             FROM rka_settings r
             JOIN pptk_settings pt ON pt.id = r.pptk_id
+            JOIN skpd s ON s.id_skpd = pt.skpd_id
             WHERE r.tahun = ?
         ";
         $paguParams = [(string) $year];
@@ -99,6 +111,10 @@ class ExecutiveController extends BaseController
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
             $paguSql .= " AND pt.skpd_id IN ({$ph})";
             $paguParams = array_merge($paguParams, $scopedIds);
+        }
+        if ($sumberDana !== null) {
+            $paguSql .= " AND s.sumber_dana = ?";
+            $paguParams[] = $sumberDana;
         }
         $totalPagu = (float) ($db->query($paguSql, $paguParams)->getRowArray()['total_pagu'] ?? 0);
 
@@ -109,6 +125,7 @@ class ExecutiveController extends BaseController
             FROM tb_payment p
             JOIN rka_settings r ON r.id = p.rka_id
             JOIN pptk_settings pt ON pt.id = r.pptk_id
+            JOIN skpd s ON s.id_skpd = pt.skpd_id
             WHERE p.year = ?
         ";
         $gajiParams = [$year];
@@ -116,6 +133,10 @@ class ExecutiveController extends BaseController
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
             $gajiSql .= " AND pt.skpd_id IN ({$ph})";
             $gajiParams = array_merge($gajiParams, $scopedIds);
+        }
+        if ($sumberDana !== null) {
+            $gajiSql .= " AND s.sumber_dana = ?";
+            $gajiParams[] = $sumberDana;
         }
         $gajiRow = $db->query($gajiSql, $gajiParams)->getRowArray();
         $gajiCair = (float) ($gajiRow['gaji_cair'] ?? 0);
@@ -126,6 +147,7 @@ class ExecutiveController extends BaseController
             FROM tb_thr t
             JOIN rka_settings r ON r.id = t.rka_id
             JOIN pptk_settings pt ON pt.id = r.pptk_id
+            JOIN skpd s ON s.id_skpd = pt.skpd_id
             WHERE t.year = ?
         ";
         $thrParams = [$year];
@@ -133,6 +155,10 @@ class ExecutiveController extends BaseController
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
             $thrSql .= " AND pt.skpd_id IN ({$ph})";
             $thrParams = array_merge($thrParams, $scopedIds);
+        }
+        if ($sumberDana !== null) {
+            $thrSql .= " AND s.sumber_dana = ?";
+            $thrParams[] = $sumberDana;
         }
         $thrCair = (float) ($db->query($thrSql, $thrParams)->getRowArray()['thr_cair'] ?? 0);
 
@@ -142,6 +168,7 @@ class ExecutiveController extends BaseController
             FROM tb_gaji13 g
             JOIN rka_settings r ON r.id = g.rka_id
             JOIN pptk_settings pt ON pt.id = r.pptk_id
+            JOIN skpd s ON s.id_skpd = pt.skpd_id
             WHERE g.year = ?
         ";
         $gaji13Params = [$year];
@@ -149,6 +176,10 @@ class ExecutiveController extends BaseController
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
             $gaji13Sql .= " AND pt.skpd_id IN ({$ph})";
             $gaji13Params = array_merge($gaji13Params, $scopedIds);
+        }
+        if ($sumberDana !== null) {
+            $gaji13Sql .= " AND s.sumber_dana = ?";
+            $gaji13Params[] = $sumberDana;
         }
         $gaji13Cair = (float) ($db->query($gaji13Sql, $gaji13Params)->getRowArray()['gaji13_cair'] ?? 0);
 
@@ -160,6 +191,8 @@ class ExecutiveController extends BaseController
         // 5. Data Pegawai Aktif & Rata-rata Take Home Pay
         $pegSql = "
             SELECT COUNT(*) AS total_pegawai,
+                   SUM(CASE WHEN sumber_dana = 'APBD' THEN 1 ELSE 0 END) AS peg_apbd,
+                   SUM(CASE WHEN sumber_dana = 'BLUD' THEN 1 ELSE 0 END) AS peg_blud,
                    COALESCE(AVG(gapok + tunjangan - pajak - iwp - potongan), 0) AS avg_netto,
                    COALESCE(SUM(gapok + tunjangan - pajak - iwp - potongan), 0) AS sum_netto_per_bulan
             FROM pegawai_pw
@@ -171,8 +204,14 @@ class ExecutiveController extends BaseController
             $pegSql .= " AND idskpd IN ({$ph})";
             $pegParams = $scopedIds;
         }
+        if ($sumberDana !== null) {
+            $pegSql .= " AND sumber_dana = ?";
+            $pegParams[] = $sumberDana;
+        }
         $pegRow = $db->query($pegSql, $pegParams)->getRowArray();
         $totalPegawaiAktif = (int) ($pegRow['total_pegawai'] ?? 0);
+        $pegApbd           = (int) ($pegRow['peg_apbd'] ?? 0);
+        $pegBlud           = (int) ($pegRow['peg_blud'] ?? 0);
         $avgNetto          = (float) ($pegRow['avg_netto'] ?? 0);
 
         // 6. Tren Realisasi Bulanan (Bulan 1 sampai 12)
@@ -185,6 +224,7 @@ class ExecutiveController extends BaseController
                 FROM tb_payment p
                 JOIN rka_settings r ON r.id = p.rka_id
                 JOIN pptk_settings pt ON pt.id = r.pptk_id
+                JOIN skpd s ON s.id_skpd = pt.skpd_id
                 WHERE p.year = ? AND p.month = ? AND p.workflow_status = 'sp2d'
             ";
             $mGajiParams = [$year, $m];
@@ -192,6 +232,10 @@ class ExecutiveController extends BaseController
                 $ph = implode(',', array_fill(0, count($scopedIds), '?'));
                 $mGajiSql .= " AND pt.skpd_id IN ({$ph})";
                 $mGajiParams = array_merge($mGajiParams, $scopedIds);
+            }
+            if ($sumberDana !== null) {
+                $mGajiSql .= " AND s.sumber_dana = ?";
+                $mGajiParams[] = $sumberDana;
             }
             $mGajiRow = $db->query($mGajiSql, $mGajiParams)->getRowArray();
             $mGaji    = (float) ($mGajiRow['cair'] ?? 0);
@@ -203,6 +247,7 @@ class ExecutiveController extends BaseController
                 FROM tb_thr t
                 JOIN rka_settings r ON r.id = t.rka_id
                 JOIN pptk_settings pt ON pt.id = r.pptk_id
+                JOIN skpd s ON s.id_skpd = pt.skpd_id
                 WHERE t.year = ? AND MONTH(t.payment_date) = ? AND t.workflow_status = 'sp2d'
             ";
             $mThrParams = [$year, $m];
@@ -210,6 +255,10 @@ class ExecutiveController extends BaseController
                 $ph = implode(',', array_fill(0, count($scopedIds), '?'));
                 $mThrSql .= " AND pt.skpd_id IN ({$ph})";
                 $mThrParams = array_merge($mThrParams, $scopedIds);
+            }
+            if ($sumberDana !== null) {
+                $mThrSql .= " AND s.sumber_dana = ?";
+                $mThrParams[] = $sumberDana;
             }
             $mThr = (float) ($db->query($mThrSql, $mThrParams)->getRowArray()['cair'] ?? 0);
 
@@ -219,6 +268,7 @@ class ExecutiveController extends BaseController
                 FROM tb_gaji13 g
                 JOIN rka_settings r ON r.id = g.rka_id
                 JOIN pptk_settings pt ON pt.id = r.pptk_id
+                JOIN skpd s ON s.id_skpd = pt.skpd_id
                 WHERE g.year = ? AND MONTH(g.payment_date) = ? AND g.workflow_status = 'sp2d'
             ";
             $mG13Params = [$year, $m];
@@ -226,6 +276,10 @@ class ExecutiveController extends BaseController
                 $ph = implode(',', array_fill(0, count($scopedIds), '?'));
                 $mG13Sql .= " AND pt.skpd_id IN ({$ph})";
                 $mG13Params = array_merge($mG13Params, $scopedIds);
+            }
+            if ($sumberDana !== null) {
+                $mG13Sql .= " AND s.sumber_dana = ?";
+                $mG13Params[] = $sumberDana;
             }
             $mG13 = (float) ($db->query($mG13Sql, $mG13Params)->getRowArray()['cair'] ?? 0);
 
@@ -279,7 +333,7 @@ class ExecutiveController extends BaseController
 
         // 8. Leaderboard & Kepatuhan Pengajuan SKPD
         $skpdSql = "
-            SELECT s.id_skpd, s.kode_skpd, s.nama_skpd,
+            SELECT s.id_skpd, s.kode_skpd, s.nama_skpd, s.sumber_dana,
                    (SELECT COUNT(*) FROM pegawai_pw pw WHERE pw.idskpd = s.id_skpd AND pw.status_aktif = 'Aktif') AS pegawai_aktif,
                    (
                        SELECT COALESCE(SUM(r.pagu_anggaran), 0)
@@ -327,6 +381,10 @@ class ExecutiveController extends BaseController
             $ph = implode(',', array_fill(0, count($scopedIds), '?'));
             $skpdSql .= " AND s.id_skpd IN ({$ph})";
             $skpdParams = array_merge($skpdParams, $scopedIds);
+        }
+        if ($sumberDana !== null) {
+            $skpdSql .= " AND s.sumber_dana = ?";
+            $skpdParams[] = $sumberDana;
         }
         $skpdSql .= " ORDER BY pegawai_aktif DESC, s.nama_skpd ASC";
         $skpdRows = $db->query($skpdSql, $skpdParams)->getResultArray();
@@ -380,6 +438,7 @@ class ExecutiveController extends BaseController
                 'id_skpd'      => (int) $s['id_skpd'],
                 'kode_skpd'    => $s['kode_skpd'],
                 'nama_skpd'    => $s['nama_skpd'],
+                'sumber_dana'  => $s['sumber_dana'] ?? 'APBD',
                 'cluster'      => $clusters[$targetCluster]['nama'],
                 'pegawai'      => $pegCount,
                 'pagu'         => $pagu,
@@ -404,6 +463,8 @@ class ExecutiveController extends BaseController
             'sisaPagu'          => $sisaPagu,
             'persenSerapan'     => $persenSerapan,
             'totalPegawaiAktif' => $totalPegawaiAktif,
+            'pegApbd'           => $pegApbd,
+            'pegBlud'           => $pegBlud,
             'avgNetto'          => $avgNetto,
             'monthlyTrend'      => $monthlyTrend,
             'clusters'          => $clusters,

@@ -7,17 +7,24 @@
     <p class="page-desc">Pusat Analitik Eksekutif Pemantauan Serapan APBD, Tren Bulanan, Klaster Sektor &amp; Leaderboard Kepatuhan SKPD Pemerintah Provinsi Kalimantan Selatan</p>
   </div>
   <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-    <!-- Filter Tahun Anggaran -->
-    <form method="get" action="<?= site_url('executive-dashboard') ?>" style="display:flex; gap:8px; align-items:center;">
+    <!-- Filter Tahun Anggaran & Sumber Dana -->
+    <form method="get" action="<?= site_url('executive-dashboard') ?>" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <label class="form-label" style="margin-bottom:0; font-size:0.85rem; font-weight:700;">Tahun:</label>
-      <select name="year" class="form-select" onchange="this.form.submit()" style="width:110px; font-weight:700;">
+      <select name="year" class="form-select" onchange="this.form.submit()" style="width:105px; font-weight:700;">
         <?php foreach ([2025, 2026, 2027, 2028] as $y): ?>
           <option value="<?= $y ?>" <?= $year === $y ? 'selected' : '' ?>><?= $y ?></option>
         <?php endforeach; ?>
       </select>
+
+      <label class="form-label" style="margin-bottom:0; font-size:0.85rem; font-weight:700;">Sumber Dana:</label>
+      <select name="sumber_dana" class="form-select" onchange="this.form.submit()" style="width:170px; font-weight:700;">
+        <option value="" <?= empty($sumberDana) ? 'selected' : '' ?>>-- Semua (APBD &amp; BLUD) --</option>
+        <option value="APBD" <?= ($sumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD (Kasda)</option>
+        <option value="BLUD" <?= ($sumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD (RSUD)</option>
+      </select>
     </form>
 
-    <a href="<?= site_url('executive-dashboard/print?year=' . $year) ?>" target="_blank" class="btn btn-outline-primary" style="font-weight:700;">
+    <a href="<?= site_url('executive-dashboard/print?year=' . $year . (! empty($sumberDana) ? '&sumber_dana=' . urlencode($sumberDana) : '')) ?>" target="_blank" class="btn btn-outline-primary" style="font-weight:700;">
       <i class="bi bi-printer-fill"></i> Cetak Ringkasan Eksekutif A4
     </a>
   </div>
@@ -78,8 +85,8 @@
     <div class="kpi-nominal" style="color:var(--text); margin-top:4px;">
       <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
     </div>
-    <div class="kpi-sub-ellipsis" title="Avg. Netto: <?= rupiah($avgNetto) ?> / pegawai / bulan">
-      Avg. Netto: <strong><?= rupiah($avgNetto) ?></strong> / pegawai / bulan
+    <div class="kpi-sub-ellipsis" title="APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?> | Avg. Netto: <?= rupiah($avgNetto) ?>">
+      APBD: <strong><?= number_format((int) ($pegApbd ?? 0)) ?></strong> | BLUD: <strong><?= number_format((int) ($pegBlud ?? 0)) ?></strong> &bull; Avg: <?= rupiah($avgNetto) ?>
     </div>
   </div>
 </div>
@@ -245,6 +252,9 @@
     </div>
     <form method="get" action="<?= site_url('executive-dashboard') ?>" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <input type="hidden" name="year" value="<?= $year ?>">
+      <?php if (! empty($sumberDana)): ?>
+        <input type="hidden" name="sumber_dana" value="<?= esc($sumberDana) ?>">
+      <?php endif; ?>
       <div style="min-width:220px;">
         <input type="text" name="q" value="<?= esc($search ?? '') ?>" class="form-control" placeholder="Cari nama SKPD, kode, atau klaster..." style="font-size:0.84rem;">
       </div>
@@ -258,7 +268,7 @@
         </select>
       </div>
       <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Cari</button>
-      <?php if (! empty($search) || (isset($perPage) && (int) $perPage !== 15)): ?>
+      <?php if (! empty($search) || ! empty($sumberDana) || (isset($perPage) && (int) $perPage !== 15)): ?>
         <a href="<?= site_url('executive-dashboard?year=' . $year) ?>" class="btn btn-secondary btn-sm">Reset</a>
       <?php endif; ?>
     </form>
@@ -297,7 +307,14 @@
           <tr>
             <td><?= $no++ ?></td>
             <td>
-              <div style="font-weight:700; font-size:0.86rem; color:var(--text);"><?= esc($sl['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.86rem; color:var(--text);">
+                <?= esc($sl['nama_skpd']) ?>
+                <?php if (($sl['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.65rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.65rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </div>
               <div style="font-size:0.72rem; color:var(--text-3); font-family:monospace;"><?= esc($sl['kode_skpd'] ?: '-') ?></div>
             </td>
             <td>

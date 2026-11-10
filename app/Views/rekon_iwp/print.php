@@ -80,7 +80,7 @@
     </tr>
     <tr>
       <td class="meta-lbl">Regulasi Acuan</td>
-      <td>Perpres No. 75/2019 &amp; Perpres No. 64/2020</td>
+      <td>Perpres No. 75/2019 &amp; Perpres No. 64/2020 (Sumber Dana: <strong><?= ($filter['sumber_dana'] ?? 'all') !== 'all' ? esc($filter['sumber_dana']) : 'APBD &amp; BLUD' ?></strong>)</td>
       <td class="meta-lbl">Total Iuran 5% (Setor BPJS)</td>
       <td><strong style="font-size:10pt; color:#1E3A8A;"><?= rupiah($summary['grand_total_5']) ?></strong></td>
     </tr>
@@ -168,7 +168,7 @@
       <tr>
         <td class="ctr"><?= $noS++ ?></td>
         <td><code><?= esc($rs['kode_skpd']) ?></code></td>
-        <td><strong><?= esc($rs['nama_skpd']) ?></strong></td>
+        <td><strong><?= esc($rs['nama_skpd']) ?></strong> <span style="font-size:7pt; color:#4B5563;">(<?= esc($rs['sumber_dana'] ?? 'APBD') ?>)</span></td>
         <td class="ctr"><?= $rs['count'] ?></td>
         <td class="num"><?= rupiah($rs['bruto'], false) ?></td>
         <td class="num" style="color:#DC2626; font-weight:700;"><?= rupiah($rs['iwp_pegawai'], false) ?></td>

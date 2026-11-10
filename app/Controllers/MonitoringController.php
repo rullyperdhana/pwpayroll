@@ -12,11 +12,15 @@ class MonitoringController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Matriks Kepatuhan.');
         }
 
-        $db        = \Config\Database::connect();
-        $skpdModel = new SkpdModel();
-        $year      = $this->activeYear;
-        $search    = trim((string) $this->request->getGet('q'));
-        $indukId   = (int) ($this->request->getGet('induk_id') ?: 0);
+        $db         = \Config\Database::connect();
+        $skpdModel  = new SkpdModel();
+        $year       = $this->activeYear;
+        $search     = trim((string) $this->request->getGet('q'));
+        $indukId    = (int) ($this->request->getGet('induk_id') ?: 0);
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
 
         $targetIds = null;
         if ($this->isKoordinator) {
@@ -27,7 +31,7 @@ class MonitoringController extends BaseController
 
         // Load active payroll units (units that have >0 active PPPK-PW employees or payments in the active year)
         $unitSql = "
-            SELECT s.id_skpd, s.kode_skpd, s.nama_skpd, s.is_skpd,
+            SELECT s.id_skpd, s.kode_skpd, s.nama_skpd, s.is_skpd, s.sumber_dana,
                    (SELECT COUNT(*) FROM pegawai_pw pw WHERE pw.idskpd = s.id_skpd AND pw.status_aktif = 'Aktif') AS pegawai_aktif
             FROM skpd s
             WHERE 1=1
@@ -38,6 +42,11 @@ class MonitoringController extends BaseController
             $placeholders = implode(',', array_fill(0, count($targetIds), '?'));
             $unitSql     .= " AND s.id_skpd IN ({$placeholders})";
             $params       = array_merge($params, $targetIds);
+        }
+
+        if ($sumberDana !== null) {
+            $unitSql .= " AND s.sumber_dana = ?";
+            $params[] = $sumberDana;
         }
 
         if ($search !== '') {
@@ -152,6 +161,7 @@ class MonitoringController extends BaseController
             'monthStats'       => $monthStats,
             'indukOptions'     => $indukOptions,
             'filterInduk'      => $indukId,
+            'filterSumberDana' => $sumberDana,
             'search'           => $search,
             'perPage'          => $perPage,
             'currentPage'      => $page,

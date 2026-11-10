@@ -19,9 +19,13 @@ class PaymentController extends BaseController
 
         $paymentModel = new PaymentModel();
 
-        $month    = $this->request->getGet('month') ? (int) $this->request->getGet('month') : null;
-        $search   = trim((string) $this->request->getGet('q'));
-        $wfStatus = trim((string) $this->request->getGet('wf')) ?: null;
+        $month      = $this->request->getGet('month') ? (int) $this->request->getGet('month') : null;
+        $search     = trim((string) $this->request->getGet('q'));
+        $wfStatus   = trim((string) $this->request->getGet('wf')) ?: null;
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
@@ -40,27 +44,28 @@ class PaymentController extends BaseController
             $perPage = 25;
         }
 
-        $summary = $paymentModel->getTotalsSummary($this->activeYear, $month, $skpdId, $search, $skpdIds, $wfStatus);
+        $summary = $paymentModel->getTotalsSummary($this->activeYear, $month, $skpdId, $search, $skpdIds, $wfStatus, $sumberDana);
         $sumAmount    = (float) ($summary['sum_amount'] ?? 0);
         $sumEmployees = (int) ($summary['sum_employees'] ?? 0);
         $totalPayments= (int) ($summary['total_count'] ?? 0);
 
-        $payments = $paymentModel->getPaginatedList($this->activeYear, $month, $skpdId, $search, $perPage, $skpdIds, $wfStatus);
+        $payments = $paymentModel->getPaginatedList($this->activeYear, $month, $skpdId, $search, $perPage, $skpdIds, $wfStatus, $sumberDana);
 
         return $this->render('payment/index', [
-            'title'          => 'Pembayaran Gaji Bulanan',
-            'activeMenu'     => 'payment',
-            'payments'       => $payments,
-            'pager'          => $paymentModel->pager,
-            'totalPayments'  => $totalPayments,
-            'perPage'        => $perPage,
-            'filterMonth'    => $month,
-            'filterSkpd'     => $skpdId,
-            'filterWorkflow' => $wfStatus,
-            'search'         => $search,
-            'sumAmount'      => $sumAmount,
-            'sumEmployees'   => $sumEmployees,
-            'skpdList'       => $this->getScopedSkpdDropdown(),
+            'title'            => 'Pembayaran Gaji Bulanan',
+            'activeMenu'       => 'payment',
+            'payments'         => $payments,
+            'pager'            => $paymentModel->pager,
+            'totalPayments'    => $totalPayments,
+            'perPage'          => $perPage,
+            'filterMonth'      => $month,
+            'filterSkpd'       => $skpdId,
+            'filterWorkflow'   => $wfStatus,
+            'filterSumberDana' => $sumberDana,
+            'search'           => $search,
+            'sumAmount'        => $sumAmount,
+            'sumEmployees'     => $sumEmployees,
+            'skpdList'         => $this->getScopedSkpdDropdown(),
         ]);
     }
 
@@ -141,6 +146,7 @@ class PaymentController extends BaseController
                 'golru'       => $emp['golru'],
                 'no_rekening' => $emp['no_rekening'] ?? '',
                 'status_ptkp' => $emp['status_ptkp'] ?? 'TK/0',
+                'sumber_dana' => $emp['sumber_dana'] ?? 'APBD',
                 'gapok'       => $gapok,
                 'tunjangan'   => $tunjangan,
                 'pajak'       => $pajak,

@@ -55,7 +55,14 @@
   <div class="grid-3">
     <div>
       <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">SKPD & Sub-Kegiatan</div>
-      <div style="font-weight:700; margin-top:4px;"><?= esc($header['nama_skpd']) ?></div>
+      <div style="font-weight:700; margin-top:4px;">
+        <?= esc($header['nama_skpd']) ?>
+        <?php if (($header['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+          <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.68rem; margin-left:4px;">BLUD</span>
+        <?php else: ?>
+          <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.68rem; margin-left:4px;">APBD</span>
+        <?php endif; ?>
+      </div>
       <div style="font-size:0.83rem; color:var(--text-2); margin-top:2px;">
         <code><?= esc($header['kode_sub_giat']) ?></code> — <?= esc($header['nama_sub_giat']) ?>
       </div>
@@ -299,7 +306,14 @@
         <tr>
           <td><?= $i + 1 ?></td>
           <td>
-            <div style="font-weight:700;"><?= esc($d['nama']) ?></div>
+            <div style="font-weight:700;">
+              <?= esc($d['nama']) ?>
+              <?php if (($d['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem; margin-left:4px;">BLUD</span>
+              <?php else: ?>
+                <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem; margin-left:4px;">APBD</span>
+              <?php endif; ?>
+            </div>
             <div style="font-size:0.75rem; color:var(--text-3);">NIP: <?= esc($d['nip']) ?></div>
             <?php if (! empty($d['no_rekening'])): ?>
               <div style="font-size:0.73rem; color:var(--success);"><i class="bi bi-bank"></i> <?= esc($d['nama_bank'] ?: 'BANK KALSEL') ?> — <?= esc($d['no_rekening']) ?></div>

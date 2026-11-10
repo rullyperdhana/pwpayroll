@@ -130,9 +130,9 @@
       <td><strong>Sub-Kegiatan</strong></td>
       <td>:</td>
       <td><?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?></td>
-      <td><strong>Jumlah Pegawai</strong></td>
+      <td><strong>Jumlah / Sumber Dana</strong></td>
       <td>:</td>
-      <td><?= count($details) ?> Orang</td>
+      <td><?= count($details) ?> Orang (<strong><?= esc($header['sumber_dana'] ?? 'APBD') ?></strong>)</td>
     </tr>
   </table>
 

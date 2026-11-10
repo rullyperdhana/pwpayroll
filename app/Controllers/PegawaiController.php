@@ -791,7 +791,7 @@ class PegawaiController extends BaseController
             'SKPD', 'UPT', 'SATKER', 'MK_THN', 'MK_BLN', 'TK_IJAZAH', 'NM_PENDIDIKAN',
             'TH_LULUS', 'USIA', 'USIA_BUP', 'KETERANGAN', 'GAPOK',
             'TUNJANGAN', 'PAJAK', 'IWP', 'POTONGAN',
-            'NO_REKENING', 'NAMA_BANK', 'NPWP', 'NO_BPJS', 'STATUS_PTKP',
+            'NO_REKENING', 'NAMA_BANK', 'NPWP', 'NO_BPJS', 'STATUS_PTKP', 'SUMBER_DANA',
         ];
         $sample = [
             '1', '199001012025211001', 'CONTOH NAMA PEGAWAI, S.Kom', 'BANJARMASIN', '01-01-1990',
@@ -800,7 +800,7 @@ class PegawaiController extends BaseController
             'BADAN PENGELOLAAN KEUANGAN DAN ASET DAERAH', '-', 'SUB BAGIAN UMUM DAN KEPEGAWAIAN',
             '0', '0', 'S-1', 'TEKNIK INFORMATIKA', '2014', '37 TAHUN 0 BULAN', '58 TAHUN', '', '3400000',
             '0', '0', '34000', '0',
-            '0010001234567', 'BANK KALSEL', '1234567890123456', '0001234567890', 'TK/0',
+            '0010001234567', 'BANK KALSEL', '1234567890123456', '0001234567890', 'TK/0', 'APBD',
         ];
 
         $colName = static function (int $idx): string {
@@ -859,19 +859,24 @@ class PegawaiController extends BaseController
         $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
             ? (int) $this->request->getGet('skpd_id')
             : null;
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
 
         if (! $this->isSuper && ! $this->isKoordinator) {
             $skpdId = (int) $this->userSkpdId;
         }
 
         $scopedIds = $this->allowedSkpdIds;
-        $data      = $this->getLaporanData($skpdId, $scopedIds);
+        $data      = $this->getLaporanData($skpdId, $scopedIds, $sumberDana);
 
         return $this->render('pegawai/laporan', array_merge($data, [
-            'title'        => 'Dashboard & Laporan Data Pegawai PPPK-PW',
-            'activeMenu'   => 'laporan-pegawai',
-            'skpdList'     => $this->getScopedSkpdDropdown(),
-            'selectedSkpd' => $skpdId,
+            'title'              => 'Dashboard & Laporan Data Pegawai PPPK-PW',
+            'activeMenu'         => 'laporan-pegawai',
+            'skpdList'           => $this->getScopedSkpdDropdown(),
+            'selectedSkpd'       => $skpdId,
+            'selectedSumberDana' => $sumberDana,
         ]));
     }
 
@@ -887,21 +892,26 @@ class PegawaiController extends BaseController
         $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
             ? (int) $this->request->getGet('skpd_id')
             : null;
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
 
         if (! $this->isSuper && ! $this->isKoordinator) {
             $skpdId = (int) $this->userSkpdId;
         }
 
         $scopedIds = $this->allowedSkpdIds;
-        $data      = $this->getLaporanData($skpdId, $scopedIds);
+        $data      = $this->getLaporanData($skpdId, $scopedIds, $sumberDana);
 
         $repModel = new \App\Models\ReportSettingModel();
         $rep      = $repModel->getBySkpd($skpdId ?: 0);
 
         return view('pegawai/print_laporan', array_merge($data, [
-            'reportSetting' => $rep,
-            'selectedSkpd'  => $skpdId,
-            'sysSettings'   => $this->sysSettings,
+            'reportSetting'      => $rep,
+            'selectedSkpd'       => $skpdId,
+            'selectedSumberDana' => $sumberDana,
+            'sysSettings'        => $this->sysSettings,
         ]));
     }
 
@@ -917,13 +927,17 @@ class PegawaiController extends BaseController
         $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
             ? (int) $this->request->getGet('skpd_id')
             : null;
+        $sumberDana = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        if ($sumberDana !== null && ! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = null;
+        }
 
         if (! $this->isSuper && ! $this->isKoordinator) {
             $skpdId = (int) $this->userSkpdId;
         }
 
         $scopedIds = $this->allowedSkpdIds;
-        $data      = $this->getLaporanData($skpdId, $scopedIds);
+        $data      = $this->getLaporanData($skpdId, $scopedIds, $sumberDana);
 
         $filename = 'Laporan_Demografi_Pegawai_PW_' . date('Ymd_His') . '.xls';
         return $this->response
@@ -935,7 +949,7 @@ class PegawaiController extends BaseController
     /**
      * Mengumpulkan metrik demografi, pendidikan, usia, dan rekapitulasi SKPD.
      */
-    protected function getLaporanData(?int $skpdId = null, ?array $scopedSkpdIds = null): array
+    protected function getLaporanData(?int $skpdId = null, ?array $scopedSkpdIds = null, ?string $sumberDana = null): array
     {
         $db = \Config\Database::connect();
 
@@ -949,6 +963,10 @@ class PegawaiController extends BaseController
             $ph        = implode(',', array_fill(0, count($scopedSkpdIds), '?'));
             $wherePeg .= " AND p.idskpd IN ({$ph})";
             $pegParams = array_merge($pegParams, $scopedSkpdIds);
+        }
+        if ($sumberDana) {
+            $wherePeg   .= " AND p.sumber_dana = ?";
+            $pegParams[] = $sumberDana;
         }
 
         // 1. Ringkasan Makro Kepegawaian
@@ -1019,6 +1037,11 @@ class PegawaiController extends BaseController
         // 4. Rekapitulasi per SKPD
         $skpdWhere  = " WHERE 1=1";
         $skpdParams = [];
+        $joinPegCond = "p.idskpd = s.id_skpd AND p.status_aktif = 'Aktif'";
+        if ($sumberDana) {
+            $joinPegCond .= " AND p.sumber_dana = ?";
+            $skpdParams[] = $sumberDana;
+        }
         if ($skpdId) {
             $skpdWhere   .= " AND s.id_skpd = ?";
             $skpdParams[] = $skpdId;
@@ -1030,7 +1053,7 @@ class PegawaiController extends BaseController
 
         $skpdSummarySql = "
             SELECT 
-                s.id_skpd, s.kode_skpd, s.nama_skpd,
+                s.id_skpd, s.kode_skpd, s.nama_skpd, s.sumber_dana,
                 COUNT(p.id) AS total_pegawai,
                 SUM(CASE WHEN UPPER(p.jk) LIKE '%LAKI%' THEN 1 ELSE 0 END) AS laki,
                 SUM(CASE WHEN UPPER(p.jk) LIKE '%PEREMPUAN%' THEN 1 ELSE 0 END) AS perempuan,
@@ -1045,9 +1068,9 @@ class PegawaiController extends BaseController
                 COALESCE(SUM(p.gapok), 0) AS total_gapok,
                 COALESCE(SUM(p.gapok + p.tunjangan - p.pajak - p.iwp - p.potongan), 0) AS total_netto
             FROM skpd s
-            LEFT JOIN pegawai_pw p ON p.idskpd = s.id_skpd AND p.status_aktif = 'Aktif'
+            LEFT JOIN pegawai_pw p ON {$joinPegCond}
             {$skpdWhere}
-            GROUP BY s.id_skpd, s.kode_skpd, s.nama_skpd
+            GROUP BY s.id_skpd, s.kode_skpd, s.nama_skpd, s.sumber_dana
             HAVING total_pegawai > 0
             ORDER BY total_pegawai DESC, s.nama_skpd ASC
         ";

@@ -66,13 +66,22 @@
     </div>
     <?php endif; ?>
 
-    <div style="min-width:165px;">
+    <div style="min-width:155px;">
       <label class="form-label">Status Pencairan</label>
       <select name="wf" class="form-select">
         <option value="">-- Semua Status --</option>
         <option value="draft" <?= ($filterWorkflow ?? '') === 'draft' ? 'selected' : '' ?>>Draft SKPD</option>
         <option value="verified" <?= ($filterWorkflow ?? '') === 'verified' ? 'selected' : '' ?>>Terverifikasi SKPD</option>
         <option value="sp2d" <?= ($filterWorkflow ?? '') === 'sp2d' ? 'selected' : '' ?>>SP2D Cair</option>
+      </select>
+    </div>
+
+    <div style="min-width:150px;">
+      <label class="form-label">Sumber Dana</label>
+      <select name="sumber_dana" class="form-select">
+        <option value="">-- Semua --</option>
+        <option value="APBD" <?= ($filterSumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD (Kasda)</option>
+        <option value="BLUD" <?= ($filterSumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD (RSUD)</option>
       </select>
     </div>
 
@@ -93,7 +102,7 @@
 
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Terapkan</button>
-      <?php if ($filterMonth || $filterSkpd || ! empty($filterWorkflow) || $search !== ''): ?>
+      <?php if ($filterMonth || $filterSkpd || ! empty($filterWorkflow) || ! empty($filterSumberDana) || $search !== ''): ?>
         <a href="<?= site_url('payment') ?>" class="btn btn-secondary">Reset</a>
       <?php endif; ?>
     </div>
@@ -128,7 +137,14 @@
               </div>
             </td>
             <td>
-              <div style="font-weight:700; font-size:0.83rem;"><?= esc($p['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.83rem;">
+                <?= esc($p['nama_skpd']) ?>
+                <?php if (($p['sumber_dana'] ?? 'APBD') === 'BLUD'): ?>
+                  <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.63rem; margin-left:4px;">BLUD</span>
+                <?php else: ?>
+                  <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.63rem; margin-left:4px;">APBD</span>
+                <?php endif; ?>
+              </div>
               <div style="font-size:0.77rem; color:var(--text-2);"><?= esc($p['kode_sub_giat']) ?> — <?= esc($p['nama_sub_giat']) ?></div>
             </td>
             <td>

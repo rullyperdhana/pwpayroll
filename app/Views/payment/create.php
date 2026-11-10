@@ -275,9 +275,13 @@
             ? '<span class="badge badge-warning" title="' + e.paid_in.replace(/"/g, '&quot;') + '">Sudah dibayar di RKA lain</span>'
             : '<input type="text" name="emp_notes[' + e.id + ']" class="form-control" style="padding:5px 8px; font-size:0.78rem;" placeholder="Catatan...">';
 
-          html += '<tr class="emp-row" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '')).toLowerCase().replace(/"/g, '') + '">' +
+          var sdBadge  = (e.sumber_dana === 'BLUD')
+            ? ' <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
+            : ' <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem;">APBD</span>';
+
+          html += '<tr class="emp-row" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
             '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
-            '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
+            '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + sdBadge + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
             '<td><input type="number" step="1" name="gapok[' + e.id + ']" class="form-control in-gapok" style="padding:5px 8px; font-size:0.8rem;" value="' + e.gapok + '" ' + disabled + '></td>' +
             '<td><input type="number" step="1" name="tunjangan[' + e.id + ']" class="form-control in-tunj" style="padding:5px 8px; font-size:0.8rem;" value="' + e.tunjangan + '" ' + disabled + '></td>' +
             '<td><input type="number" step="1" name="pajak[' + e.id + ']" class="form-control in-pajak" style="padding:5px 8px; font-size:0.8rem;" value="' + e.pajak + '" ' + disabled + '></td>' +

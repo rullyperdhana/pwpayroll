@@ -88,13 +88,14 @@ class RekonIwpController extends BaseController
                 ], ';');
             }
         } else {
-            fputcsv($out, ['No', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Jumlah Jiwa', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', 'Status SP2D'], ';');
+            fputcsv($out, ['No', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Sumber Dana', 'Jumlah Jiwa', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', 'Status SP2D'], ';');
             $no = 1;
             foreach ($data['rekapSkpd'] as $rs) {
                 fputcsv($out, [
                     $no++,
                     $rs['kode_skpd'],
                     $rs['nama_skpd'],
+                    $rs['sumber_dana'] ?? 'APBD',
                     $rs['count'],
                     number_format($rs['bruto'], 2, ',', ''),
                     number_format($rs['iwp_pegawai'], 2, ',', ''),
@@ -114,11 +115,15 @@ class RekonIwpController extends BaseController
      */
     private function getFilterParams(): array
     {
-        $year   = (int) ($this->request->getGet('year') ?: $this->activeYear);
-        $month  = (int) ($this->request->getGet('month') ?? 0); // 0 = Semua Bulan
-        $skpdId = (int) ($this->request->getGet('skpd_id') ?: 0);
-        $source = (string) ($this->request->getGet('source') ?: 'payment'); // 'payment', 'thr', 'gaji13', 'all'
-        $status = (string) ($this->request->getGet('status') ?: 'all'); // 'all', 'sp2d', 'verified', 'draft'
+        $year       = (int) ($this->request->getGet('year') ?: $this->activeYear);
+        $month      = (int) ($this->request->getGet('month') ?? 0); // 0 = Semua Bulan
+        $skpdId     = (int) ($this->request->getGet('skpd_id') ?: 0);
+        $source     = (string) ($this->request->getGet('source') ?: 'payment'); // 'payment', 'thr', 'gaji13', 'all'
+        $status     = (string) ($this->request->getGet('status') ?: 'all'); // 'all', 'sp2d', 'verified', 'draft'
+        $sumberDana = trim((string) ($this->request->getGet('sumber_dana') ?: 'all'));
+        if (! in_array($sumberDana, ['all', 'APBD', 'BLUD'], true)) {
+            $sumberDana = 'all';
+        }
 
         if ($this->isKoordinator && ! empty($this->allowedSkpdIds)) {
             if (! in_array($skpdId, $this->allowedSkpdIds, true)) {
@@ -127,11 +132,12 @@ class RekonIwpController extends BaseController
         }
 
         return [
-            'year'    => $year,
-            'month'   => $month,
-            'skpd_id' => $skpdId,
-            'source'  => $source,
-            'status'  => $status,
+            'year'        => $year,
+            'month'       => $month,
+            'skpd_id'     => $skpdId,
+            'source'      => $source,
+            'status'      => $status,
+            'sumber_dana' => $sumberDana,
         ];
     }
 
@@ -148,8 +154,8 @@ class RekonIwpController extends BaseController
         if (in_array($f['source'], ['payment', 'all'], true)) {
             $builder = $db->table('tb_payment_detail d')
                 ->select('d.employee_id, d.gaji_pokok, d.tunjangan, d.iwp,
-                          e.nama, e.nip, e.jabatan, e.golru,
-                          s.id_skpd, s.kode_skpd, s.nama_skpd,
+                          e.nama, e.nip, e.jabatan, e.golru, e.sumber_dana AS emp_sumber_dana,
+                          s.id_skpd, s.kode_skpd, s.nama_skpd, s.sumber_dana,
                           p.month, p.year, p.workflow_status, p.no_sp2d, p.tgl_sp2d')
                 ->join('tb_payment p', 'p.id = d.payment_id', 'inner')
                 ->join('pegawai_pw e', 'e.id = d.employee_id', 'inner')
@@ -168,6 +174,9 @@ class RekonIwpController extends BaseController
             }
             if ($f['status'] !== 'all') {
                 $builder->where('p.workflow_status', $f['status']);
+            }
+            if (! empty($f['sumber_dana']) && $f['sumber_dana'] !== 'all') {
+                $builder->where('e.sumber_dana', $f['sumber_dana']);
             }
 
             $payRows = $builder->get()->getResultArray();
@@ -214,6 +223,7 @@ class RekonIwpController extends BaseController
                     'skpd_id'      => $sid,
                     'kode_skpd'    => $ks,
                     'nama_skpd'    => $ns,
+                    'sumber_dana'  => $r['sumber_dana'] ?? 'APBD',
                     'count'        => 0,
                     'bruto'        => 0,
                     'iwp_pegawai'  => 0,

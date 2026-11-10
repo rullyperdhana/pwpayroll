@@ -30,8 +30,12 @@
 <div class="card">
   <div class="grid-3">
     <div>
-      <div style="font-size:0.75rem; color:var(--text-3); font-weight:700; text-transform:uppercase;">SKPD & PPTK</div>
-      <div style="font-weight:700; margin-top:3px;"><?= esc($header['nama_skpd']) ?></div>
+      <div style="font-size:0.75rem; color:var(--text-3); font-weight:700; text-transform:uppercase;">SKPD, Sumber Dana &amp; PPTK</div>
+      <div style="font-weight:700; margin-top:3px;">
+        <?= esc($header['nama_skpd']) ?>
+        <?php $sdHdr = $header['sumber_dana'] ?? 'APBD'; ?>
+        <span class="badge <?= $sdHdr === 'BLUD' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.68rem; margin-left:4px;"><?= esc($sdHdr) ?></span>
+      </div>
       <div style="font-size:0.83rem; color:var(--text-2);">PPTK: <?= esc($header['nama_pptk'] ?: '-') ?></div>
     </div>
     <div>
@@ -169,7 +173,11 @@
         <tr>
           <td><?= $i + 1 ?></td>
           <td>
-            <div style="font-weight:700;"><?= esc($d['nama']) ?></div>
+            <div style="font-weight:700;">
+              <?= esc($d['nama']) ?>
+              <?php $sdEmp = $d['sumber_dana'] ?? ($header['sumber_dana'] ?? 'APBD'); ?>
+              <span class="badge <?= $sdEmp === 'BLUD' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.62rem; padding:1px 5px; margin-left:4px;"><?= esc($sdEmp) ?></span>
+            </div>
             <div style="font-size:0.76rem; color:var(--text-3);">NIP: <?= esc($d['nip']) ?></div>
           </td>
           <td style="font-size:0.8rem;">

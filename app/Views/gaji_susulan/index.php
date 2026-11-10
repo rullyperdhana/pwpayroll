@@ -12,6 +12,24 @@
 </div>
 
 <div class="card">
+  <?php if (! empty($canFilterSkpd)): ?>
+  <form method="get" action="<?= site_url('gaji-susulan') ?>" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; align-items:flex-end;">
+    <div style="width:180px;">
+      <label class="form-label">Filter Sumber Dana</label>
+      <select name="sumber_dana" class="form-select">
+        <option value="">-- Semua Dana --</option>
+        <option value="APBD" <?= ($filterSumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD Murni</option>
+        <option value="BLUD" <?= ($filterSumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Terapkan</button>
+      <?php if (! empty($filterSumberDana)): ?>
+        <a href="<?= site_url('gaji-susulan') ?>" class="btn btn-secondary">Reset</a>
+      <?php endif; ?>
+    </div>
+  </form>
+  <?php endif; ?>
   <div class="table-responsive">
     <table class="table">
       <thead>
@@ -36,7 +54,11 @@
             <td><?= $i + 1 ?></td>
             <td><?= tgl_indo($row['payment_date']) ?></td>
             <td>
-              <div style="font-weight:700; font-size:0.83rem;"><?= esc($row['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.83rem;">
+                <?= esc($row['nama_skpd']) ?>
+                <?php $sd = $row['sumber_dana'] ?? 'APBD'; ?>
+                <span class="badge <?= $sd === 'BLUD' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;"><?= esc($sd) ?></span>
+              </div>
               <div style="font-size:0.76rem; color:var(--text-3);"><?= esc($row['kode_sub_giat']) ?> — <?= esc($row['nama_sub_giat']) ?></div>
             </td>
             <td><?= esc($row['dasar_pembayaran'] ?: ($row['notes'] ?: '-')) ?></td>

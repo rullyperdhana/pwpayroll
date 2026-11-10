@@ -138,8 +138,8 @@
     <tr>
       <td class="meta-lbl">SKPD / Unit Kerja</td>
       <td style="width:35%;"><strong><?= esc($header['nama_skpd']) ?></strong> (<code><?= esc($header['kode_skpd'] ?? '-') ?></code>)</td>
-      <td class="meta-lbl">Tahun Anggaran</td>
-      <td><strong><?= (int) $header['year'] ?></strong></td>
+      <td class="meta-lbl">Tahun / Sumber Dana</td>
+      <td><strong>TA <?= (int) $header['year'] ?></strong> — <span style="font-weight:bold; padding:1px 6px; border:1px solid #000; border-radius:3px;"><?= esc($header['sumber_dana'] ?? 'APBD') ?></span></td>
     </tr>
     <tr>
       <td class="meta-lbl">Sub-Kegiatan APBD</td>

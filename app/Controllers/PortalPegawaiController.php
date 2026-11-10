@@ -106,7 +106,7 @@ class PortalPegawaiController extends BaseController
         $db    = \Config\Database::connect();
 
         $emp = $db->table('pegawai_pw p')
-            ->select('p.*, s.nama_skpd, s.kode_skpd')
+            ->select('p.*, s.nama_skpd, s.kode_skpd, s.sumber_dana AS skpd_sumber_dana')
             ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
             ->where('p.id', $empId)
             ->get()
@@ -208,7 +208,7 @@ class PortalPegawaiController extends BaseController
 
         $db  = \Config\Database::connect();
         $emp = $db->table('pegawai_pw p')
-            ->select('p.*, s.nama_skpd, s.kode_skpd')
+            ->select('p.*, s.nama_skpd, s.kode_skpd, s.sumber_dana AS skpd_sumber_dana')
             ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
             ->where('p.id', $empId)
             ->get()

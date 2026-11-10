@@ -17,17 +17,24 @@ class GajiSusulanController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Gaji Susulan.');
         }
 
+        $sumberDana = strtoupper(trim((string) $this->request->getGet('sumber_dana')));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = '';
+        }
+
         $model = new GajiSusulanModel();
         $list  = $model->getList(
             $this->activeYear,
             ($this->isSuper || $this->isKoordinator) ? null : $this->userSkpdId,
-            $this->isKoordinator ? $this->allowedSkpdIds : null
+            $this->isKoordinator ? $this->allowedSkpdIds : null,
+            $sumberDana ?: null
         );
 
         return $this->render('gaji_susulan/index', [
-            'title'      => 'Modul Gaji Susulan / Rapel',
-            'activeMenu' => 'gaji-susulan',
-            'list'       => $list,
+            'title'            => 'Modul Gaji Susulan / Rapel',
+            'activeMenu'       => 'gaji-susulan',
+            'list'             => $list,
+            'filterSumberDana' => $sumberDana,
         ]);
     }
 

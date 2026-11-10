@@ -285,7 +285,12 @@ class MasterController extends BaseController
         $pptkModel = new PptkModel();
         $giatModel = new KegiatanModel();
 
-        $search = trim((string) $this->request->getGet('q'));
+        $search     = trim((string) $this->request->getGet('q'));
+        $sumberDana = strtoupper(trim((string) $this->request->getGet('sumber_dana')));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = '';
+        }
+
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
             $skpdIds = null;
@@ -299,19 +304,20 @@ class MasterController extends BaseController
         }
 
         return $this->render('master/rka', [
-            'title'      => 'Master RKA / Sub-Kegiatan Anggaran',
-            'activeMenu' => 'rka',
-            'list'       => $rkaModel->getWithDetails($this->activeYear, $skpdId, $search, $skpdIds),
-            'pptkList'   => $pptkModel->getByYearAndSkpd(
+            'title'            => 'Master RKA / Sub-Kegiatan Anggaran',
+            'activeMenu'       => 'rka',
+            'list'             => $rkaModel->getWithDetails($this->activeYear, $skpdId, $search, $skpdIds, $sumberDana ?: null),
+            'pptkList'         => $pptkModel->getByYearAndSkpd(
                 $this->activeYear,
                 ($this->isSuper || $this->isKoordinator) ? null : $this->userSkpdId,
                 null,
                 $this->isKoordinator ? $this->allowedSkpdIds : null
             ),
-            'giatList'   => $giatModel->orderBy('kode_giat', 'ASC')->findAll(),
-            'skpdList'   => $this->getScopedSkpdDropdown(),
-            'search'     => $search,
-            'filterSkpd' => $skpdId,
+            'giatList'         => $giatModel->orderBy('kode_giat', 'ASC')->findAll(),
+            'skpdList'         => $this->getScopedSkpdDropdown(),
+            'search'           => $search,
+            'filterSkpd'       => $skpdId,
+            'filterSumberDana' => $sumberDana,
         ]);
     }
 

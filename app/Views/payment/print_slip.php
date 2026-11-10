@@ -143,7 +143,9 @@
       </tr>
       <tr>
         <td><strong>Sub-Kegiatan</strong></td>
-        <td colspan="3">: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?></td>
+        <td>: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?></td>
+        <td><strong>Sumber Dana</strong></td>
+        <td>: <strong><?= esc($slip['sumber_dana'] ?? $header['sumber_dana'] ?? 'APBD') ?></strong></td>
       </tr>
     </table>
 

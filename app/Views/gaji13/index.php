@@ -56,6 +56,14 @@
         <?php endforeach; ?>
       </select>
     </div>
+    <div style="width:165px;">
+      <label class="form-label">Sumber Dana</label>
+      <select name="sumber_dana" class="form-select">
+        <option value="">-- Semua Dana --</option>
+        <option value="APBD" <?= ($filterSumberDana ?? '') === 'APBD' ? 'selected' : '' ?>>APBD Murni</option>
+        <option value="BLUD" <?= ($filterSumberDana ?? '') === 'BLUD' ? 'selected' : '' ?>>BLUD</option>
+      </select>
+    </div>
     <?php endif; ?>
 
     <div style="flex:1; min-width:220px;">
@@ -65,7 +73,7 @@
 
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Filter</button>
-      <?php if ($search !== '' || $filterSkpd): ?>
+      <?php if ($search !== '' || $filterSkpd || ! empty($filterSumberDana)): ?>
         <a href="<?= site_url('gaji13') ?>" class="btn btn-secondary">Reset</a>
       <?php endif; ?>
     </div>
@@ -95,7 +103,11 @@
             <td><?= $i + 1 ?></td>
             <td><?= tgl_indo($row['payment_date']) ?></td>
             <td>
-              <div style="font-weight:700; font-size:0.83rem;"><?= esc($row['nama_skpd']) ?></div>
+              <div style="font-weight:700; font-size:0.83rem;">
+                <?= esc($row['nama_skpd']) ?>
+                <?php $sd = $row['sumber_dana'] ?? 'APBD'; ?>
+                <span class="badge <?= $sd === 'BLUD' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;"><?= esc($sd) ?></span>
+              </div>
               <div style="font-size:0.76rem; color:var(--text-3);"><?= esc($row['kode_sub_giat']) ?> — <?= esc($row['nama_sub_giat']) ?></div>
             </td>
             <td>

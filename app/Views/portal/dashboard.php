@@ -54,8 +54,12 @@
       <h3 style="font-size:0.98rem; font-weight:700; margin-bottom:12px;"><i class="bi bi-person-vcard"></i> Profil Kepegawaian &amp; Rekening Gaji</h3>
       <div class="grid-3">
         <div>
-          <div style="font-size:0.74rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">Unit Kerja &amp; Jabatan</div>
-          <div style="font-weight:700; margin-top:2px;"><?= esc($emp['nama_skpd'] ?: $emp['skpd']) ?></div>
+          <div style="font-size:0.74rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">Unit Kerja, Sumber Dana &amp; Jabatan</div>
+          <div style="font-weight:700; margin-top:2px;">
+            <?= esc($emp['nama_skpd'] ?: $emp['skpd']) ?>
+            <?php $sdEmp = $emp['sumber_dana'] ?: ($emp['skpd_sumber_dana'] ?? 'APBD'); ?>
+            <span class="badge <?= $sdEmp === 'BLUD' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;"><?= esc($sdEmp) ?></span>
+          </div>
           <div style="font-size:0.82rem; color:var(--text-2);"><?= esc($emp['jabatan'] ?: '-') ?> (Gol. <?= esc($emp['golru'] ?: '-') ?>)</div>
         </div>
         <div>

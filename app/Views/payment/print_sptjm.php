@@ -132,7 +132,7 @@
     <tr>
       <td>Instansi / SKPD</td>
       <td>:</td>
-      <td><?= esc($header['nama_skpd']) ?> Provinsi Kalimantan Selatan</td>
+      <td><?= esc($header['nama_skpd']) ?> Provinsi Kalimantan Selatan (Sumber Dana: <strong><?= esc($header['sumber_dana'] ?? 'APBD') ?></strong>)</td>
     </tr>
   </table>
 

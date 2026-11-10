@@ -21,8 +21,12 @@ class Gaji13Controller extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Modul Gaji Ke-13 saat ini belum dibuka oleh Administrator.');
         }
 
-        $model  = new Gaji13Model();
-        $search = trim((string) $this->request->getGet('q'));
+        $model      = new Gaji13Model();
+        $search     = trim((string) $this->request->getGet('q'));
+        $sumberDana = strtoupper(trim((string) $this->request->getGet('sumber_dana')));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = '';
+        }
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
@@ -36,15 +40,16 @@ class Gaji13Controller extends BaseController
             $skpdIds = null;
         }
 
-        $list = $model->getList($this->activeYear, $skpdId, $search, $skpdIds);
+        $list = $model->getList($this->activeYear, $skpdId, $search, $skpdIds, $sumberDana ?: null);
 
         return $this->render('gaji13/index', [
-            'title'      => 'Modul Gaji Ke-13',
-            'activeMenu' => 'gaji13',
-            'list'       => $list,
-            'search'     => $search,
-            'filterSkpd' => $skpdId,
-            'skpdList'   => $this->getScopedSkpdDropdown(),
+            'title'            => 'Modul Gaji Ke-13',
+            'activeMenu'       => 'gaji13',
+            'list'             => $list,
+            'search'           => $search,
+            'filterSkpd'       => $skpdId,
+            'filterSumberDana' => $sumberDana,
+            'skpdList'         => $this->getScopedSkpdDropdown(),
         ]);
     }
 

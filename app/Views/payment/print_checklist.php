@@ -19,6 +19,14 @@
       'gaji13' => 'Gaji Ke-13',
       default  => 'Gaji Bulanan',
   };
+  $backUrl       = match ($paymentType) {
+      'thr'    => site_url('thr/detail/' . $header['id']),
+      'gaji13' => site_url('gaji13/detail/' . $header['id']),
+      default  => site_url('payment/detail/' . $header['id']),
+  };
+  $periodTitle   = isset($header['month']) && (int) $header['month'] > 0
+      ? ('BULAN ' . strtoupper(bulan_indo((int) $header['month'])))
+      : strtoupper($typeLabel);
 
   $totBruto = $summary['totGp'] ?? $header['total_amount'];
   $totPot   = $summary['totPot'] ?? 0;
@@ -28,7 +36,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Ceklist Berkas Usulan Pembayaran <?= esc($typeLabel) ?> - <?= esc($header['nama_skpd']) ?> - <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?></title>
+  <title>Ceklist Berkas Usulan Pembayaran <?= esc($typeLabel) ?> - <?= esc($header['nama_skpd']) ?> - <?= (int) $header['year'] ?></title>
   <style>
     @page {
       size: A4 portrait;
@@ -324,10 +332,10 @@
 
   <div class="print-bar">
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <a href="<?= site_url('payment/detail/' . $header['id']) ?>" class="btn-action" style="text-decoration:none;">
+      <a href="<?= $backUrl ?>" class="btn-action" style="text-decoration:none;">
         ← Kembali ke Rincian
       </a>
-      <strong>Lembar Ceklist Kelengkapan Berkas</strong> — <?= esc($header['nama_skpd']) ?>
+      <strong>Lembar Ceklist Kelengkapan Berkas</strong> — <?= esc($header['nama_skpd']) ?> (<?= esc($header['sumber_dana'] ?? 'APBD') ?>)
       <span class="paper-badge">Kertas: A4 (Portrait)</span>
       <?php if (is_draft_status($header['workflow_status'] ?? null)): ?>
         <span class="status-draft-badge">⚠️ DRAF</span>
@@ -349,7 +357,7 @@
     <div class="doc-title">LEMBAR KENDALI &amp; CEKLIST KELENGKAPAN BERKAS USULAN PEMBAYARAN</div>
     <div class="doc-sub">PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA PARUH WAKTU (PPPK-PW)</div>
     <div class="doc-period">
-      TAHUN ANGGARAN <?= (int) $header['year'] ?> · BULAN <?= strtoupper(bulan_indo((int) $header['month'])) ?>
+      TAHUN ANGGARAN <?= (int) $header['year'] ?> · <?= esc($periodTitle) ?> · SUMBER DANA: <?= esc($header['sumber_dana'] ?? 'APBD') ?>
     </div>
   </div>
 
@@ -361,10 +369,10 @@
       <tr>
         <td style="width:115px; font-weight:bold;">SKPD / Dinas</td>
         <td style="width:8px;">:</td>
-        <td style="font-weight:bold;"><?= esc($header['nama_skpd']) ?></td>
+        <td style="font-weight:bold;"><?= esc($header['nama_skpd']) ?> (Sumber Dana: <strong><?= esc($header['sumber_dana'] ?? 'APBD') ?></strong>)</td>
         <td style="width:125px; font-weight:bold;">Nomor / ID Usulan</td>
         <td style="width:8px;">:</td>
-        <td><code>#PAY-<?= str_pad((string) $header['id'], 5, '0', STR_PAD_LEFT) ?></code></td>
+        <td><code>#<?= strtoupper($paymentType) ?>-<?= str_pad((string) $header['id'], 5, '0', STR_PAD_LEFT) ?></code></td>
       </tr>
       <tr>
         <td style="font-weight:bold;">Kegiatan</td>

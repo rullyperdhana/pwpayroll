@@ -15,11 +15,11 @@ class RkaModel extends Model
         'nama_sub_giat', 'pagu_anggaran', 'tahun', 'created_at',
     ];
 
-    public function getWithDetails(int $tahun, ?int $skpdId = null, ?string $search = null, ?array $skpdIds = null): array
+    public function getWithDetails(int $tahun, ?int $skpdId = null, ?string $search = null, ?array $skpdIds = null, ?string $sumberDana = null): array
     {
         $sql = "
             SELECT r.*, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, pt.skpd_id,
-                   s.nama_skpd, s.kode_skpd,
+                   s.nama_skpd, s.kode_skpd, s.sumber_dana,
                    (
                      COALESCE((SELECT SUM(p.total_amount) FROM tb_payment p WHERE p.rka_id = r.id AND p.year = ?), 0) +
                      COALESCE((SELECT SUM(g.total_amount) FROM tb_gaji13 g WHERE g.rka_id = r.id AND g.year = ?), 0) +
@@ -44,6 +44,11 @@ class RkaModel extends Model
             $params[] = $skpdId;
         }
 
+        if ($sumberDana !== null && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sql .= " AND s.sumber_dana = ?";
+            $params[] = $sumberDana;
+        }
+
         if (! empty($search)) {
             $sql .= " AND (r.nama_sub_giat LIKE ? OR r.kode_sub_giat LIKE ? OR s.nama_skpd LIKE ? OR pt.nama_pptk LIKE ?)";
             $params[] = "%{$search}%";
@@ -60,7 +65,7 @@ class RkaModel extends Model
     public function findDetail(int $id): ?array
     {
         return $this->db->table('rka_settings r')
-            ->select('r.*, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, pt.skpd_id, s.nama_skpd, s.kode_skpd')
+            ->select('r.*, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
             ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
             ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
             ->where('r.id', $id)

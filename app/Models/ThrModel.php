@@ -16,10 +16,10 @@ class ThrModel extends Model
         'notes', 'workflow_status', 'no_sp2d', 'tgl_sp2d', 'created_at', 'updated_at',
     ];
 
-    public function getList(int $year, ?int $skpdId = null, ?string $search = null, ?array $skpdIds = null): array
+    public function getList(int $year, ?int $skpdId = null, ?string $search = null, ?array $skpdIds = null, ?string $sumberDana = null): array
     {
         $builder = $this->db->table('tb_thr t')
-            ->select('t.*, r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, pt.nama_pptk, s.nama_skpd')
+            ->select('t.*, r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, pt.nama_pptk, s.nama_skpd, s.sumber_dana')
             ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
             ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
             ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
@@ -29,6 +29,10 @@ class ThrModel extends Model
             $builder->whereIn('pt.skpd_id', $skpdIds);
         } elseif ($skpdId) {
             $builder->where('pt.skpd_id', $skpdId);
+        }
+
+        if ($sumberDana !== null && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $builder->where('s.sumber_dana', $sumberDana);
         }
 
         if (! empty($search)) {
@@ -46,7 +50,7 @@ class ThrModel extends Model
     {
         return $this->db->table('tb_thr t')
             ->select('t.*, r.kode_giat, r.nama_giat, r.kode_sub_giat, r.nama_sub_giat, r.pagu_anggaran,
-                      pt.skpd_id, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, s.nama_skpd, s.kode_skpd')
+                      pt.skpd_id, pt.nama_pptk, pt.nip_pptk, pt.pangkat_pptk, s.nama_skpd, s.kode_skpd, s.sumber_dana')
             ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
             ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
             ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
@@ -58,7 +62,7 @@ class ThrModel extends Model
     public function getDetails(int $thrId): array
     {
         return $this->db->table('tb_thr_detail d')
-            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.no_rekening, e.nama_bank, e.nama_rekening, e.npwp')
+            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.no_rekening, e.nama_bank, e.nama_rekening, e.npwp, e.sumber_dana')
             ->join('pegawai_pw e', 'e.id = d.employee_id', 'inner')
             ->where('d.thr_id', $thrId)
             ->orderBy('e.nama', 'ASC')

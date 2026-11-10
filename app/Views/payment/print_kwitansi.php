@@ -115,8 +115,8 @@
     <table style="width:100%; font-size:9.5pt; margin-bottom:6px;">
       <tr>
         <td style="width:55%;"></td>
-        <td style="width:130px;">Tahun Anggaran</td>
-        <td>: <strong><?= (int) $header['year'] ?></strong></td>
+        <td style="width:130px;">Tahun / Sumber Dana</td>
+        <td>: <strong><?= (int) $header['year'] ?> / <?= esc($header['sumber_dana'] ?? 'APBD') ?></strong></td>
       </tr>
       <tr>
         <td></td>

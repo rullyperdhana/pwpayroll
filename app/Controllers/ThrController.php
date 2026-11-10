@@ -21,8 +21,12 @@ class ThrController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Modul THR Keagamaan saat ini belum dibuka oleh Administrator.');
         }
 
-        $model  = new ThrModel();
-        $search = trim((string) $this->request->getGet('q'));
+        $model      = new ThrModel();
+        $search     = trim((string) $this->request->getGet('q'));
+        $sumberDana = strtoupper(trim((string) $this->request->getGet('sumber_dana')));
+        if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $sumberDana = '';
+        }
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
@@ -36,15 +40,16 @@ class ThrController extends BaseController
             $skpdIds = null;
         }
 
-        $list = $model->getList($this->activeYear, $skpdId, $search, $skpdIds);
+        $list = $model->getList($this->activeYear, $skpdId, $search, $skpdIds, $sumberDana ?: null);
 
         return $this->render('thr/index', [
-            'title'      => 'Modul Tunjangan Hari Raya (THR)',
-            'activeMenu' => 'thr',
-            'list'       => $list,
-            'search'     => $search,
-            'filterSkpd' => $skpdId,
-            'skpdList'   => $this->getScopedSkpdDropdown(),
+            'title'            => 'Modul Tunjangan Hari Raya (THR)',
+            'activeMenu'       => 'thr',
+            'list'             => $list,
+            'search'           => $search,
+            'filterSkpd'       => $skpdId,
+            'filterSumberDana' => $sumberDana,
+            'skpdList'         => $this->getScopedSkpdDropdown(),
         ]);
     }
 

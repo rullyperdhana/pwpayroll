@@ -63,7 +63,7 @@
       <tr><td style="width:190px;">Nama Lengkap</td><td style="width:12px;">:</td><td><strong><?= esc($emp['nama']) ?></strong></td></tr>
       <tr><td>NIP PPPK Paruh Waktu</td><td>:</td><td><?= esc($emp['nip']) ?></td></tr>
       <tr><td>Jabatan / Golongan</td><td>:</td><td><?= esc($emp['jabatan'] ?: '-') ?> / <?= esc($emp['golru'] ?: '-') ?></td></tr>
-      <tr><td>Unit Kerja / Instansi</td><td>:</td><td><?= esc($emp['nama_skpd'] ?: $emp['skpd']) ?><?= ! empty($emp['upt']) ? ' (' . esc($emp['upt']) . ')' : '' ?></td></tr>
+      <tr><td>Unit Kerja / Instansi</td><td>:</td><td><?= esc($emp['nama_skpd'] ?: $emp['skpd']) ?><?= ! empty($emp['upt']) ? ' (' . esc($emp['upt']) . ')' : '' ?> — Sumber Dana: <strong><?= esc($emp['sumber_dana'] ?: ($emp['skpd_sumber_dana'] ?? 'APBD')) ?></strong></td></tr>
       <tr><td>Rekening Gaji Terdaftar</td><td>:</td><td><?= esc(($emp['nama_bank'] ?: 'BANK KALSEL') . ' — ' . ($emp['no_rekening'] ?: '-')) ?></td></tr>
       <tr><td>Status PTKP</td><td>:</td><td><?= esc($emp['status_ptkp'] ?? 'TK/0') ?></td></tr>
     </table>

@@ -106,7 +106,7 @@
 
   <div style="text-align:center; font-weight:bold; font-size:11.5pt; margin-bottom:6px;">
     DAFTAR PEMBAYARAN TUNJANGAN HARI RAYA (THR) KEAGAMAAN PPPK PARUH WAKTU TAHUN ANGGARAN <?= (int) $header['year'] ?><br>
-    SUB-KEGIATAN: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?>
+    SUB-KEGIATAN: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?> (SUMBER DANA: <?= esc($header['sumber_dana'] ?? 'APBD') ?>)
   </div>
 
   <?= print_draft_stamp($header['workflow_status'] ?? 'draft') ?>

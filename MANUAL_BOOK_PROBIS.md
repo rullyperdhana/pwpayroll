@@ -644,6 +644,21 @@ Untuk mengatasi kendala di mana pengelola aplikasi/administrator **tidak memilik
    - Mendukung integrasi Webhook GitHub (`/system-update/webhook`) dengan verifikasi tanda tangan digital HMAC SHA-256.
    - Setiap kali pengembang/admin melakukan `git push origin main` dari komputer lokal, server VPS akan otomatis menarik pembaruan dalam hitungan detik tanpa perlu membuka web app.
 
+### 9.6 Pembersihan & Reset Data Uji Coba / Dummy (Transisi UAT ke Go-Live Produksi)
+Setelah rangkaian pengujian fungsional (*User Acceptance Test*) selesai menggunakan data simulasi/dummy, Superadmin/Admin dapat membersihkan data secara selektif maupun menyeluruh melalui menu **Pengaturan & Backup &rarr; Tab 5: Backup & Reset Data** (`/settings?tab=system`):
+1. **6 Kategori Pembersihan Granular dengan Indikator Jumlah Baris Real-Time**:
+   - **Kategori 1 (`payroll_transactions`)**: Mengosongkan transaksi Gaji Bulanan, THR, Gaji Ke-13, Gaji Susulan, dan Log WA.
+   - **Kategori 2 (`budget_planning`)**: Mengosongkan Kertas Kerja Perencanaan Anggaran dan Penetapan Pagu RKA Sub-Kegiatan.
+   - **Kategori 3 (`employees_data`)**: Mengosongkan Master Pegawai PPPK-PW, Riwayat Mutasi, Log Koreksi NIP, Pengajuan Rekening, dan Akun Portal Pegawai.
+   - **Kategori 4 (`signatories_settings`)**: Mengosongkan daftar Pejabat PPTK dan pengaturan Kop/Penandatangan SKPD.
+   - **Kategori 5 (`operator_users`)**: Menghapus akun pengguna dummy berstatus Operator & Koordinator SKPD (akun Superadmin/Admin tetap dipertahankan).
+   - **Kategori 6 (`security_logs`)**: Mengosongkan log Audit Trail dan riwayat percobaan login selama masa uji coba.
+   - **Opsi Berkas Fisik**: Menghapus dokumen unggahan dummy (`uploads/sk_pensiun`, `uploads/sk_nip`, `uploads/buku_tabungan`) dengan tetap menjaga Logo Pemprov.
+2. **Proteksi Data Master Referensi**:
+   - Struktur 110 Master SKPD & UPTD (`skpd`), Kode Rekening Kegiatan & Sub-Kegiatan APBD (`kegiatan`, `sub_kegiatan`), serta Akun Superadmin/Admin dijamin **tidak akan pernah terhapus**.
+3. **Pengaman Konfirmasi Berlapis**:
+   - Mewajibkan pengetikan frasa **`HAPUS DATA`** secara eksplisit untuk mencegah penghapusan tidak sengaja.
+
 ---
 
 ## BAB X: MANAJEMEN RISIKO, TROUBLESHOOTING & FAQ

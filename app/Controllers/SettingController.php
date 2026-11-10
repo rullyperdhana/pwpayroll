@@ -26,18 +26,19 @@ class SettingController extends BaseController
         $check   = $updater->checkForUpdates();
 
         return $this->render('settings/index', [
-            'title'      => 'Pengaturan Sistem, Pembaruan & Backup Database',
-            'activeMenu' => 'settings',
-            'activeTab'  => $activeTab,
-            'settings'   => $model->getMap(),
-            'rows'       => $model->orderBy('id', 'ASC')->findAll(),
-            'diag'       => $diag,
-            'check'      => $check,
-            'local'      => $check['local'],
-            'remote'     => $check['remote'],
-            'isUpToDate' => $check['is_up_to_date'],
-            'recentLogs' => session()->getFlashdata('update_logs') ?: [],
-            'webhookUrl' => site_url('system-update/webhook'),
+            'title'        => 'Pengaturan Sistem, Pembaruan & Backup Database',
+            'activeMenu'   => 'settings',
+            'activeTab'    => $activeTab,
+            'settings'     => $model->getMap(),
+            'rows'         => $model->orderBy('id', 'ASC')->findAll(),
+            'diag'         => $diag,
+            'check'        => $check,
+            'local'        => $check['local'],
+            'remote'       => $check['remote'],
+            'isUpToDate'   => $check['is_up_to_date'],
+            'recentLogs'   => session()->getFlashdata('update_logs') ?: [],
+            'webhookUrl'   => site_url('system-update/webhook'),
+            'cleanerStats' => $this->getDataCleanerStats(),
         ]);
     }
 
@@ -221,5 +222,227 @@ class SettingController extends BaseController
             ->setHeader('Content-Type', 'application/sql; charset=utf-8')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
             ->setBody(implode("\n", $out));
+    }
+
+    /**
+     * Hitung jumlah baris di setiap kategori tabel untuk panel Reset & Hapus Data Dummy.
+     */
+    protected function getDataCleanerStats(): array
+    {
+        $db = \Config\Database::connect();
+        $cnt = static function (string $table) use ($db): int {
+            if (! $db->tableExists($table)) {
+                return 0;
+            }
+            return (int) $db->table($table)->countAllResults();
+        };
+
+        $portalUsers = 0;
+        $opUsers     = 0;
+        if ($db->tableExists('users')) {
+            $portalUsers = (int) $db->table('users')->like('username', 'portal:', 'after')->countAllResults();
+            $opUsers     = (int) $db->table('users')
+                ->whereNotIn('role', ['superadmin', 'admin'])
+                ->notLike('username', 'portal:', 'after')
+                ->countAllResults();
+        }
+
+        return [
+            'payroll_transactions' => [
+                'payment'      => $cnt('tb_payment'),
+                'payment_det'  => $cnt('tb_payment_detail'),
+                'thr'          => $cnt('tb_thr'),
+                'thr_det'      => $cnt('tb_thr_detail'),
+                'gaji13'       => $cnt('tb_gaji13'),
+                'gaji13_det'   => $cnt('tb_gaji13_detail'),
+                'susulan'      => $cnt('tb_gaji_susulan'),
+                'susulan_det'  => $cnt('tb_gaji_susulan_detail'),
+                'wa_logs'      => $cnt('wa_notification_logs'),
+                'total'        => $cnt('tb_payment') + $cnt('tb_thr') + $cnt('tb_gaji13') + $cnt('tb_gaji_susulan'),
+                'total_detail' => $cnt('tb_payment_detail') + $cnt('tb_thr_detail') + $cnt('tb_gaji13_detail') + $cnt('tb_gaji_susulan_detail'),
+            ],
+            'budget_planning' => [
+                'perencanaan' => $cnt('tb_perencanaan_anggaran'),
+                'rka'         => $cnt('rka_settings'),
+                'total'       => $cnt('tb_perencanaan_anggaran') + $cnt('rka_settings'),
+            ],
+            'employees_data' => [
+                'pegawai'     => $cnt('pegawai_pw'),
+                'mutasi'      => $cnt('riwayat_mutasi_pegawai'),
+                'nip_logs'    => $cnt('nip_change_logs'),
+                'bank_subm'   => $cnt('bank_account_submissions'),
+                'bank_logs'   => $cnt('bank_account_logs'),
+                'portal_user' => $portalUsers,
+                'total'       => $cnt('pegawai_pw'),
+            ],
+            'signatories_settings' => [
+                'pptk'   => $cnt('pptk_settings'),
+                'report' => $cnt('report_settings'),
+                'total'  => $cnt('pptk_settings') + $cnt('report_settings'),
+            ],
+            'operator_users' => [
+                'users' => $opUsers,
+                'total' => $opUsers,
+            ],
+            'security_logs' => [
+                'audit'    => $cnt('audit_logs'),
+                'attempts' => $cnt('login_attempts'),
+                'total'    => $cnt('audit_logs') + $cnt('login_attempts'),
+            ],
+        ];
+    }
+
+    /**
+     * Eksekusi pembersihan / penghapusan data dummy untuk persiapan Go-Live Produksi.
+     * Hanya diizinkan untuk Superadmin / Admin dengan konfirmasi teks wajib "HAPUS DATA".
+     */
+    public function purgeDummyData()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Akses ditolak: Hanya Superadmin / Admin yang memiliki otoritas menghapus data.');
+        }
+
+        $confirmText = strtoupper(trim((string) $this->request->getPost('confirm_text')));
+        if ($confirmText !== 'HAPUS DATA') {
+            return redirect()->to('/settings?tab=system')->with('error', 'Konfirmasi gagal: Ketikkan kata kunci "HAPUS DATA" dengan benar untuk mengeksekusi pembersihan.');
+        }
+
+        $categories = (array) $this->request->getPost('categories');
+        $cleanFiles = ($this->request->getPost('clean_uploaded_files') === '1');
+
+        if (empty($categories) && ! $cleanFiles) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Pilih minimal satu kategori data yang ingin dibersihkan.');
+        }
+
+        $db          = \Config\Database::connect();
+        $cleanedList = [];
+
+        $truncateSafe = static function (array $tables) use ($db): void {
+            foreach ($tables as $t) {
+                if ($db->tableExists($t)) {
+                    $db->query("TRUNCATE TABLE `{$t}`");
+                }
+            }
+        };
+
+        $db->query('SET FOREIGN_KEY_CHECKS = 0');
+
+        try {
+            // 1. Transaksi & Realisasi Penggajian
+            if (in_array('payroll_transactions', $categories, true)) {
+                $truncateSafe([
+                    'tb_payment_detail',
+                    'tb_payment',
+                    'tb_thr_detail',
+                    'tb_thr',
+                    'tb_gaji13_detail',
+                    'tb_gaji13',
+                    'tb_gaji_susulan_detail',
+                    'tb_gaji_susulan',
+                    'wa_notification_logs',
+                ]);
+                $cleanedList[] = 'Transaksi Penggajian (Gaji Bulanan, THR, Gaji-13, Susulan & Log WA)';
+            }
+
+            // 2. Perencanaan Anggaran & Pagu RKA
+            if (in_array('budget_planning', $categories, true)) {
+                $truncateSafe([
+                    'tb_perencanaan_anggaran',
+                    'rka_settings',
+                ]);
+                $cleanedList[] = 'Perencanaan Anggaran & Pagu RKA Sub-Kegiatan';
+            }
+
+            // 3. Data Pegawai & Riwayat SDM
+            if (in_array('employees_data', $categories, true)) {
+                $truncateSafe([
+                    'pegawai_pw',
+                    'pegawai_pw_nonik',
+                    'riwayat_mutasi_pegawai',
+                    'nip_change_logs',
+                    'bank_account_submissions',
+                    'bank_account_logs',
+                    'employee_documents',
+                ]);
+                if ($db->tableExists('users')) {
+                    $db->table('users')->like('username', 'portal:', 'after')->delete();
+                }
+                $cleanedList[] = 'Master Data Pegawai, Riwayat Mutasi, Koreksi NIP, Rekening & Akun Portal Pegawai';
+            }
+
+            // 4. Pejabat Penandatangan & PPTK
+            if (in_array('signatories_settings', $categories, true)) {
+                $truncateSafe([
+                    'pptk_settings',
+                    'report_settings',
+                ]);
+                $cleanedList[] = 'Data Pejabat PPTK & Pengaturan Kop/Penandatangan SKPD';
+            }
+
+            // 5. Akun Operator & Koordinator SKPD (Akun Admin/Superadmin Tetap Aman)
+            if (in_array('operator_users', $categories, true) && $db->tableExists('users')) {
+                $currentUserId = (int) $this->session->get('user_id');
+                $opRows = $db->table('users')
+                    ->select('id')
+                    ->whereNotIn('role', ['superadmin', 'admin'])
+                    ->notLike('username', 'portal:', 'after')
+                    ->where('id !=', $currentUserId)
+                    ->get()
+                    ->getResultArray();
+
+                $opIds = array_map( static fn ($r) => (int) $r['id'], $opRows);
+                if (! empty($opIds)) {
+                    if ($db->tableExists('user_permissions')) {
+                        $db->table('user_permissions')->whereIn('user_id', $opIds)->delete();
+                    }
+                    $db->table('users')->whereIn('id', $opIds)->delete();
+                }
+                $cleanedList[] = count($opIds) . ' Akun Operator/Koordinator SKPD';
+            }
+
+            // 6. Log Audit & Riwayat Keamanan
+            if (in_array('security_logs', $categories, true)) {
+                $truncateSafe([
+                    'audit_logs',
+                    'login_attempts',
+                ]);
+                $cleanedList[] = 'Log Audit Sistem & Riwayat Percobaan Login';
+            }
+
+            // 7. Berkas Fisik Unggahan Dummy (SK Pensiun, SK NIP, Buku Tabungan)
+            if ($cleanFiles) {
+                $uploadFolders = ['sk_pensiun', 'sk_nip', 'buku_tabungan'];
+                $deletedFiles  = 0;
+                foreach ($uploadFolders as $folder) {
+                    $dirPath = FCPATH . 'uploads/' . $folder . '/';
+                    if (is_dir($dirPath)) {
+                        foreach (glob($dirPath . '*') as $file) {
+                            if (is_file($file) && ! in_array(basename($file), ['.gitkeep', 'index.html'], true)) {
+                                @unlink($file);
+                                $deletedFiles++;
+                            }
+                        }
+                    }
+                }
+                $cleanedList[] = "{$deletedFiles} Berkas Unggahan Dokumen Dummy";
+            }
+        } finally {
+            $db->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        $summaryText = implode('; ', $cleanedList);
+        AuditLogger::log(
+            'PURGE_DUMMY_DATA',
+            "Membersihkan data uji coba (dummy) untuk persiapan produksi: {$summaryText}",
+            'system_settings',
+            null,
+            null,
+            ['categories' => $categories, 'clean_files' => $cleanFiles]
+        );
+
+        return redirect()->to('/settings?tab=system')->with(
+            'success',
+            'Pembersihan data berhasil dieksekusi! Kategori yang telah direset: ' . $summaryText
+        );
     }
 }

@@ -96,7 +96,7 @@
 
   <button type="button" class="settings-tab-btn <?= $curTab === 'system' ? 'active' : '' ?>" onclick="switchSettingsTab('system')" id="btn-tab-system">
     <i class="bi bi-hdd-stack"></i>
-    <span>5. Backup &amp; Info Sistem</span>
+    <span>5. Backup &amp; Reset Data</span>
   </button>
 </div>
 
@@ -722,18 +722,18 @@
 <?php endif; ?>
 
 <!-- ==========================================================================
-     TAB 5: BACKUP & INFO SISTEM
+     TAB 5: BACKUP, RESET DATA DUMMY & INFO SISTEM
      ========================================================================== -->
 <div class="settings-tab-pane <?= $curTab === 'system' ? 'active' : '' ?>" id="pane-system">
-  <div class="grid-2" style="align-items:start;">
+  <div class="grid-2" style="align-items:start; margin-bottom:20px;">
     <!-- Informasi Versi & Lingkungan -->
-    <div class="card">
+    <div class="card" style="margin-bottom:0;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="font-size:1rem; font-weight:700; margin:0;"><i class="bi bi-info-circle-fill" style="color:var(--accent);"></i> Informasi Versi &amp; Lingkungan Sistem</h3>
         <span class="badge badge-success" style="font-size:0.75rem;"><i class="bi bi-check-circle"></i> Versi Stabil</span>
       </div>
       <div class="table-responsive">
-        <table class="table">
+        <table class="table" style="margin-bottom:0;">
           <tbody>
             <tr>
               <td style="font-weight:600; width:42%;">Versi Aplikasi</td>
@@ -768,18 +768,182 @@
     </div>
 
     <!-- Pencadangan Database Mandiri -->
-    <div class="card" style="border-left:4px solid #10b981;">
+    <div class="card" style="border-left:4px solid #10b981; margin-bottom:0;">
       <h3 style="font-size:1rem; font-weight:700; margin:0 0 8px 0; display:flex; align-items:center; gap:8px;">
-        <i class="bi bi-database-down" style="color:#10b981;"></i> Pencadangan Mandiri (Disaster Recovery)
+        <i class="bi bi-database-down" style="color:#10b981;"></i> 1. Pencadangan Mandiri (Backup Database .sql)
       </h3>
       <p style="font-size:0.83rem; color:var(--text-2); line-height:1.55; margin-bottom:16px;">
-        Unduh salinan lengkap seluruh struktur tabel dan isi data (<code>CREATE TABLE</code> &amp; <code>INSERT INTO</code>) dalam format berkas standar SQL (<code>.sql</code>). Sangat disarankan dilakukan secara berkala atau sebelum melakukan pembaruan sistem.
+        Unduh salinan lengkap seluruh struktur tabel dan isi data (<code>CREATE TABLE</code> &amp; <code>INSERT INTO</code>) dalam format berkas standar SQL (<code>.sql</code>). <strong>Sangat disarankan mengunduh backup terlebih dahulu sebelum melakukan penghapusan data dummy di bawah.</strong>
       </p>
       <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success" style="width:100%; justify-content:center; font-weight:700; padding:11px 18px;">
         <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup Database (.sql)
       </a>
     </div>
   </div>
+
+  <?php if (! empty($isSuper)): ?>
+  <?php $cs = $cleanerStats ?? []; ?>
+  <!-- PANEL PEMBERSIHAN & RESET DATA UJI COBA / DUMMY -->
+  <div class="card" style="border-left:4px solid #EF4444;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+          <h3 style="font-size:1.05rem; font-weight:800; margin:0; color:#B91C1C; display:flex; align-items:center; gap:8px;">
+            <i class="bi bi-trash3-fill"></i> 2. Pembersihan &amp; Reset Data Uji Coba / Dummy (Siap Produksi)
+          </h3>
+          <span class="badge badge-danger" style="font-size:0.72rem; text-transform:uppercase;">Khusus Admin / Superadmin</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--text-2); margin:0; line-height:1.5;">
+          Gunakan fitur ini setelah tahap uji coba (UAT) selesai untuk mengosongkan data simulasi/dummy secara selektif maupun menyeluruh sebelum menginput data riil.
+        </p>
+      </div>
+
+      <!-- Tombol Preset Cepat -->
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-secondary" onclick="applyCleanerPreset('transactions')" title="Hanya hapus pengajuan Gaji, THR, G13 & Susulan (Data Pegawai tetap utuh)">
+          <i class="bi bi-receipt"></i> Preset: Hanya Transaksi Gaji
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="applyCleanerPreset('employees')" title="Hapus Transaksi Gaji + Data Pegawai (Siap Import Excel Pegawai Baru)">
+          <i class="bi bi-people"></i> Preset: Transaksi + Pegawai
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="applyCleanerPreset('full')" title="Centang semua data operasional dummy untuk persiapan Go-Live">
+          <i class="bi bi-stars"></i> Preset: Bersihkan Semua Data Dummy
+        </button>
+      </div>
+    </div>
+
+    <!-- Info Data Master yang Diproteksi -->
+    <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:12px 14px; margin-bottom:18px; font-size:0.81rem; color:#1E3A8A; line-height:1.5;">
+      <i class="bi bi-shield-lock-fill" style="color:#2563EB;"></i> <strong>Data Referensi Sistem yang Dijamin Tetap Utuh (Tidak Dihapus):</strong>
+      Struktur <strong>110 Master SKPD &amp; UPTD Pemprov Kalsel</strong> (<code>skpd</code>), <strong>Master Kode Rekening Kegiatan &amp; Sub-Kegiatan APBD</strong> (<code>kegiatan</code> &amp; <code>sub_kegiatan</code>), <strong>Pengaturan Sistem &amp; Matriks RBAC</strong>, serta <strong>Akun Superadmin / Admin</strong> tidak akan pernah dihapus sehingga aplikasi langsung siap digunakan.
+    </div>
+
+    <form action="<?= site_url('settings/purge-dummy-data') ?>" method="post" id="formPurgeDummy" onsubmit="return confirmPurgeSubmit();">
+      <?= csrf_field() ?>
+
+      <div class="grid-2" style="gap:14px; margin-bottom:16px;">
+        <!-- Kategori 1: Transaksi & Realisasi Penggajian -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="payroll_transactions" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">1. Transaksi &amp; Realisasi Penggajian</strong>
+              <span class="badge badge-info" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['payroll_transactions']['total'] ?? 0), 0, ',', '.') ?> Dokumen / <?= number_format((int) ($cs['payroll_transactions']['total_detail'] ?? 0), 0, ',', '.') ?> Baris
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Menghapus seluruh daftar Gaji Bulanan (<?= (int) ($cs['payroll_transactions']['payment'] ?? 0) ?>), THR (<?= (int) ($cs['payroll_transactions']['thr'] ?? 0) ?>), Gaji Ke-13 (<?= (int) ($cs['payroll_transactions']['gaji13'] ?? 0) ?>), Gaji Susulan (<?= (int) ($cs['payroll_transactions']['susulan'] ?? 0) ?>), dan Log WA.
+            </div>
+          </div>
+        </label>
+
+        <!-- Kategori 2: Perencanaan Anggaran & Pagu RKA -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="budget_planning" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">2. Perencanaan Anggaran &amp; Pagu RKA</strong>
+              <span class="badge badge-info" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['budget_planning']['total'] ?? 0), 0, ',', '.') ?> Baris
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Menghapus Kertas Kerja Perencanaan Anggaran (<?= (int) ($cs['budget_planning']['perencanaan'] ?? 0) ?>) dan Penetapan Pagu RKA Sub-Kegiatan SKPD (<?= (int) ($cs['budget_planning']['rka'] ?? 0) ?>).
+            </div>
+          </div>
+        </label>
+
+        <!-- Kategori 3: Data Pegawai & Riwayat SDM -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="employees_data" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">3. Master Data Pegawai &amp; Riwayat SDM</strong>
+              <span class="badge badge-warning" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['employees_data']['pegawai'] ?? 0), 0, ',', '.') ?> Pegawai
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Menghapus Master Pegawai PPPK-PW, Riwayat Mutasi (<?= (int) ($cs['employees_data']['mutasi'] ?? 0) ?>), Log Koreksi NIP (<?= (int) ($cs['employees_data']['nip_logs'] ?? 0) ?>), Pengajuan Rekening (<?= (int) ($cs['employees_data']['bank_subm'] ?? 0) ?>), dan Akun Portal Pegawai.
+            </div>
+          </div>
+        </label>
+
+        <!-- Kategori 4: Pejabat Penandatangan & PPTK -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="signatories_settings" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">4. Pejabat Penandatangan &amp; PPTK SKPD</strong>
+              <span class="badge badge-info" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['signatories_settings']['total'] ?? 0), 0, ',', '.') ?> Data
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Menghapus daftar Pejabat PPTK (<?= (int) ($cs['signatories_settings']['pptk'] ?? 0) ?>) serta konfigurasi Kop Surat &amp; Nama Kepala/Bendahara SKPD (<?= (int) ($cs['signatories_settings']['report'] ?? 0) ?>).
+            </div>
+          </div>
+        </label>
+
+        <!-- Kategori 5: Akun Operator & Koordinator SKPD -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="operator_users" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">5. Akun Operator &amp; Koordinator SKPD</strong>
+              <span class="badge badge-info" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['operator_users']['total'] ?? 0), 0, ',', '.') ?> Akun
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Menghapus akun pengguna dummy berstatus Operator &amp; Koordinator SKPD. <strong>Akun Superadmin &amp; Admin tetap aman dipertahankan.</strong>
+            </div>
+          </div>
+        </label>
+
+        <!-- Kategori 6: Log Audit & Riwayat Keamanan -->
+        <label style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="categories[]" value="security_logs" class="chk-cleaner" style="margin-top:3px; transform:scale(1.15);">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:0.9rem; color:var(--text);">6. Log Audit Trail &amp; Riwayat Login</strong>
+              <span class="badge badge-info" style="font-size:0.72rem;">
+                <?= number_format((int) ($cs['security_logs']['total'] ?? 0), 0, ',', '.') ?> Log
+              </span>
+            </div>
+            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+              Mengosongkan rekam jejak Audit Trail (<?= number_format((int) ($cs['security_logs']['audit'] ?? 0), 0, ',', '.') ?>) dan catatan percobaan login selama masa uji coba.
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Opsi Bersihkan Berkas Fisik Unggahan -->
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:18px;">
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:0.85rem; font-weight:600; color:var(--text);">
+          <input type="checkbox" name="clean_uploaded_files" id="chk_clean_files" value="1" style="transform:scale(1.15);">
+          <span>Hapus juga berkas fisik dokumen dummy yang telah diunggah (<code>uploads/sk_pensiun</code>, <code>uploads/sk_nip</code>, <code>uploads/buku_tabungan</code>) — <em>Logo Daerah tetap aman</em></span>
+        </label>
+      </div>
+
+      <!-- Kotak Konfirmasi Pengaman Berlapis -->
+      <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:16px; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div style="flex:1; min-width:260px;">
+          <label class="form-label" style="color:#991B1B; font-weight:800; font-size:0.84rem; margin-bottom:6px;">
+            <i class="bi bi-exclamation-triangle-fill"></i> Konfirmasi Keamanan: Ketik <code>HAPUS DATA</code> di bawah ini <span style="color:var(--error);">*</span>
+          </label>
+          <input type="text" name="confirm_text" id="inp_confirm_purge" class="form-control" placeholder="Ketik: HAPUS DATA" required autocomplete="off" style="border-color:#FCA5A5; font-weight:800; letter-spacing:1px; text-transform:uppercase;">
+        </div>
+        <div>
+          <button type="submit" class="btn btn-danger" style="padding:11px 22px; font-weight:800; font-size:0.9rem;">
+            <i class="bi bi-trash3-fill"></i> Eksekusi Penghapusan Data Terpilih
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+  <?php endif; ?>
 </div>
 
 <!-- Modal Changelog / Catatan Versi -->
@@ -926,6 +1090,47 @@ function copyWebhookSecret() {
   navigator.clipboard.writeText(copyText.value).then(function() {
     alert("Secret Key Webhook berhasil disalin ke clipboard!");
   });
+}
+
+function applyCleanerPreset(mode) {
+  var boxes = document.querySelectorAll('.chk-cleaner');
+  var chkFiles = document.getElementById('chk_clean_files');
+  boxes.forEach(function(cb) {
+    if (mode === 'transactions') {
+      cb.checked = (cb.value === 'payroll_transactions');
+    } else if (mode === 'employees') {
+      cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'employees_data');
+    } else if (mode === 'full') {
+      cb.checked = true;
+    }
+  });
+  if (chkFiles) {
+    chkFiles.checked = (mode === 'employees' || mode === 'full');
+  }
+  var inpConfirm = document.getElementById('inp_confirm_purge');
+  if (inpConfirm) {
+    inpConfirm.focus();
+  }
+}
+
+function confirmPurgeSubmit() {
+  var checkedCount = document.querySelectorAll('.chk-cleaner:checked').length;
+  var chkFiles = document.getElementById('chk_clean_files');
+  var hasFiles = chkFiles && chkFiles.checked;
+
+  if (checkedCount === 0 && !hasFiles) {
+    alert('Silakan centang minimal satu kategori data yang ingin dibersihkan.');
+    return false;
+  }
+
+  var inp = document.getElementById('inp_confirm_purge');
+  if (!inp || inp.value.trim().toUpperCase() !== 'HAPUS DATA') {
+    alert('Ketikkan kata "HAPUS DATA" pada kolom konfirmasi keamanan terlebih dahulu.');
+    if (inp) inp.focus();
+    return false;
+  }
+
+  return confirm('PERINGATAN AKHIR:\nData pada kategori yang dicentang akan dihapus secara permanen untuk persiapan produksi.\n\nApakah Anda yakin sudah mengunduh Backup SQL dan ingin melanjutkan penghapusan?');
 }
 </script>
 <?= $this->endSection() ?>

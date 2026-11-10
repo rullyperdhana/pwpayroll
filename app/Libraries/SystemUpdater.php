@@ -637,10 +637,10 @@ class SystemUpdater
                 }
             }
 
-            // 4. Pastikan kolom sumber_dana ada di tb_skpd
-            if ($db->tableExists('tb_skpd') && ! $db->fieldExists('sumber_dana', 'tb_skpd')) {
-                $db->query("ALTER TABLE `tb_skpd` ADD COLUMN `sumber_dana` ENUM('APBD', 'BLUD') NOT NULL DEFAULT 'APBD'");
-                $applied[] = 'Kolom tb_skpd.sumber_dana ditambahkan';
+            // 4. Pastikan kolom sumber_dana ada di skpd
+            if ($db->tableExists('skpd') && ! $db->fieldExists('sumber_dana', 'skpd')) {
+                $db->query("ALTER TABLE `skpd` ADD COLUMN `sumber_dana` ENUM('APBD', 'BLUD') NOT NULL DEFAULT 'APBD'");
+                $applied[] = 'Kolom skpd.sumber_dana ditambahkan';
             }
 
             $msg = empty($applied)

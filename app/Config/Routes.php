@@ -181,4 +181,14 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
     $routes->post('settings/reset-logo', 'SettingController::resetLogo');
     $routes->post('settings/test-wa', 'SettingController::testWa');
     $routes->get('settings/backup-db', 'SettingController::backupDb');
+
+    // Pembaruan Sistem (GitHub Pull, Pure-PHP ZIP & Sync)
+    $routes->get('system-update', 'SystemUpdateController::index');
+    $routes->post('system-update/pull', 'SystemUpdateController::pull');
+    $routes->post('system-update/save-config', 'SystemUpdateController::saveConfig');
+    $routes->post('system-update/sync-db', 'SystemUpdateController::syncDb');
+    $routes->post('system-update/clear-cache', 'SystemUpdateController::clearCache');
 });
+
+// GitHub Webhook Endpoint (Terbuka untuk payload GitHub, divalidasi via HMAC SHA-256 / secret)
+$routes->match(['get', 'post'], 'system-update/webhook', 'SystemUpdateController::webhook');

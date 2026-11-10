@@ -6,9 +6,16 @@
     <h1 class="page-title">Pengaturan Sistem Global &amp; Backup Database</h1>
     <p class="page-desc">Kontrol kebijakan Pengunci Pagu RKA, modul THR &amp; Gaji Ke-13, pendaftaran akun operator, serta pencadangan database (.sql)</p>
   </div>
-  <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success">
-    <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup Database (.sql)
-  </a>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if (! empty($isSuper)): ?>
+    <a href="<?= site_url('system-update') ?>" class="btn btn-primary">
+      <i class="bi bi-cloud-arrow-down"></i> Pembaruan Sistem (GitHub)
+    </a>
+    <?php endif; ?>
+    <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success">
+      <i class="bi bi-cloud-arrow-down-fill"></i> Download Backup (.sql)
+    </a>
+  </div>
 </div>
 
 <form action="<?= site_url('settings/save') ?>" method="post" enctype="multipart/form-data">

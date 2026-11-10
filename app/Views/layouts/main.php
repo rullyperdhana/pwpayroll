@@ -184,6 +184,11 @@
         <i class="bi bi-sliders"></i> <span>Pengaturan &amp; Backup</span>
       </a>
       <?php endif; ?>
+      <?php if ($canAccess('system-update')): ?>
+      <a href="<?= site_url('system-update') ?>" class="nav-item <?= ($activeMenu ?? '') === 'system-update' ? 'active' : '' ?>">
+        <i class="bi bi-cloud-arrow-down"></i> <span>Pembaruan Sistem</span>
+      </a>
+      <?php endif; ?>
       <?php endif; ?>
     </nav>
 

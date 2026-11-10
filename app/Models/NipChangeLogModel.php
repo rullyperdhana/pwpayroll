@@ -48,3 +48,4 @@ class NipChangeLogModel extends Model
             ->paginate($perPage, 'default');
     }
 }
+

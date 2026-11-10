@@ -195,6 +195,14 @@ class PermissionManager
                 'icon'     => 'bi-sliders',
                 'actions'  => ['view', 'edit', 'export'],
             ],
+            'system-update' => [
+                'category' => 'Administrasi & Sistem',
+                'name'     => 'Pembaruan Sistem',
+                'desc'     => 'Tarik pembaruan kode langsung dari GitHub (Git CLI / Pure-PHP ZIP), migrasi skema database & webhook',
+                'url'      => '/system-update',
+                'icon'     => 'bi-cloud-arrow-down',
+                'actions'  => ['view', 'edit'],
+            ],
         ];
     }
 
@@ -241,13 +249,13 @@ class PermissionManager
                 $row['can_export'] = in_array('export', $mDef['actions'], true) ? 1 : 0;
                 $row['can_verify'] = in_array('verify', $mDef['actions'], true) ? 1 : 0;
             } elseif ($role === 'admin') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings', 'system-update'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
                     $row['can_create'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'users'], true)) {
+                if (in_array($mKey, ['pegawai', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'users', 'system-update'], true)) {
                     $row['can_edit'] = 1;
                 }
                 if (in_array($mKey, ['perencanaan-anggaran', 'rka', 'pptk', 'users'], true)) {

@@ -329,6 +329,20 @@ flowchart TD
 5. **Deteksi Rekening Ganda (Anti-Fraud)**:
    - Tab *Deteksi Rekening Ganda* menampilkan peringatan merah jika sebuah nomor rekening terdaftar pada $\ge 2$ pegawai aktif guna mencegah rekening fiktif atau transfer ganda.
 
+### 3.7 Tata Kelola Koreksi NIP Pegawai Pasca-Realisasi Belanja Resmi BKN
+Dalam operasional kepegawaian, terkadang terbit Surat Keputusan (SK) atau Pertimbangan Teknis (Pertek) dari BKN terkait perbaikan digit NIP (misal koreksi tanggal lahir, TMT, atau kode jenis kelamin) bagi aparatur yang **sudah memiliki realisasi belanja gaji/THR/gaji-13 masa lalu**:
+1. **Otoritas Khusus Admin / Superadmin**:
+   - Operator SKPD dilarang keras mengubah NIP pada form edit biasa (`/pegawai/edit/{id}`) yang berstatus *read-only*.
+   - Koreksi hanya dapat dieksekusi oleh Admin BPKAD / BKD melalui menu **Koreksi NIP Pegawai** (`/pegawai/koreksi-nip`) atau tombol aksi <i class="bi bi-person-vcard"></i> di tabel data pegawai.
+2. **Integritas Relasional Realisasi Belanja Tetap Utuh**:
+   - Seluruh pembukuan SP2D historis (`tb_payment_detail`, `tb_thr_detail`, `tb_gaji13_detail`, `tb_gaji_susulan_detail`) terhubung menggunakan relasi entitas permanen `employee_id` (kunci primer integer).
+   - Pengubahan NIP master secara otomatis memperbarui tampilan slip gaji dan laporan realisasi tanpa memutuskan mata rantai pembukuan keuangan APBD.
+3. **Audit Trail & Berkas SK BKN Wajib**:
+   - Setiap pengubahan wajib mencantumkan Nomor SK BKN, Tanggal SK, Alasan Resmi tertulis, serta unggahan arsip digital berkas penetapan BKN (PDF/gambar maks. 10 MB).
+   - Dicatat permanen pada tabel `nip_change_logs`, `riwayat_mutasi_pegawai`, dan `audit_logs`.
+4. **Sinkronisasi Otomatis Akun Portal**:
+   - Username akun login mandiri pegawai diubah otomatis dari `portal:<NIP_LAMA>` menjadi `portal:<NIP_BARU>`, sehingga pegawai dapat langsung masuk ke portal dengan NIP barunya.
+
 ---
 
 ## BAB IV: STANDAR OPERASIONAL PROSEDUR (SOP) SIKLUS PENGGAJIAN
@@ -614,6 +628,22 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 - Parameter Data Sebelum vs Sesudah Pengubahan.
 - Alamat IP Pengguna (*IP Address*) dan User-Agent Perangkat/Browser.
 
+### 9.5 Pusat Pembaruan Sistem Otomatis (GitHub In-App Updater & Deployment Tanpa File Manager VPS)
+Untuk mengatasi kendala di mana pengelola aplikasi/administrator **tidak memiliki hak akses File Manager, cPanel, FTP, maupun SSH terminal pada server VPS**, PW-PAYROLL dilengkapi dengan modul **Pembaruan Sistem Terintegrasi** (`/system-update`):
+1. **Dukungan Mesin Ganda (Dual-Engine Updater)**:
+   - **Mesin 1 (Git CLI Native)**: Mengeksekusi `git fetch` dan `git pull origin <branch>` jika fungsi `exec()` dan binary `git` aktif di server.
+   - **Mesin 2 (Pure-PHP ZIP Extractor)**: Mengunduh arsip zip repositori langsung dari GitHub via cURL dan mengekstraknya menggunakan ekstensi standar `ZipArchive` PHP. Bekerja 100% tanpa memerlukan akses shell/SSH atau aplikasi git di server.
+2. **Jaminan Proteksi Data & Konfigurasi Server (Anti-Overwrite)**:
+   - Berkas konfigurasi rahasia `.env` (koneksi database dan app key) **dikecualikan secara ketat** dari penimpaan.
+   - Direktori `public/uploads/` (berkas SK Pensiun, SK BKN, logo dinas, dan foto buku tabungan) dipertahankan dan tidak akan dihapus.
+   - Folder `writable/` (cache, sesi pengguna, dan log) tetap aman.
+3. **Tugas Otomatis Pasca-Update (Post-Update Tasks)**:
+   - Reset OPcache PHP dan penghapusan berkas cache CodeIgniter 4 di `writable/cache/`.
+   - **Sinkronisasi Skema Database Otomatis**: Mendeteksi dan membuat tabel baru (seperti `nip_change_logs`) atau kolom baru (seperti `sumber_dana`, `file_sk_pensiun`) jika belum ada di database server.
+4. **Otomasi Zero-Click via GitHub Webhook**:
+   - Mendukung integrasi Webhook GitHub (`/system-update/webhook`) dengan verifikasi tanda tangan digital HMAC SHA-256.
+   - Setiap kali pengembang/admin melakukan `git push origin main` dari komputer lokal, server VPS akan otomatis menarik pembaruan dalam hitungan detik tanpa perlu membuka web app.
+
 ---
 
 ## BAB X: MANAJEMEN RISIKO, TROUBLESHOOTING & FAQ
@@ -672,6 +702,9 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 
 **Q4: Apakah pegawai baru yang belum punya nomor rekening bisa mengaktifkan sendiri tanpa login ke aplikasi?**  
 *A4: Ya, sangat bisa. Pegawai cukup membuka tautan `/aktivasi-rekening` di browser ponsel/komputer, memverifikasi NIP + NIK KTP + SKPD, lalu memasukkan nomor rekening Bank Kalsel, nomor WhatsApp, serta mengunggah foto buku tabungan. Sesuai aturan Skema 3 Kondisi A, rekening akan langsung aktif seketika (Auto-Approved).*
+
+**Q5: Bagaimana jika server VPS kami online namun kami tidak memiliki akses File Manager atau SSH cPanel untuk mengupdate kode?**  
+*A5: Anda tidak perlu meminta akses File Manager atau SSH ke penyedia hosting! Sistem PW-PAYROLL telah dilengkapi fitur **Pusat Pembaruan Sistem** (`/system-update`). Cukup buka menu tersebut dengan akun Admin/Superadmin, lalu klik **"Tarik Pembaruan Sekarang"**. Sistem akan otomatis mengunduh pembaruan dari repositori GitHub, menimpa berkas kode yang diperbarui (dengan tetap memproteksi berkas `.env` dan `uploads/`), menyinkronkan tabel/kolom database baru, dan membersihkan cache aplikasi. Anda juga dapat memasang **GitHub Webhook** agar setiap kali Anda melakukan `git push origin main` dari laptop, server VPS otomatis terupdate secara instan (Zero-Click Deployment).*
 
 ---
 

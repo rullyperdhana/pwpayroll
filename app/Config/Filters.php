@@ -73,7 +73,12 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            'csrf',
+            'csrf' => [
+                'except' => [
+                    'system-update/webhook',
+                    'system-update/webhook/*',
+                ],
+            ],
             'invalidchars',
         ],
         'after' => [

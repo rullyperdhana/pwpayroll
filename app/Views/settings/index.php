@@ -931,9 +931,9 @@
       <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:16px; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px;">
         <div style="flex:1; min-width:260px;">
           <label class="form-label" style="color:#991B1B; font-weight:800; font-size:0.84rem; margin-bottom:6px;">
-            <i class="bi bi-exclamation-triangle-fill"></i> Konfirmasi Keamanan: Ketik <code>HAPUS DATA</code> di bawah ini <span style="color:var(--error);">*</span>
+            <i class="bi bi-shield-lock-fill"></i> Konfirmasi Keamanan: Masukkan Kode Otorisasi <span style="color:var(--error);">*</span>
           </label>
-          <input type="text" name="confirm_text" id="inp_confirm_purge" class="form-control" placeholder="Ketik: HAPUS DATA" required autocomplete="off" style="border-color:#FCA5A5; font-weight:800; letter-spacing:1px; text-transform:uppercase;">
+          <input type="password" name="confirm_text" id="inp_confirm_purge" class="form-control" placeholder="Masukkan Kode Otorisasi..." required autocomplete="new-password" style="border-color:#FCA5A5; font-weight:800; letter-spacing:2px;">
         </div>
         <div>
           <button type="submit" class="btn btn-danger" style="padding:11px 22px; font-weight:800; font-size:0.9rem;">
@@ -1124,8 +1124,8 @@ function confirmPurgeSubmit() {
   }
 
   var inp = document.getElementById('inp_confirm_purge');
-  if (!inp || inp.value.trim().toUpperCase() !== 'HAPUS DATA') {
-    alert('Ketikkan kata "HAPUS DATA" pada kolom konfirmasi keamanan terlebih dahulu.');
+  if (!inp || inp.value.trim() === '') {
+    alert('Masukkan Kode Otorisasi Keamanan terlebih dahulu.');
     if (inp) inp.focus();
     return false;
   }

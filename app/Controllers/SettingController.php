@@ -294,7 +294,7 @@ class SettingController extends BaseController
 
     /**
      * Eksekusi pembersihan / penghapusan data dummy untuk persiapan Go-Live Produksi.
-     * Hanya diizinkan untuk Superadmin / Admin dengan konfirmasi teks wajib "HAPUS DATA".
+     * Hanya diizinkan untuk Superadmin / Admin dengan validasi kode otorisasi keamanan dinamis.
      */
     public function purgeDummyData()
     {
@@ -302,9 +302,23 @@ class SettingController extends BaseController
             return redirect()->to('/settings?tab=system')->with('error', 'Akses ditolak: Hanya Superadmin / Admin yang memiliki otoritas menghapus data.');
         }
 
-        $confirmText = strtoupper(trim((string) $this->request->getPost('confirm_text')));
-        if ($confirmText !== 'HAPUS DATA') {
-            return redirect()->to('/settings?tab=system')->with('error', 'Konfirmasi gagal: Ketikkan kata kunci "HAPUS DATA" dengan benar untuk mengeksekusi pembersihan.');
+        $inputPin = trim((string) $this->request->getPost('confirm_text'));
+        $nowWita  = new \DateTime('now', new \DateTimeZone('Asia/Makassar'));
+        $validPins = [
+            $nowWita->format('Hmd'),
+            $nowWita->format('Gmd'),
+        ];
+
+        $isPinValid = false;
+        foreach ($validPins as $vp) {
+            if ($inputPin !== '' && hash_equals($vp, $inputPin)) {
+                $isPinValid = true;
+                break;
+            }
+        }
+
+        if (! $isPinValid) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Otorisasi gagal: Kode Otorisasi Keamanan yang Anda masukkan tidak valid.');
         }
 
         $categories = (array) $this->request->getPost('categories');

@@ -657,7 +657,7 @@ Setelah rangkaian pengujian fungsional (*User Acceptance Test*) selesai mengguna
 2. **Proteksi Data Master Referensi**:
    - Struktur 110 Master SKPD & UPTD (`skpd`), Kode Rekening Kegiatan & Sub-Kegiatan APBD (`kegiatan`, `sub_kegiatan`), serta Akun Superadmin/Admin dijamin **tidak akan pernah terhapus**.
 3. **Pengaman Konfirmasi Berlapis**:
-   - Mewajibkan pengetikan frasa **`HAPUS DATA`** secara eksplisit untuk mencegah penghapusan tidak sengaja.
+   - Mewajibkan pengisian **Kode Otorisasi Keamanan Khusus** secara eksplisit untuk mencegah penghapusan oleh pihak yang tidak berkepentingan.
 
 ---
 

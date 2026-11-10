@@ -629,7 +629,7 @@ Seluruh interaksi pengguna yang melibatkan manipulasi data keuangan dicatat seca
 - Alamat IP Pengguna (*IP Address*) dan User-Agent Perangkat/Browser.
 
 ### 9.5 Pusat Pembaruan Sistem Otomatis (GitHub In-App Updater & Deployment Tanpa File Manager VPS)
-Untuk mengatasi kendala di mana pengelola aplikasi/administrator **tidak memiliki hak akses File Manager, cPanel, FTP, maupun SSH terminal pada server VPS**, PW-PAYROLL dilengkapi dengan modul **Pembaruan Sistem Terintegrasi** (`/system-update`):
+Untuk mengatasi kendala di mana pengelola aplikasi/administrator **tidak memiliki hak akses File Manager, cPanel, FTP, maupun SSH terminal pada server VPS**, PW-PAYROLL dilengkapi dengan modul **Pembaruan Sistem Terintegrasi** pada menu **Pengaturan & Backup** (`/settings?tab=update`):
 1. **Dukungan Mesin Ganda (Dual-Engine Updater)**:
    - **Mesin 1 (Git CLI Native)**: Mengeksekusi `git fetch` dan `git pull origin <branch>` jika fungsi `exec()` dan binary `git` aktif di server.
    - **Mesin 2 (Pure-PHP ZIP Extractor)**: Mengunduh arsip zip repositori langsung dari GitHub via cURL dan mengekstraknya menggunakan ekstensi standar `ZipArchive` PHP. Bekerja 100% tanpa memerlukan akses shell/SSH atau aplikasi git di server.

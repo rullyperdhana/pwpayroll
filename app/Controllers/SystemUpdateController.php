@@ -9,29 +9,11 @@ use CodeIgniter\HTTP\ResponseInterface;
 class SystemUpdateController extends BaseController
 {
     /**
-     * Tampilan utama pusat pembaruan sistem dari GitHub.
+     * Tampilan utama pusat pembaruan sistem dialihkan ke tab Pembaruan Sistem di /settings.
      */
     public function index()
     {
-        if (! $this->isSuper) {
-            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat mengakses fitur Pembaruan Sistem.');
-        }
-
-        $updater = new SystemUpdater();
-        $diag    = $updater->getSystemDiagnostics();
-        $check   = $updater->checkForUpdates();
-
-        return $this->render('system_update/index', [
-            'title'        => 'Pembaruan Sistem (GitHub Auto-Updater)',
-            'activeMenu'   => 'system-update',
-            'diag'         => $diag,
-            'check'        => $check,
-            'local'        => $check['local'],
-            'remote'       => $check['remote'],
-            'isUpToDate'   => $check['is_up_to_date'],
-            'recentLogs'   => session()->getFlashdata('update_logs') ?: [],
-            'webhookUrl'   => site_url('system-update/webhook'),
-        ]);
+        return redirect()->to('/settings?tab=update');
     }
 
     /**
@@ -40,7 +22,7 @@ class SystemUpdateController extends BaseController
     public function pull()
     {
         if (! $this->isSuper) {
-            return redirect()->to('/system-update')->with('error', 'Akses ditolak.');
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
         }
 
         $engine  = (string) ($this->request->getPost('engine') ?: 'auto');
@@ -49,12 +31,12 @@ class SystemUpdateController extends BaseController
         $res = $updater->pull($engine);
 
         if ($res['success']) {
-            return redirect()->to('/system-update')
+            return redirect()->to('/settings?tab=update')
                 ->with('success', $res['message'])
                 ->with('update_logs', $res['logs']);
         }
 
-        return redirect()->to('/system-update')
+        return redirect()->to('/settings?tab=update')
             ->with('error', $res['message'])
             ->with('update_logs', $res['logs']);
     }
@@ -65,7 +47,7 @@ class SystemUpdateController extends BaseController
     public function saveConfig()
     {
         if (! $this->isSuper) {
-            return redirect()->to('/system-update')->with('error', 'Akses ditolak.');
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
         }
 
         $repo          = trim((string) $this->request->getPost('github_repo'));
@@ -74,7 +56,7 @@ class SystemUpdateController extends BaseController
         $webhookSecret = trim((string) $this->request->getPost('github_webhook_secret'));
 
         if (empty($repo) || empty($branch)) {
-            return redirect()->to('/system-update')->with('error', 'Nama repositori GitHub dan Branch tidak boleh kosong.');
+            return redirect()->to('/settings?tab=update')->with('error', 'Nama repositori GitHub dan Branch tidak boleh kosong.');
         }
 
         $updater = new SystemUpdater();
@@ -82,7 +64,7 @@ class SystemUpdateController extends BaseController
 
         AuditLogger::log('UPDATE_CONFIG', "Memperbarui konfigurasi GitHub updater ({$repo}@{$branch})", 'system_settings');
 
-        return redirect()->to('/system-update')->with('success', 'Konfigurasi GitHub updater berhasil disimpan.');
+        return redirect()->to('/settings?tab=update')->with('success', 'Konfigurasi GitHub updater berhasil disimpan.');
     }
 
     /**
@@ -91,17 +73,17 @@ class SystemUpdateController extends BaseController
     public function syncDb()
     {
         if (! $this->isSuper) {
-            return redirect()->to('/system-update')->with('error', 'Akses ditolak.');
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
         }
 
         $updater = new SystemUpdater();
         $res     = $updater->syncDatabaseSchema();
 
         if ($res['success']) {
-            return redirect()->to('/system-update')->with('success', $res['message']);
+            return redirect()->to('/settings?tab=update')->with('success', $res['message']);
         }
 
-        return redirect()->to('/system-update')->with('error', $res['message']);
+        return redirect()->to('/settings?tab=update')->with('error', $res['message']);
     }
 
     /**
@@ -110,13 +92,13 @@ class SystemUpdateController extends BaseController
     public function clearCache()
     {
         if (! $this->isSuper) {
-            return redirect()->to('/system-update')->with('error', 'Akses ditolak.');
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
         }
 
         $updater = new SystemUpdater();
         $res     = $updater->runPostUpdateTasks();
 
-        return redirect()->to('/system-update')
+        return redirect()->to('/settings?tab=update')
             ->with('success', 'Cache aplikasi dan OPcache PHP berhasil dibersihkan.')
             ->with('update_logs', $res['logs']);
     }
@@ -163,3 +145,4 @@ class SystemUpdateController extends BaseController
         ]);
     }
 }
+

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\SystemUpdater;
 use App\Models\SystemSettingModel;
 
 class SettingController extends BaseController
@@ -13,12 +14,30 @@ class SettingController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuka Pengaturan Sistem.');
         }
 
-        $model = new SystemSettingModel();
+        $model     = new SystemSettingModel();
+        $activeTab = trim((string) $this->request->getGet('tab')) ?: 'policy';
+        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system'];
+        if (! in_array($activeTab, $validTabs, true)) {
+            $activeTab = 'policy';
+        }
+
+        $updater = new SystemUpdater();
+        $diag    = $updater->getSystemDiagnostics();
+        $check   = $updater->checkForUpdates();
+
         return $this->render('settings/index', [
-            'title'      => 'Pengaturan Sistem Global & Backup Database',
+            'title'      => 'Pengaturan Sistem, Pembaruan & Backup Database',
             'activeMenu' => 'settings',
+            'activeTab'  => $activeTab,
             'settings'   => $model->getMap(),
             'rows'       => $model->orderBy('id', 'ASC')->findAll(),
+            'diag'       => $diag,
+            'check'      => $check,
+            'local'      => $check['local'],
+            'remote'     => $check['remote'],
+            'isUpToDate' => $check['is_up_to_date'],
+            'recentLogs' => session()->getFlashdata('update_logs') ?: [],
+            'webhookUrl' => site_url('system-update/webhook'),
         ]);
     }
 
@@ -26,6 +45,12 @@ class SettingController extends BaseController
     {
         if (! $this->can('edit', 'settings')) {
             return redirect()->to('/settings')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengubah pengaturan sistem.');
+        }
+
+        $activeTab = trim((string) $this->request->getPost('active_tab')) ?: 'policy';
+        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system'];
+        if (! in_array($activeTab, $validTabs, true)) {
+            $activeTab = 'policy';
         }
 
         $model = new SystemSettingModel();
@@ -68,10 +93,10 @@ class SettingController extends BaseController
             if ($logoFile && $logoFile->isValid() && ! $logoFile->hasMoved()) {
                 $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
                 if (! in_array($logoFile->getMimeType(), $allowedMimes, true)) {
-                    return redirect()->back()->withInput()->with('error', 'Format logo tidak didukung. Harap unggah berkas PNG, JPG, SVG, atau WebP.');
+                    return redirect()->to('/settings?tab=branding')->withInput()->with('error', 'Format logo tidak didukung. Harap unggah berkas PNG, JPG, SVG, atau WebP.');
                 }
                 if ($logoFile->getSizeByUnit('mb') > 5) {
-                    return redirect()->back()->withInput()->with('error', 'Ukuran berkas logo melebihi 5 MB.');
+                    return redirect()->to('/settings?tab=branding')->withInput()->with('error', 'Ukuran berkas logo melebihi 5 MB.');
                 }
                 $uploadDir = FCPATH . 'uploads/logo/';
                 if (! is_dir($uploadDir)) {
@@ -88,7 +113,7 @@ class SettingController extends BaseController
 
         AuditLogger::log('UPDATE_SETTINGS', 'Memperbarui parameter sistem global dan logo daerah', 'system_settings', null, null, $updated);
 
-        return redirect()->to('/settings')->with('success', 'Pengaturan sistem global berhasil diperbarui.');
+        return redirect()->to('/settings?tab=' . $activeTab)->with('success', 'Pengaturan sistem berhasil diperbarui.');
     }
 
     /**
@@ -97,12 +122,12 @@ class SettingController extends BaseController
     public function resetLogo()
     {
         if (! $this->can('edit', 'settings')) {
-            return redirect()->to('/settings')->with('error', 'Akses ditolak: Anda tidak memiliki izin.');
+            return redirect()->to('/settings?tab=branding')->with('error', 'Akses ditolak: Anda tidak memiliki izin.');
         }
         $model = new SystemSettingModel();
         $model->setVal('app_logo', 'assets/img/logo-kalsel.png');
         AuditLogger::log('RESET_LOGO', 'Mengembalikan logo resmi ke default Pemprov Kalimantan Selatan', 'system_settings', null, null, ['app_logo' => 'assets/img/logo-kalsel.png']);
-        return redirect()->to('/settings')->with('success', 'Logo resmi berhasil dikembalikan ke standar Pemerintah Provinsi Kalimantan Selatan.');
+        return redirect()->to('/settings?tab=branding')->with('success', 'Logo resmi berhasil dikembalikan ke standar Pemerintah Provinsi Kalimantan Selatan.');
     }
 
     /**
@@ -111,12 +136,12 @@ class SettingController extends BaseController
     public function testWa()
     {
         if (! $this->can('edit', 'settings')) {
-            return redirect()->to('/settings')->with('error', 'Akses ditolak.');
+            return redirect()->to('/settings?tab=whatsapp')->with('error', 'Akses ditolak.');
         }
 
         $phone = trim((string) $this->request->getPost('test_phone'));
         if (empty($phone)) {
-            return redirect()->to('/settings')->with('error', 'Nomor WhatsApp tujuan tes tidak boleh kosong.');
+            return redirect()->to('/settings?tab=whatsapp')->with('error', 'Nomor WhatsApp tujuan tes tidak boleh kosong.');
         }
 
         $msg = "Halo! Ini adalah pesan uji coba WhatsApp Gateway dari Sistem PW-PAYROLL Pemerintah Provinsi Kalimantan Selatan (" . date('d/m/Y H:i:s') . " WITA). Layanan aktif dan siap digunakan.";
@@ -124,10 +149,10 @@ class SettingController extends BaseController
         $res = \App\Libraries\WhatsAppGateway::sendSingle($phone, $msg);
         if ($res['success']) {
             $simText = ! empty($res['simulated']) ? ' (Mode Simulasi Sandbox - Token belum diisi)' : '';
-            return redirect()->to('/settings')->with('success', 'Uji coba pesan WhatsApp berhasil dikirim ke ' . $phone . $simText);
+            return redirect()->to('/settings?tab=whatsapp')->with('success', 'Uji coba pesan WhatsApp berhasil dikirim ke ' . $phone . $simText);
         }
 
-        return redirect()->to('/settings')->with('error', 'Gagal mengirim pesan WhatsApp: ' . ($res['message'] ?? 'Error gateway'));
+        return redirect()->to('/settings?tab=whatsapp')->with('error', 'Gagal mengirim pesan WhatsApp: ' . ($res['message'] ?? 'Error gateway'));
     }
 
     /**

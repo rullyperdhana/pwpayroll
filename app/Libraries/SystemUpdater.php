@@ -811,3 +811,4 @@ class SystemUpdater
         return @rmdir($dir);
     }
 }
+

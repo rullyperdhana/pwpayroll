@@ -51,14 +51,207 @@
     from { opacity: 0; transform: translateY(4px); }
     to   { opacity: 1; transform: translateY(0); }
   }
+
+  /* Styling Buku Manual & Dokumentasi In-App */
+  .manual-layout {
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 992px) {
+    .manual-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .manual-toc-card {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .manual-toc-link {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: var(--text-2);
+    text-decoration: none;
+    line-height: 1.35;
+    transition: all 0.15s ease;
+    border-left: 2px solid transparent;
+  }
+  .manual-toc-link:hover {
+    background: var(--field);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .manual-toc-link.toc-lv2 {
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 6px;
+    background: rgba(59,130,246,.04);
+  }
+  .manual-toc-link.toc-lv3 {
+    padding-left: 20px;
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+  .manual-reader-card {
+    padding: 28px 34px;
+    line-height: 1.7;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+  .manual-reader-card .md-h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    margin: 10px 0 14px;
+    color: var(--text);
+  }
+  .manual-reader-card .md-h2 {
+    font-size: 1.18rem;
+    font-weight: 800;
+    margin: 28px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    color: var(--accent);
+    scroll-margin-top: 90px;
+  }
+  .manual-reader-card .md-h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 20px 0 8px;
+    color: var(--text);
+    scroll-margin-top: 90px;
+  }
+  .manual-reader-card .md-h4 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin: 14px 0 6px;
+    color: var(--text-2);
+  }
+  .manual-reader-card .md-p {
+    margin: 0 0 12px;
+    color: var(--text-2);
+  }
+  .manual-reader-card .md-list {
+    margin: 0 0 14px 20px;
+    padding: 0;
+    color: var(--text-2);
+  }
+  .manual-reader-card .md-list li {
+    margin-bottom: 5px;
+  }
+  .manual-reader-card .md-blockquote {
+    margin: 14px 0;
+    padding: 12px 16px;
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+  .manual-reader-card .md-inline-code {
+    background: var(--field);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82em;
+    color: var(--accent);
+  }
+  .manual-reader-card .md-code-wrapper,
+  .manual-reader-card .md-diagram-box {
+    margin: 14px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0f172a;
+  }
+  .manual-reader-card .md-diagram-header {
+    background: rgba(59,130,246,.15);
+    color: #93c5fd;
+    padding: 7px 14px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .manual-reader-card .md-code {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .manual-reader-card .md-table-wrap {
+    margin: 14px 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+  .manual-reader-card .md-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  .manual-reader-card .md-table th {
+    background: var(--field);
+    color: var(--text);
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--border);
+  }
+  .manual-reader-card .md-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+    vertical-align: top;
+  }
+  .manual-reader-card .md-hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+  .doc-subtab-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .doc-subtab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  mark.manual-hl {
+    background: #fef08a;
+    color: #1e293b;
+    padding: 0 3px;
+    border-radius: 3px;
+  }
 </style>
 
 <div class="page-header">
   <div>
-    <h1 class="page-title">Pengaturan Sistem, Pembaruan &amp; Backup Database</h1>
-    <p class="page-desc">Pusat kendali parameter penggajian, branding daerah, gateway WhatsApp, pembaruan aplikasi GitHub, dan pencadangan database</p>
+    <h1 class="page-title">Pengaturan Sistem, Pembaruan &amp; Buku Manual</h1>
+    <p class="page-desc">Pusat kendali parameter penggajian, branding daerah, gateway WhatsApp, pembaruan aplikasi GitHub, backup database, dan buku manual SOP</p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="btn btn-secondary" onclick="switchSettingsTab('manual')">
+      <i class="bi bi-book-half" style="color:var(--accent);"></i> Buka Buku Manual &amp; SOP
+    </button>
     <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success">
       <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup (.sql)
     </a>
@@ -97,6 +290,11 @@
   <button type="button" class="settings-tab-btn <?= $curTab === 'system' ? 'active' : '' ?>" onclick="switchSettingsTab('system')" id="btn-tab-system">
     <i class="bi bi-hdd-stack"></i>
     <span>5. Backup &amp; Reset Data</span>
+  </button>
+
+  <button type="button" class="settings-tab-btn <?= $curTab === 'manual' ? 'active' : '' ?>" onclick="switchSettingsTab('manual')" id="btn-tab-manual">
+    <i class="bi bi-book-half" style="color:#8b5cf6;"></i>
+    <span>6. Buku Manual &amp; Catatan Admin</span>
   </button>
 </div>
 
@@ -946,6 +1144,164 @@
   <?php endif; ?>
 </div>
 
+<!-- ==========================================================================
+     TAB 6: BUKU MANUAL PROBIS, SOP & CATATAN OPERASIONAL ADMIN
+     ========================================================================== -->
+<div class="settings-tab-pane <?= $curTab === 'manual' ? 'active' : '' ?>" id="pane-manual">
+
+  <!-- 1. Catatan Operasional Internal Admin (Tersimpan di Database) -->
+  <div class="card" style="margin-bottom:20px; border:1px solid rgba(139,92,246,.35); background:linear-gradient(180deg, rgba(139,92,246,.05) 0%, var(--surface) 100%);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:38px; height:38px; border-radius:10px; background:rgba(139,92,246,.14); color:#8b5cf6; display:grid; place-items:center; font-size:1.15rem;">
+          <i class="bi bi-journal-bookmark-fill"></i>
+        </div>
+        <div>
+          <h3 style="font-size:1rem; font-weight:800; margin:0; color:var(--text);">Catatan Operasional Internal Admin (Memo &amp; Pengingat Khusus)</h3>
+          <div style="font-size:0.78rem; color:var(--text-3);">Gunakan kolom ini untuk menyimpan catatan internal admin, jadwal rekonsiliasi BPKAD/BKD, atau SOP khusus daerah langsung di dalam aplikasi.</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" style="font-size:0.78rem; padding:6px 12px;" onclick="toggleAdminNotesForm()">
+        <i class="bi bi-pencil-square"></i> Ubah / Sembunyikan Catatan
+      </button>
+    </div>
+
+    <?php $adminNotesVal = trim((string) ($settings['admin_manual_notes'] ?? '')); ?>
+    <?php if ($adminNotesVal !== ''): ?>
+      <div id="adminNotesDisplay" style="background:var(--surface); border:1px solid var(--border); border-left:4px solid #8b5cf6; border-radius:8px; padding:12px 16px; font-size:0.85rem; line-height:1.6; color:var(--text); white-space:pre-wrap; margin-bottom:10px;"><?= esc($adminNotesVal) ?></div>
+    <?php else: ?>
+      <div id="adminNotesDisplay" style="font-size:0.82rem; color:var(--text-3); font-style:italic; margin-bottom:8px;">Belum ada catatan khusus yang disimpan. Klik "Ubah / Sembunyikan Catatan" untuk menambahkan catatan internal admin.</div>
+    <?php endif; ?>
+
+    <form action="<?= site_url('settings/save') ?>" method="post" id="adminNotesForm" style="display:<?= $adminNotesVal === '' ? 'block' : 'none' ?>; margin-top:10px;">
+      <?= csrf_field() ?>
+      <input type="hidden" name="active_tab" value="manual">
+      <div class="form-group" style="margin-bottom:10px;">
+        <textarea name="admin_manual_notes" class="form-control" rows="4" placeholder="Tuliskan catatan penting admin di sini (misal: Jadwal Cut-Off pengajuan gaji tiap tanggal 25, kontak PIC Bank Kalsel, dsb)..."><?= esc($adminNotesVal) ?></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="submit" class="btn btn-primary" style="font-size:0.82rem; padding:7px 16px;">
+          <i class="bi bi-save2"></i> Simpan Catatan Admin
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. Toolbar Pemilih Dokumen, Pencarian Cepat & Cetak -->
+  <div class="card" style="margin-bottom:20px; padding:16px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+      <!-- Pemilih Dokumen -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" role="tablist">
+        <button type="button" class="doc-subtab-btn active" id="btn-doc-probis" onclick="switchManualDoc('probis')">
+          <i class="bi bi-book-half"></i> Buku Manual PROBIS &amp; SOP Lengkap
+          <span class="badge" style="font-size:0.65rem; background:rgba(255,255,255,.2); color:inherit;"><?= esc((string) ($manualBook['size_kb'] ?? 0)) ?> KB</span>
+        </button>
+        <button type="button" class="doc-subtab-btn" id="btn-doc-readme" onclick="switchManualDoc('readme')">
+          <i class="bi bi-file-earmark-code"></i> Dokumentasi Teknis (README)
+          <span class="badge" style="font-size:0.65rem; background:var(--field); color:var(--text-3);"><?= esc((string) ($readmeDoc['size_kb'] ?? 0)) ?> KB</span>
+        </button>
+        <button type="button" class="doc-subtab-btn" id="btn-doc-changelog" onclick="switchManualDoc('changelog')">
+          <i class="bi bi-clock-history"></i> Riwayat Pembaruan (CHANGELOG)
+          <span class="badge" style="font-size:0.65rem; background:var(--field); color:var(--text-3);"><?= esc((string) ($changelogDoc['size_kb'] ?? 0)) ?> KB</span>
+        </button>
+      </div>
+
+      <!-- Pencarian & Tombol Cetak -->
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1; max-width:480px; justify-content:flex-end;">
+        <div style="position:relative; flex:1; min-width:220px;">
+          <i class="bi bi-search" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:0.85rem;"></i>
+          <input type="text" id="manualSearchInput" class="form-control" placeholder="Cari bab, rumus PPh 21, BPJS, NIP, atau topik..." style="padding-left:34px; font-size:0.82rem;" oninput="filterManualContent(this.value)">
+        </div>
+        <span id="manualSearchCount" style="font-size:0.75rem; font-weight:700; color:var(--accent); display:none;"></span>
+        <button type="button" class="btn btn-secondary" style="font-size:0.8rem; white-space:nowrap;" onclick="printManualDocument()">
+          <i class="bi bi-printer"></i> Cetak / PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DOKUMEN 1: BUKU MANUAL PROBIS & SOP (MANUAL_BOOK_PROBIS.md) -->
+  <div id="doc-view-probis" class="manual-doc-view">
+    <div class="manual-layout">
+      <!-- Daftar Isi Kiri (Sticky) -->
+      <div class="card manual-toc-card">
+        <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:var(--accent); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+          <i class="bi bi-list-nested"></i> Daftar Isi Buku Manual
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-3); margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+          Sumber: <code>MANUAL_BOOK_PROBIS.md</code><br>
+          Diperbarui: <?= esc($manualBook['updated_at'] ?? '-') ?>
+        </div>
+        <nav class="manual-toc-nav">
+          <?php foreach (($manualBook['toc'] ?? []) as $item): ?>
+            <a href="#<?= esc($item['id']) ?>" class="manual-toc-link toc-lv<?= (int) $item['level'] ?>">
+              <?= esc($item['text']) ?>
+            </a>
+          <?php endforeach; ?>
+        </nav>
+      </div>
+
+      <!-- Isi Buku Manual Kanan -->
+      <div class="card manual-reader-card" id="reader-body-probis">
+        <?= $manualBook['html'] ?? '' ?>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. DOKUMEN 2: DOKUMENTASI TEKNIS & INSTALASI (README.md) -->
+  <div id="doc-view-readme" class="manual-doc-view" style="display:none;">
+    <div class="manual-layout">
+      <div class="card manual-toc-card">
+        <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:var(--accent); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+          <i class="bi bi-list-nested"></i> Daftar Isi Teknis (README)
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-3); margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+          Sumber: <code>README.md</code><br>
+          Diperbarui: <?= esc($readmeDoc['updated_at'] ?? '-') ?>
+        </div>
+        <nav class="manual-toc-nav">
+          <?php foreach (($readmeDoc['toc'] ?? []) as $item): ?>
+            <a href="#<?= esc($item['id']) ?>" class="manual-toc-link toc-lv<?= (int) $item['level'] ?>">
+              <?= esc($item['text']) ?>
+            </a>
+          <?php endforeach; ?>
+        </nav>
+      </div>
+
+      <div class="card manual-reader-card" id="reader-body-readme">
+        <?= $readmeDoc['html'] ?? '' ?>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. DOKUMEN 3: RIWAYAT PEMBARUAN LENGKAP (CHANGELOG.md) -->
+  <div id="doc-view-changelog" class="manual-doc-view" style="display:none;">
+    <div class="manual-layout">
+      <div class="card manual-toc-card">
+        <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:var(--accent); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+          <i class="bi bi-list-nested"></i> Daftar Versi Rilis
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-3); margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+          Sumber: <code>CHANGELOG.md</code><br>
+          Diperbarui: <?= esc($changelogDoc['updated_at'] ?? '-') ?>
+        </div>
+        <nav class="manual-toc-nav">
+          <?php foreach (($changelogDoc['toc'] ?? []) as $item): ?>
+            <a href="#<?= esc($item['id']) ?>" class="manual-toc-link toc-lv<?= (int) $item['level'] ?>">
+              <?= esc($item['text']) ?>
+            </a>
+          <?php endforeach; ?>
+        </nav>
+      </div>
+
+      <div class="card manual-reader-card" id="reader-body-changelog">
+        <?= $changelogDoc['html'] ?? '' ?>
+      </div>
+    </div>
+  </div>
+
+</div>
+
 <!-- Modal Changelog / Catatan Versi -->
 <div id="modalChangelog" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:20px;">
   <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; max-width:680px; width:100%; max-height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow-lg);">
@@ -1131,6 +1487,91 @@ function confirmPurgeSubmit() {
   }
 
   return confirm('PERINGATAN AKHIR:\nData pada kategori yang dicentang akan dihapus secara permanen untuk persiapan produksi.\n\nApakah Anda yakin sudah mengunduh Backup SQL dan ingin melanjutkan penghapusan?');
+}
+
+var activeManualDocKey = 'probis';
+
+function toggleAdminNotesForm() {
+  var form = document.getElementById('adminNotesForm');
+  if (!form) return;
+  form.style.display = (form.style.display === 'none') ? 'block' : 'none';
+}
+
+function switchManualDoc(docKey) {
+  activeManualDocKey = docKey;
+  var views = document.querySelectorAll('.manual-doc-view');
+  var btns  = document.querySelectorAll('.doc-subtab-btn');
+
+  views.forEach(function(el) { el.style.display = 'none'; });
+  btns.forEach(function(el) { el.classList.remove('active'); });
+
+  var targetView = document.getElementById('doc-view-' + docKey);
+  var targetBtn  = document.getElementById('btn-doc-' + docKey);
+
+  if (targetView) targetView.style.display = 'block';
+  if (targetBtn)  targetBtn.classList.add('active');
+
+  var searchInput = document.getElementById('manualSearchInput');
+  if (searchInput && searchInput.value.trim() !== '') {
+    filterManualContent(searchInput.value);
+  }
+}
+
+function filterManualContent(query) {
+  var q = (query || '').trim().toLowerCase();
+  var container = document.getElementById('reader-body-' + activeManualDocKey);
+  var countEl   = document.getElementById('manualSearchCount');
+  if (!container) return;
+
+  var blocks = container.querySelectorAll('h1, h2, h3, h4, p, li, tr, blockquote, pre');
+  if (q === '') {
+    blocks.forEach(function(el) {
+      el.style.backgroundColor = '';
+      el.style.outline = '';
+    });
+    if (countEl) countEl.style.display = 'none';
+    return;
+  }
+
+  var matchCount = 0;
+  var firstMatch = null;
+  blocks.forEach(function(el) {
+    var txt = (el.textContent || '').toLowerCase();
+    if (txt.indexOf(q) !== -1) {
+      matchCount++;
+      el.style.backgroundColor = 'rgba(250, 204, 21, 0.18)';
+      el.style.outline = '1px solid rgba(234, 179, 8, 0.45)';
+      if (!firstMatch) firstMatch = el;
+    } else {
+      el.style.backgroundColor = '';
+      el.style.outline = '';
+    }
+  });
+
+  if (countEl) {
+    countEl.style.display = 'inline-block';
+    countEl.textContent = matchCount + ' cocok';
+  }
+  if (firstMatch) {
+    firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function printManualDocument() {
+  var container = document.getElementById('reader-body-' + activeManualDocKey);
+  if (!container) return;
+
+  var win = window.open('', '_blank', 'width=960,height=800');
+  if (!win) {
+    window.print();
+    return;
+  }
+  win.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Buku Manual & SOP - PW-PAYROLL Pemprov Kalsel</title>');
+  win.document.write('<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#111827;padding:24px 36px;font-size:11pt;} h1,h2,h3{color:#1e3a8a;} h2{border-bottom:2px solid #cbd5e1;padding-bottom:6px;margin-top:24px;} table{width:100%;border-collapse:collapse;margin:12px 0;font-size:9.5pt;} th,td{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:top;} th{background:#f1f5f9;} pre,code{background:#f8fafc;border:1px solid #e2e8f0;padding:2px 5px;border-radius:4px;font-family:monospace;font-size:9pt;} pre{padding:12px;overflow-x:auto;} blockquote{border-left:4px solid #2563eb;padding:8px 14px;background:#eff6ff;margin:12px 0;}</style>');
+  win.document.write('</head><body>');
+  win.document.write(container.innerHTML);
+  win.document.write('<script>window.onload=function(){window.print();};<\/script></body></html>');
+  win.document.close();
 }
 </script>
 <?= $this->endSection() ?>

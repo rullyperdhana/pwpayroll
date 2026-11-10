@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\MarkdownViewer;
 use App\Libraries\SystemUpdater;
 use App\Models\SystemSettingModel;
 
@@ -16,7 +17,7 @@ class SettingController extends BaseController
 
         $model     = new SystemSettingModel();
         $activeTab = trim((string) $this->request->getGet('tab')) ?: 'policy';
-        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system'];
+        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system', 'manual'];
         if (! in_array($activeTab, $validTabs, true)) {
             $activeTab = 'policy';
         }
@@ -26,7 +27,7 @@ class SettingController extends BaseController
         $check   = $updater->checkForUpdates();
 
         return $this->render('settings/index', [
-            'title'        => 'Pengaturan Sistem, Pembaruan & Backup Database',
+            'title'        => 'Pengaturan Sistem, Pembaruan & Buku Manual',
             'activeMenu'   => 'settings',
             'activeTab'    => $activeTab,
             'settings'     => $model->getMap(),
@@ -39,6 +40,9 @@ class SettingController extends BaseController
             'recentLogs'   => session()->getFlashdata('update_logs') ?: [],
             'webhookUrl'   => site_url('system-update/webhook'),
             'cleanerStats' => $this->getDataCleanerStats(),
+            'manualBook'   => MarkdownViewer::renderFile(ROOTPATH . 'MANUAL_BOOK_PROBIS.md'),
+            'readmeDoc'    => MarkdownViewer::renderFile(ROOTPATH . 'README.md'),
+            'changelogDoc' => MarkdownViewer::renderFile(ROOTPATH . 'CHANGELOG.md'),
         ]);
     }
 
@@ -49,7 +53,7 @@ class SettingController extends BaseController
         }
 
         $activeTab = trim((string) $this->request->getPost('active_tab')) ?: 'policy';
-        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system'];
+        $validTabs = ['policy', 'branding', 'whatsapp', 'update', 'system', 'manual'];
         if (! in_array($activeTab, $validTabs, true)) {
             $activeTab = 'policy';
         }
@@ -73,6 +77,7 @@ class SettingController extends BaseController
             'wa_template_gaji',
             'wa_template_thr',
             'wa_template_gaji13',
+            'admin_manual_notes',
         ];
 
         $updated = [];

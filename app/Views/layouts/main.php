@@ -180,8 +180,11 @@
       </a>
       <?php endif; ?>
       <?php if ($canAccess('settings')): ?>
-      <a href="<?= site_url('settings') ?>" class="nav-item <?= ($activeMenu ?? '') === 'settings' ? 'active' : '' ?>">
+      <a href="<?= site_url('settings') ?>" class="nav-item <?= (($activeMenu ?? '') === 'settings' && ($activeTab ?? '') !== 'manual') ? 'active' : '' ?>">
         <i class="bi bi-sliders"></i> <span>Pengaturan &amp; Backup</span>
+      </a>
+      <a href="<?= site_url('settings?tab=manual') ?>" class="nav-item <?= (($activeMenu ?? '') === 'settings' && ($activeTab ?? '') === 'manual') ? 'active' : '' ?>">
+        <i class="bi bi-book-half"></i> <span>Buku Manual &amp; SOP</span>
       </a>
       <?php endif; ?>
       <?php endif; ?>

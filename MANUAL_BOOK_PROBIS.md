@@ -659,6 +659,12 @@ Setelah rangkaian pengujian fungsional (*User Acceptance Test*) selesai mengguna
 3. **Pengaman Konfirmasi Berlapis**:
    - Mewajibkan pengisian **Kode Otorisasi Keamanan Khusus** secara eksplisit untuk mencegah penghapusan oleh pihak yang tidak berkepentingan.
 
+### 9.7 Buku Manual Digital Terintegrasi & Catatan Operasional Admin (In-App Documentation)
+Seluruh naskah **Buku Manual Proses Bisnis & SOP (`MANUAL_BOOK_PROBIS.md`)**, **Dokumentasi Teknis (`README.md`)**, dan **Riwayat Pembaruan (`CHANGELOG.md`)** tertanam langsung di dalam aplikasi pada menu **Pengaturan & Backup &rarr; Tab 6: Buku Manual & SOP** (`/settings?tab=manual`):
+1. **Akses Tanpa Perlu Membuka GitHub**: Administrator dapat membaca seluruh panduan SOP, rumus perhitungan pajak/BPJS, dan panduan troubleshooting langsung dari antarmuka aplikasi.
+2. **Pencarian Instan & Daftar Isi Interaktif**: Dilengkapi fitur pencarian kata kunci real-time, navigasi bab cepat, serta tombol cetak Buku Manual (A4/PDF).
+3. **Catatan Internal Admin (Admin Sticky Notes)**: Menyediakan lembar catatan khusus di dalam aplikasi bagi Administrator untuk menyimpan pengingat operasional, jadwal rekonsiliasi daerah, atau catatan khusus internal.
+
 ---
 
 ## BAB X: MANAJEMEN RISIKO, TROUBLESHOOTING & FAQ

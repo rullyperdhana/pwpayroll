@@ -36,6 +36,9 @@
     </button>
     <?php endif; ?>
     <?php if ($isSuper): ?>
+    <a href="<?= site_url('pegawai/koreksi-nip') ?>" class="btn btn-outline-warning" style="font-weight:700;">
+      <i class="bi bi-person-vcard"></i> Koreksi NIP
+    </a>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('importExcelModal').classList.add('show')">
       <i class="bi bi-file-earmark-arrow-up"></i> Import Excel (.xlsx)
     </button>
@@ -157,6 +160,12 @@
                   'tmt_pensiun'     => $p['tmt_pensiun'] ?? ($p['tgl_nonaktif'] ?? ''),
                   'file_sk_pensiun' => $p['file_sk_pensiun'] ?? '',
               ];
+              $koreksiPayload = [
+                  'id'        => (int) $p['id'],
+                  'nama'      => $p['nama'],
+                  'nip'       => $p['nip'],
+                  'nama_skpd' => $p['nama_skpd'] ?: $p['skpd'],
+              ];
           ?>
           <tr style="<?= $stAkt !== 'Aktif' ? 'opacity:0.68;' : '' ?>">
             <td><?= $startNo + $idx ?></td>
@@ -219,6 +228,12 @@
             <td class="text-right" style="font-weight:700; color:var(--success);"><?= rupiah($net) ?></td>
             <td class="text-center">
               <div style="display:inline-flex; gap:5px;">
+                <?php if ($isSuper): ?>
+                  <button type="button" class="btn btn-sm btn-outline-warning" title="Koreksi NIP (Khusus Admin / Superadmin)"
+                    onclick='openKoreksiNipModal(<?= json_encode($koreksiPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                    <i class="bi bi-person-vcard"></i>
+                  </button>
+                <?php endif; ?>
                 <button type="button" class="btn btn-sm btn-secondary" title="Mutasi SKPD / Ubah Status Keaktifan"
                   onclick='openMutasiModal(<?= json_encode($mutPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="bi bi-arrow-left-right"></i>
@@ -358,9 +373,6 @@
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
         <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
       </div>
-    </form>
-  </div>
-</div>
     </form>
   </div>
 </div>
@@ -508,6 +520,91 @@
     </form>
   </div>
 </div>
+
+<!-- Modal Koreksi NIP Pegawai (Khusus Admin / Superadmin) -->
+<div class="modal-backdrop" id="koreksiNipModal">
+  <div class="modal-box" style="max-width:620px;">
+    <form action="<?= site_url('pegawai/update-nip') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <input type="hidden" name="id" id="kn_modal_id" value="0">
+      <input type="hidden" name="redirect_url" value="/pegawai">
+      
+      <div class="modal-header">
+        <span style="display:flex; align-items:center; gap:8px;">
+          <i class="bi bi-person-vcard" style="color:var(--accent);"></i> Koreksi NIP Pegawai
+        </span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('koreksiNipModal').classList.remove('show')">✕</button>
+      </div>
+      
+      <div class="modal-body">
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px;">
+          <div style="font-weight:700; font-size:0.95rem;" id="kn_modal_nama">-</div>
+          <div style="font-size:0.78rem; color:var(--text-3);" id="kn_modal_skpd">-</div>
+        </div>
+
+        <!-- Realisasi Belanja Warning / Summary Box -->
+        <div id="kn_modal_realisasi_box" style="margin-bottom:14px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:6px; padding:10px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#1E40AF; text-transform:uppercase;">
+              <i class="bi bi-cash-coin"></i> Status Realisasi Belanja Terkait
+            </span>
+            <span class="badge" style="background:#DBEAFE; color:#1E40AF; font-weight:800; font-size:0.72rem;" id="kn_modal_realisasi_badge">
+              Memeriksa...
+            </span>
+          </div>
+          <div style="font-size:0.8rem; color:#1E3A8A;" id="kn_modal_realisasi_text">
+            Sedang memeriksa riwayat SP2D gaji/THR/gaji13...
+          </div>
+          <div style="font-size:0.72rem; color:#3B82F6; margin-top:3px;">
+            <i class="bi bi-shield-check"></i> Seluruh riwayat realisasi belanja yang pernah cair tetap aman dan otomatis tersambung ke NIP baru.
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">NIP Saat Ini</label>
+            <input type="text" id="kn_modal_nip_lama" class="form-control" readonly style="background:var(--field); font-weight:700; cursor:not-allowed;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">NIP Baru (18 Digit) <span style="color:var(--error);">*</span></label>
+            <input type="text" name="nip_baru" id="kn_modal_nip_baru" class="form-control" required placeholder="Contoh: 198501012024211001" style="font-weight:700; letter-spacing:0.5px;">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nomor SK / Pertek BKN <span style="color:var(--error);">*</span></label>
+            <input type="text" name="no_sk_bkn" id="kn_modal_no_sk" class="form-control" required placeholder="Contoh: 1234/B-KP.01.01/SD/D/2026">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tanggal SK Penetapan</label>
+            <input type="date" name="tgl_sk_bkn" id="kn_modal_tgl_sk" class="form-control" value="<?= date('Y-m-d') ?>">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Alasan Resmi Perubahan NIP <span style="color:var(--error);">*</span></label>
+          <textarea name="alasan" id="kn_modal_alasan" class="form-control" rows="2" required placeholder="Jelaskan alasan resmi (misal: Perbaikan penetapan BKN Kanreg VIII)..."></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Unggah Berkas SK BKN (PDF / Gambar - Opsional)</label>
+          <input type="file" name="berkas_sk_nip" id="kn_modal_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+          <div style="font-size:0.72rem; color:var(--text-3); margin-top:2px;">
+            Maks. 10 MB. Arsip digital audit kepegawaian.
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('koreksiNipModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-warning" style="font-weight:700;" onclick="return confirm('Apakah Anda yakin ingin memproses koreksi NIP pegawai ini? Data riwayat belanja akan tetap utuh.');">
+          <i class="bi bi-check2-circle"></i> Eksekusi Koreksi NIP
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 <?php endif; ?>
 <?= $this->endSection() ?>
 
@@ -551,6 +648,49 @@ function openMutasiModal(p) {
 
   syncMutasiForm();
   document.getElementById('mutasiModal').classList.add('show');
+}
+
+function openKoreksiNipModal(p) {
+  var modal = document.getElementById('koreksiNipModal');
+  if (!modal) return;
+
+  document.getElementById('kn_modal_id').value = p.id;
+  document.getElementById('kn_modal_nama').textContent = p.nama;
+  document.getElementById('kn_modal_skpd').textContent = (p.nama_skpd || '-') + ' · Status: ' + (p.status_aktif || '-');
+  document.getElementById('kn_modal_nip_lama').value = p.nip;
+  document.getElementById('kn_modal_nip_baru').value = '';
+  document.getElementById('kn_modal_no_sk').value = '';
+  document.getElementById('kn_modal_tgl_sk').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('kn_modal_alasan').value = '';
+  document.getElementById('kn_modal_file').value = '';
+
+  var badge = document.getElementById('kn_modal_realisasi_badge');
+  var text = document.getElementById('kn_modal_realisasi_text');
+  badge.textContent = 'Memeriksa...';
+  text.innerHTML = '<span style="color:#6B7280;"><i class="bi bi-hourglass-split"></i> Memeriksa riwayat realisasi belanja pegawai...</span>';
+
+  modal.classList.add('show');
+
+  fetch('<?= site_url("pegawai/cek-realisasi") ?>/' + p.id)
+    .then(function(res) { return res.json(); })
+    .then(function(res) {
+      if (res && res.success && res.summary) {
+        var s = res.summary;
+        badge.textContent = s.total_realisasi + ' Transaksi';
+        if (s.total_realisasi > 0) {
+          text.innerHTML = 'Pegawai ini memiliki <strong>' + s.total_realisasi + ' riwayat realisasi belanja</strong> dengan total pencairan <strong>' + s.total_nominal_formatted + '</strong>.';
+        } else {
+          text.innerHTML = '<span style="color:#059669;"><i class="bi bi-check-circle"></i> Belum ada riwayat pencairan belanja (SP2D) untuk pegawai ini.</span>';
+        }
+      } else {
+        badge.textContent = 'Status OK';
+        text.textContent = 'Riwayat belanja aman.';
+      }
+    })
+    .catch(function(err) {
+      badge.textContent = 'Siap Diproses';
+      text.textContent = 'Sistem siap memproses koreksi NIP.';
+    });
 }
 </script>
 <?= $this->endSection() ?>

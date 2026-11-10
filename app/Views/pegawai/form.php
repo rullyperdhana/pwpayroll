@@ -36,7 +36,21 @@
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">NIP PPPK-PW <span style="color:var(--error);">*</span></label>
-        <input type="text" name="nip" class="form-control" required value="<?= esc(old('nip', $p['nip'] ?? '')) ?>" placeholder="18 digit NIP">
+        <?php if (! empty($p['id'])): ?>
+          <div style="display:flex; gap:6px;">
+            <input type="text" name="nip" class="form-control" readonly value="<?= esc(old('nip', $p['nip'] ?? '')) ?>" style="background:var(--field); font-weight:700; cursor:not-allowed;" title="NIP terkunci. Gunakan tombol Koreksi NIP untuk memperbarui NIP.">
+            <?php if (! empty($isSuper)): ?>
+              <a href="<?= site_url('pegawai/koreksi-nip?id=' . $p['id']) ?>" class="btn btn-warning" style="white-space:nowrap;" title="Koreksi NIP resmi berdasar SK BKN">
+                <i class="bi bi-person-vcard"></i> Koreksi NIP
+              </a>
+            <?php endif; ?>
+          </div>
+          <div style="font-size:0.73rem; color:var(--text-3); margin-top:3px;">
+            <i class="bi bi-lock-fill" style="color:var(--warning);"></i> NIP terkunci demi integritas historis realisasi belanja. Koreksi NIP hanya dapat diproses oleh Admin/Superadmin melalui fitur <strong>Koreksi NIP</strong>.
+          </div>
+        <?php else: ?>
+          <input type="text" name="nip" class="form-control" required value="<?= esc(old('nip', '')) ?>" placeholder="18 digit NIP">
+        <?php endif; ?>
       </div>
       <div class="form-group">
         <label class="form-label">Nama Lengkap (Beserta Gelar) <span style="color:var(--error);">*</span></label>

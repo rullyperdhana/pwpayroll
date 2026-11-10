@@ -53,6 +53,10 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('mutasi', 'PegawaiController::mutasiIndex');
     $routes->post('pegawai/mutasi', 'PegawaiController::processMutasi');
     $routes->get('pegawai/sk-pensiun/(:segment)', 'PegawaiController::downloadSkPensiun/$1');
+    $routes->get('pegawai/koreksi-nip', 'PegawaiController::koreksiNipIndex');
+    $routes->get('pegawai/cek-realisasi/(:num)', 'PegawaiController::cekRealisasiJson/$1');
+    $routes->post('pegawai/update-nip', 'PegawaiController::updateNip');
+    $routes->get('pegawai/download-sk-nip/(:segment)', 'PegawaiController::downloadSkNip/$1');
 
     // Pembayaran Gaji Bulanan (Rutin), Workflow SP2D & CMS Bank Kalsel
     $routes->get('payment', 'PaymentController::index');

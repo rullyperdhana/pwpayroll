@@ -945,6 +945,35 @@ CREATE TABLE `riwayat_mutasi_pegawai` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table structure for table `nip_change_logs`
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `nip_change_logs`;
+CREATE TABLE `nip_change_logs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `employee_id` int NOT NULL,
+  `nip_lama` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nip_baru` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_pegawai` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `skpd_id` int DEFAULT NULL,
+  `nama_skpd` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `alasan` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `no_sk_bkn` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tgl_sk_bkn` date DEFAULT NULL,
+  `berkas_sk` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `jumlah_realisasi_terkait` int NOT NULL DEFAULT 0,
+  `detail_realisasi` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `changed_by_user_id` int NOT NULL,
+  `changed_by_username` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_nip_change_emp` (`employee_id`),
+  KEY `idx_nip_change_old` (`nip_lama`),
+  KEY `idx_nip_change_new` (`nip_baru`),
+  KEY `idx_nip_change_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table structure for table `rka_settings`
 -- --------------------------------------------------------
 DROP TABLE IF EXISTS `rka_settings`;

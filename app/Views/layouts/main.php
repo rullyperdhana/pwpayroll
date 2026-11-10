@@ -89,6 +89,11 @@
         <i class="bi bi-arrow-left-right"></i> <span>Mutasi &amp; Status BUP</span>
       </a>
       <?php endif; ?>
+      <?php if ($isSuper): ?>
+      <a href="<?= site_url('pegawai/koreksi-nip') ?>" class="nav-item <?= ($activeMenu ?? '') === 'koreksi-nip' ? 'active' : '' ?>">
+        <i class="bi bi-person-vcard"></i> <span>Koreksi NIP Pegawai</span>
+      </a>
+      <?php endif; ?>
       <?php endif; ?>
 
       <!-- 3. PENGGAJIAN (PAYROLL) -->

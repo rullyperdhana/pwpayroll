@@ -6,6 +6,7 @@ use App\Libraries\AuditLogger;
 use App\Libraries\PegawaiExcelImporter;
 use App\Libraries\TaxCalculator;
 use App\Models\MutasiModel;
+use App\Models\NipChangeLogModel;
 use App\Models\PegawaiModel;
 use App\Models\SkpdModel;
 use ZipArchive;
@@ -134,6 +135,14 @@ class PegawaiController extends BaseController
             }
             if (! $this->canAccessSkpd((int) $existing['idskpd'])) {
                 return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+            }
+
+            // Keamanan Integritas NIP: NIP pegawai terdaftar tidak boleh diubah melalui form edit reguler
+            if ((string) $existing['nip'] !== $nip) {
+                if ($this->isSuper) {
+                    return redirect()->back()->withInput()->with('error', 'Perubahan NIP pegawai harus diproses melalui menu resmi "Koreksi NIP" dengan menyertakan dasar SK BKN.');
+                }
+                $nip = (string) $existing['nip'];
             }
         }
 
@@ -1054,6 +1063,360 @@ class PegawaiController extends BaseController
             'skpdRows'    => $skpdRows,
             'topSkpd'     => $topSkpd,
             'totalActive' => (int) ($macro['total_aktif'] ?? 0),
+        ];
+    }
+
+    /**
+     * Halaman Khusus Admin / Superadmin: Koreksi NIP Pegawai & Riwayat Log Perubahan.
+     */
+    public function koreksiNipIndex()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Fitur Koreksi NIP hanya dapat diakses oleh Admin / Superadmin.');
+        }
+
+        $pegModel       = new PegawaiModel();
+        $skpdModel      = new SkpdModel();
+        $changeLogModel = new NipChangeLogModel();
+
+        $selectedId   = (int) ($this->request->getGet('id') ?: 0);
+        $searchLog    = trim((string) $this->request->getGet('q_log')) ?: null;
+        $selectedEmp  = null;
+        $realisasiEmp = null;
+
+        if ($selectedId > 0) {
+            $selectedEmp = $pegModel->find($selectedId);
+            if ($selectedEmp) {
+                $skpdRow                  = $skpdModel->find((int) $selectedEmp['idskpd']);
+                $selectedEmp['nama_skpd'] = $skpdRow['nama_skpd'] ?? $selectedEmp['skpd'];
+                $realisasiEmp             = $this->getRealisasiSummary($selectedId);
+            }
+        }
+
+        $logs = $changeLogModel->getLogs($searchLog, 20);
+
+        return $this->render('pegawai/koreksi_nip', [
+            'title'        => 'Koreksi NIP Pegawai (Otoritas Khusus Admin)',
+            'activeMenu'   => 'koreksi-nip',
+            'selectedEmp'  => $selectedEmp,
+            'realisasiEmp' => $realisasiEmp,
+            'logs'         => $logs,
+            'pager'        => $changeLogModel->pager,
+            'searchLog'    => $searchLog,
+            'allSkpdList'  => $skpdModel->getOrderedForDropdown(),
+        ]);
+    }
+
+    /**
+     * AJAX Endpoint: Cek ringkasan riwayat realisasi belanja pegawai.
+     */
+    public function cekRealisasiJson(int $employeeId)
+    {
+        if (! $this->isSuper) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Akses ditolak']);
+        }
+
+        $pegModel = new PegawaiModel();
+        $emp      = $pegModel->find($employeeId);
+        if (! $emp) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Pegawai tidak ditemukan']);
+        }
+
+        $summary = $this->getRealisasiSummary($employeeId);
+        return $this->response->setJSON([
+            'employee'  => [
+                'id'      => (int) $emp['id'],
+                'nama'    => $emp['nama'],
+                'nip'     => $emp['nip'],
+                'skpd'    => $emp['skpd'],
+                'jabatan' => $emp['jabatan'],
+            ],
+            'realisasi' => $summary,
+        ]);
+    }
+
+    /**
+     * Proses Pembaruan / Koreksi NIP Pegawai (Admin / Superadmin Only).
+     */
+    public function updateNip()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat melakukan koreksi NIP.');
+        }
+
+        $id       = (int) $this->request->getPost('id');
+        $nipBaru  = preg_replace('/\s+/', '', (string) $this->request->getPost('nip_baru'));
+        $noSkBkn  = trim((string) $this->request->getPost('no_sk_bkn'));
+        $tglSkBkn = trim((string) $this->request->getPost('tgl_sk_bkn')) ?: null;
+        $alasan   = trim((string) $this->request->getPost('alasan'));
+
+        if ($id <= 0 || $nipBaru === '' || $noSkBkn === '' || $alasan === '') {
+            return redirect()->back()->withInput()->with('error', 'Semua kolom bertanda bintang (Pegawai, NIP Baru, Nomor SK BKN, dan Alasan) wajib diisi.');
+        }
+
+        $pegModel = new PegawaiModel();
+        $emp      = $pegModel->find($id);
+        if (! $emp) {
+            return redirect()->back()->with('error', 'Data pegawai tidak ditemukan.');
+        }
+
+        $nipLama = (string) $emp['nip'];
+        if ($nipLama === $nipBaru) {
+            return redirect()->back()->withInput()->with('error', 'NIP Baru tidak boleh sama persis dengan NIP saat ini.');
+        }
+
+        // Cek duplikasi NIP pada pegawai lain
+        $duplicate = $pegModel->where('nip', $nipBaru)->where('id !=', $id)->first();
+        if ($duplicate) {
+            return redirect()->back()->withInput()->with('error', "NIP {$nipBaru} sudah digunakan oleh pegawai lain: {$duplicate['nama']} (SKPD: {$duplicate['skpd']}).");
+        }
+
+        // Upload berkas bukti SK jika diunggah
+        $uploadedSkNip = null;
+        $fileSk        = $this->request->getFile('berkas_sk_nip');
+        if ($fileSk && $fileSk->isValid() && ! $fileSk->hasMoved()) {
+            $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (! in_array($fileSk->getMimeType(), $allowedMimes, true)) {
+                return redirect()->back()->withInput()->with('error', 'Format berkas SK tidak valid. Harap gunakan format PDF, JPG, atau PNG.');
+            }
+            if ($fileSk->getSizeByUnit('mb') > 10) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran berkas SK melebihi 10 MB.');
+            }
+
+            $uploadDir = FCPATH . 'uploads/sk_nip/';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $cleanNip      = preg_replace('/[^0-9A-Za-z]/', '', $nipBaru);
+            $uploadedSkNip = 'SK_NIP_' . $cleanNip . '_' . time() . '.' . $fileSk->getExtension();
+            $fileSk->move($uploadDir, $uploadedSkNip);
+        }
+
+        // Kumpulkan data riwayat realisasi belanja terkait
+        $realisasi = $this->getRealisasiSummary($id);
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        // 1. Update NIP di master pegawai_pw
+        $db->table('pegawai_pw')->where('id', $id)->update([
+            'nip'        => $nipBaru,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // 2. Update riwayat mutasi
+        $db->table('riwayat_mutasi_pegawai')->where('pegawai_id', $id)->update([
+            'nip' => $nipBaru,
+        ]);
+
+        // 3. Update bank account logs & submissions
+        $db->table('bank_account_logs')->where('employee_id', $id)->update([
+            'nip' => $nipBaru,
+        ]);
+        $db->table('bank_account_submissions')->where('employee_id', $id)->update([
+            'nip' => $nipBaru,
+        ]);
+
+        // 4. Update username portal akun pegawai jika pernah dibuat
+        $db->table('users')
+            ->groupStart()
+                ->where('username', 'portal:' . $nipLama)
+                ->orWhere('username', 'portal:' . substr($nipLama, 0, 30))
+            ->groupEnd()
+            ->update([
+                'username' => 'portal:' . substr($nipBaru, 0, 30),
+            ]);
+
+        // 5. Catat log perubahan NIP permanen
+        $skpdModel = new SkpdModel();
+        $skpdRow   = $skpdModel->find((int) $emp['idskpd']);
+        $namaSkpd  = $skpdRow['nama_skpd'] ?? $emp['skpd'];
+
+        (new NipChangeLogModel())->insert([
+            'employee_id'              => $id,
+            'nip_lama'                 => $nipLama,
+            'nip_baru'                 => $nipBaru,
+            'nama_pegawai'             => $emp['nama'],
+            'skpd_id'                  => (int) $emp['idskpd'],
+            'nama_skpd'                => $namaSkpd,
+            'alasan'                   => $alasan,
+            'no_sk_bkn'                => $noSkBkn,
+            'tgl_sk_bkn'               => $tglSkBkn,
+            'berkas_sk'                => $uploadedSkNip,
+            'jumlah_realisasi_terkait' => (int) $realisasi['count'],
+            'detail_realisasi'         => json_encode($realisasi['items'], JSON_UNESCAPED_UNICODE),
+            'changed_by_user_id'       => (int) ($this->session->get('user_id') ?? 0),
+            'changed_by_username'      => (string) ($this->session->get('username') ?? 'admin'),
+            'ip_address'               => (string) $this->request->getIPAddress(),
+            'created_at'               => date('Y-m-d H:i:s'),
+        ]);
+
+        // 6. Catat riwayat mutasi / perubahan administrasi
+        (new MutasiModel())->insert([
+            'pegawai_id'      => $id,
+            'nip'             => $nipBaru,
+            'nama_pegawai'    => $emp['nama'],
+            'jenis_perubahan' => 'Koreksi NIP Resmi BKN',
+            'dari_skpd_id'    => (int) $emp['idskpd'],
+            'ke_skpd_id'      => (int) $emp['idskpd'],
+            'status_sebelum'  => 'NIP Lama: ' . $nipLama,
+            'status_sesudah'  => 'NIP Baru: ' . $nipBaru,
+            'no_sk'           => $noSkBkn,
+            'tgl_efektif'     => $tglSkBkn ?: date('Y-m-d'),
+            'keterangan'      => "Koreksi NIP oleh Admin: {$alasan} (Terkait {$realisasi['count']} realisasi belanja)",
+            'created_by'      => (int) $this->session->get('user_id'),
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+
+        // 7. Catat audit trail global
+        AuditLogger::log(
+            'KOREKSI_NIP',
+            "Koreksi NIP {$emp['nama']} dari {$nipLama} menjadi {$nipBaru}. Dasar SK: {$noSkBkn}. Realisasi belanja terkait: {$realisasi['count']}",
+            'pegawai_pw',
+            $id,
+            ['nip' => $nipLama],
+            ['nip' => $nipBaru]
+        );
+
+        $db->transComplete();
+
+        $realisasiNote = $realisasi['count'] > 0
+            ? " dan {$realisasi['count']} riwayat realisasi belanja (Rp " . number_format($realisasi['total_nominal'], 0, ',', '.') . ") tetap terjaga utuh."
+            : ".";
+
+        $redirectUrl = trim((string) $this->request->getPost('redirect_url'));
+        if ($redirectUrl === '' || ! str_starts_with($redirectUrl, '/')) {
+            $redirectUrl = '/pegawai/koreksi-nip';
+        }
+
+        return redirect()->to($redirectUrl)->with(
+            'success',
+            "NIP pegawai <strong>{$emp['nama']}</strong> berhasil diperbarui menjadi <code>{$nipBaru}</code>{$realisasiNote}"
+        );
+    }
+
+    /**
+     * Unduh Berkas SK BKN Koreksi NIP.
+     */
+    public function downloadSkNip(string $filename)
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+        }
+
+        $filename = basename($filename);
+        $filepath = FCPATH . 'uploads/sk_nip/' . $filename;
+        if (! is_file($filepath)) {
+            return redirect()->back()->with('error', 'Berkas SK tidak ditemukan di server.');
+        }
+
+        return $this->response->download($filepath, null);
+    }
+
+    /**
+     * Mengumpulkan ringkasan seluruh riwayat pembayaran gaji/THR/gaji13/susulan seorang pegawai.
+     */
+    protected function getRealisasiSummary(int $employeeId): array
+    {
+        $db           = \Config\Database::connect();
+        $items        = [];
+        $totalNominal = 0.0;
+        $namaBulan    = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        // 1. Gaji Bulanan Rutin
+        $gajiRows = $db->table('tb_payment_detail d')
+            ->select('d.gaji_pokok, d.total_amount, p.month, p.year, p.payment_date, p.workflow_status, p.no_sp2d, p.tgl_sp2d')
+            ->join('tb_payment p', 'p.id = d.payment_id')
+            ->where('d.employee_id', $employeeId)
+            ->orderBy('p.year', 'DESC')
+            ->orderBy('p.month', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($gajiRows as $gr) {
+            $nom           = (float) ($gr['total_amount'] ?? $gr['gaji_pokok']);
+            $totalNominal += $nom;
+            $m             = (int) ($gr['month'] ?? 0);
+            $items[]       = [
+                'kategori'  => 'Gaji Bulanan',
+                'periode'   => ($namaBulan[$m] ?? "Bulan {$m}") . ' ' . $gr['year'],
+                'tgl_bayar' => $gr['payment_date'],
+                'nominal'   => $nom,
+                'status'    => $gr['workflow_status'],
+                'no_sp2d'   => $gr['no_sp2d'] ?: '-',
+            ];
+        }
+
+        // 2. THR Keagamaan
+        $thrRows = $db->table('tb_thr_detail d')
+            ->select('d.total_amount, t.year, t.payment_date, t.workflow_status, t.no_sp2d')
+            ->join('tb_thr t', 't.id = d.thr_id')
+            ->where('d.employee_id', $employeeId)
+            ->orderBy('t.year', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($thrRows as $tr) {
+            $nom           = (float) $tr['total_amount'];
+            $totalNominal += $nom;
+            $items[]       = [
+                'kategori'  => 'THR Keagamaan',
+                'periode'   => 'Tahun ' . $tr['year'],
+                'tgl_bayar' => $tr['payment_date'],
+                'nominal'   => $nom,
+                'status'    => $tr['workflow_status'],
+                'no_sp2d'   => $tr['no_sp2d'] ?: '-',
+            ];
+        }
+
+        // 3. Gaji-13
+        $g13Rows = $db->table('tb_gaji13_detail d')
+            ->select('d.total_amount, g.year, g.payment_date, g.workflow_status, g.no_sp2d')
+            ->join('tb_gaji13 g', 'g.id = d.gaji13_id')
+            ->where('d.employee_id', $employeeId)
+            ->orderBy('g.year', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($g13Rows as $gr) {
+            $nom           = (float) $gr['total_amount'];
+            $totalNominal += $nom;
+            $items[]       = [
+                'kategori'  => 'Gaji Ke-13',
+                'periode'   => 'Tahun ' . $gr['year'],
+                'tgl_bayar' => $gr['payment_date'],
+                'nominal'   => $nom,
+                'status'    => $gr['workflow_status'],
+                'no_sp2d'   => $gr['no_sp2d'] ?: '-',
+            ];
+        }
+
+        // 4. Gaji Susulan
+        $susulanRows = $db->table('tb_gaji_susulan_detail d')
+            ->select('d.total_amount, d.periode_month, d.periode_year, s.created_at, s.no_sp2d')
+            ->join('tb_gaji_susulan s', 's.id = d.susulan_id')
+            ->where('d.employee_id', $employeeId)
+            ->get()
+            ->getResultArray();
+
+        foreach ($susulanRows as $sr) {
+            $nom           = (float) $sr['total_amount'];
+            $totalNominal += $nom;
+            $m             = (int) ($sr['periode_month'] ?? 0);
+            $items[]       = [
+                'kategori'  => 'Gaji Susulan',
+                'periode'   => ($namaBulan[$m] ?? "Bulan {$m}") . ' ' . $sr['periode_year'],
+                'tgl_bayar' => substr((string) $sr['created_at'], 0, 10),
+                'nominal'   => $nom,
+                'status'    => 'sp2d',
+                'no_sp2d'   => $sr['no_sp2d'] ?: '-',
+            ];
+        }
+
+        return [
+            'count'         => count($items),
+            'total_nominal' => $totalNominal,
+            'items'         => $items,
         ];
     }
 }

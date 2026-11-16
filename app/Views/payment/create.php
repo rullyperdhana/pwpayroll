@@ -64,15 +64,15 @@
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Nama Penerima pada Kwitansi</label>
-        <input type="text" name="nama_penerima" id="f_penerima" class="form-control" placeholder="Otomatis terisi dari Bendahara SKPD">
+        <input type="text" name="nama_penerima" id="f_penerima" class="form-control" placeholder="Otomatis dari perwakilan pegawai penerima">
       </div>
       <div class="form-group">
         <label class="form-label">Jabatan Penerima pada Kwitansi</label>
-        <input type="text" name="jabatan_penerima" id="f_jab_penerima" class="form-control" placeholder="Contoh: Bendahara Pengeluaran">
+        <input type="text" name="jabatan_penerima" id="f_jab_penerima" class="form-control" placeholder="Contoh: Penata Layanan Operasional">
       </div>
       <div class="form-group">
         <label class="form-label">Catatan / Uraian Kwitansi (Opsional)</label>
-        <input type="text" name="notes" id="f_notes" class="form-control" placeholder="Pembayaran Gaji PPPK Paruh Waktu...">
+        <input type="text" name="notes" id="f_notes" class="form-control" placeholder="Honorarium Paruh Waktu ub. ...">
       </div>
     </div>
 
@@ -254,11 +254,12 @@
         document.getElementById('bgUsed').textContent = fmtIDR(curBudget.realisasi);
         document.getElementById('bgSisa').textContent = fmtIDR(curBudget.sisa);
 
-        if (res.repSetting) {
+        if (res.employees && res.employees.length > 0) {
+          var firstEmp = res.employees.find(function (x) { return !x.paid_in; }) || res.employees[0];
           var pen = document.getElementById('f_penerima');
           var jab = document.getElementById('f_jab_penerima');
-          if (!pen.value && res.repSetting.nama_bendahara) pen.value = res.repSetting.nama_bendahara;
-          if (!jab.value && res.repSetting.jabatan_bendahara) jab.value = res.repSetting.jabatan_bendahara;
+          if (!pen.value && firstEmp.nama) pen.value = firstEmp.nama;
+          if (!jab.value && firstEmp.jabatan) jab.value = firstEmp.jabatan;
         }
 
         document.getElementById('rkaSubInfo').textContent =

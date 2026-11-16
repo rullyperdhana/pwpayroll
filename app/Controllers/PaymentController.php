@@ -285,8 +285,8 @@ class PaymentController extends BaseController
             'total_amount'      => $grandTotal,
             'total_employees'   => count($detailRows),
             'notes'             => trim((string) $this->request->getPost('notes')) ?: null,
-            'nama_penerima'     => trim((string) $this->request->getPost('nama_penerima')) ?: ($rep['nama_bendahara'] ?: 'Bendahara Pengeluaran'),
-            'jabatan_penerima'  => trim((string) $this->request->getPost('jabatan_penerima')) ?: ($rep['jabatan_bendahara'] ?: 'Bendahara Pengeluaran'),
+            'nama_penerima'     => trim((string) $this->request->getPost('nama_penerima')) ?: null,
+            'jabatan_penerima'  => trim((string) $this->request->getPost('jabatan_penerima')) ?: null,
             'nip_kepala'        => $rep['nip_kepala'] ?: null,
             'nama_kepala'       => $rep['nama_kepala'] ?: null,
             'jabatan_kepala'    => $rep['jabatan_kepala'] ?: null,
@@ -612,6 +612,7 @@ class PaymentController extends BaseController
         if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
             return $data;
         }
+        $data = array_merge($data, $this->buildRekapSummary($data['details']));
         return view('payment/print_kwitansi', $data);
     }
 

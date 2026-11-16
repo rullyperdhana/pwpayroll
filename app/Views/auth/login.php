@@ -1,5 +1,23 @@
 <?php
   $activeTab = (($_GET['tab'] ?? '') === 'pegawai' || old('nip') !== null) ? 'pegawai' : 'operator';
+  $ss        = $sysSettings ?? [];
+
+  $badgeText   = $ss['login_badge_text']    ?? 'Sistem Informasi Penggajian Terintegrasi BPKAD';
+  $heroTitle   = $ss['login_hero_title']    ?? 'Sistem Pembayaran Gaji PPPK Paruh Waktu';
+  $heroSub     = $ss['login_hero_subtitle'] ?? 'Platform terpadu penatausahaan belanja pegawai, daftar gaji bulanan, THR, Gaji Ke-13, gaji susulan, serta pencetakan Kuitansi, Kulit Gaji, dan SPTJM SKPD se-Provinsi Kalimantan Selatan.';
+
+  $feat1Title  = $ss['login_feat1_title']   ?? 'Multi Sumber Dana (APBD & BLUD)';
+  $feat1Desc   = $ss['login_feat1_desc']    ?? 'Pemisahan & konsolidasi otomatis belanja pegawai Kas Daerah (APBD) dan unit BLUD RSUD.';
+  $feat2Title  = $ss['login_feat2_title']   ?? 'Integrasi CMS Bank Kalsel';
+  $feat2Desc   = $ss['login_feat2_desc']    ?? 'Ekspor batch payroll siap unggah & verifikasi perubahan rekening berlapis anti-fraud.';
+  $feat3Title  = $ss['login_feat3_title']   ?? 'Pajak PPh 21 TER & IWP BPJS';
+  $feat3Desc   = $ss['login_feat3_desc']    ?? 'Kalkulasi otomatis tarif efektif PP 58/2023 serta potongan IWP 1% berdasar ketentuan UMR.';
+  $feat4Title  = $ss['login_feat4_title']   ?? 'Dokumen SPJ & Slip QR Digital';
+  $feat4Desc   = $ss['login_feat4_desc']    ?? 'Cetak Kuitansi, Kulit Gaji, SPTJM, Ceklist SPJ, serta Slip Gaji & SKP ber-QR Code.';
+
+  $annEnabled  = ($ss['login_announce_enabled'] ?? '1') === '1';
+  $annTitle    = $ss['login_announce_title'] ?? 'Informasi Penatausahaan Gaji PPPK Paruh Waktu:';
+  $annText     = $ss['login_announce_text']  ?? 'Pastikan seluruh pegawai penerima gaji telah memiliki Nomor Rekening Aktif Bank Kalsel dan status keaktifan/BUP telah diperbarui sebelum mengajukan verifikasi daftar gaji ke BPKAD.';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -255,14 +273,16 @@
       </div>
 
       <div style="my:auto;">
+        <?php if (trim((string) $badgeText) !== ''): ?>
         <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.16); padding:4px 12px; border-radius:999px; font-size:0.75rem; font-weight:700; margin-bottom:12px;">
-          <i class="bi bi-shield-check"></i> Sistem Informasi Penggajian Terintegrasi BPKAD
+          <i class="bi bi-shield-check"></i> <?= esc($badgeText) ?>
         </div>
+        <?php endif; ?>
         <h1 style="font-size:clamp(1.7rem,2.4vw,2.2rem); font-weight:800; line-height:1.22; letter-spacing:-.03em; margin-bottom:10px;">
-          Sistem Pembayaran Gaji PPPK Paruh Waktu
+          <?= esc($heroTitle) ?>
         </h1>
         <p style="font-size:0.93rem; line-height:1.6; color:rgba(255,255,255,.86); margin-bottom:0;">
-          Platform terpadu penatausahaan belanja pegawai, daftar gaji bulanan, THR, Gaji Ke-13, gaji susulan, serta pencetakan Kuitansi, Kulit Gaji, dan SPTJM SKPD se-Provinsi Kalimantan Selatan.
+          <?= esc($heroSub) ?>
         </p>
 
         <!-- 4 Highlight Fitur Utama -->
@@ -270,40 +290,42 @@
           <div class="feature-item">
             <div class="feature-icon"><i class="bi bi-diagram-3-fill"></i></div>
             <div>
-              <div class="feature-title">Multi Sumber Dana (APBD &amp; BLUD)</div>
-              <div class="feature-desc">Pemisahan &amp; konsolidasi otomatis belanja pegawai Kas Daerah (APBD) dan unit BLUD RSUD.</div>
+              <div class="feature-title"><?= esc($feat1Title) ?></div>
+              <div class="feature-desc"><?= esc($feat1Desc) ?></div>
             </div>
           </div>
           <div class="feature-item">
             <div class="feature-icon"><i class="bi bi-bank2"></i></div>
             <div>
-              <div class="feature-title">Integrasi CMS Bank Kalsel</div>
-              <div class="feature-desc">Ekspor batch payroll siap unggah &amp; verifikasi perubahan rekening berlapis anti-fraud.</div>
+              <div class="feature-title"><?= esc($feat2Title) ?></div>
+              <div class="feature-desc"><?= esc($feat2Desc) ?></div>
             </div>
           </div>
           <div class="feature-item">
             <div class="feature-icon"><i class="bi bi-calculator-fill"></i></div>
             <div>
-              <div class="feature-title">Pajak PPh 21 TER &amp; IWP BPJS</div>
-              <div class="feature-desc">Kalkulasi otomatis tarif efektif PP 58/2023 serta potongan IWP 1% berdasar ketentuan UMR.</div>
+              <div class="feature-title"><?= esc($feat3Title) ?></div>
+              <div class="feature-desc"><?= esc($feat3Desc) ?></div>
             </div>
           </div>
           <div class="feature-item">
             <div class="feature-icon"><i class="bi bi-qr-code-scan"></i></div>
             <div>
-              <div class="feature-title">Dokumen SPJ &amp; Slip QR Digital</div>
-              <div class="feature-desc">Cetak Kuitansi, Kulit Gaji, SPTJM, Ceklist SPJ, serta Slip Gaji &amp; SKP ber-QR Code.</div>
+              <div class="feature-title"><?= esc($feat4Title) ?></div>
+              <div class="feature-desc"><?= esc($feat4Desc) ?></div>
             </div>
           </div>
         </div>
 
         <!-- Papan Pengumuman & Informasi Layanan -->
+        <?php if ($annEnabled && trim((string) $annText) !== ''): ?>
         <div class="bpkad-announce">
           <div style="font-weight:800; font-size:0.8rem; margin-bottom:3px; display:flex; align-items:center; gap:6px; color:#6EE7B7;">
-            <i class="bi bi-megaphone-fill"></i> Informasi Penatausahaan Gaji PPPK Paruh Waktu:
+            <i class="bi bi-megaphone-fill"></i> <?= esc($annTitle) ?>
           </div>
-          Pastikan seluruh pegawai penerima gaji telah memiliki <strong>Nomor Rekening Aktif Bank Kalsel</strong> dan status keaktifan/BUP telah diperbarui sebelum mengajukan verifikasi daftar gaji ke BPKAD.
+          <?= nl2br(esc($annText)) ?>
         </div>
+        <?php endif; ?>
       </div>
 
       <div style="font-size:0.8rem; opacity:.88; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">

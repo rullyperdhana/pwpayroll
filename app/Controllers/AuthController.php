@@ -15,9 +15,11 @@ class AuthController extends BaseController
             return redirect()->to('/dashboard');
         }
         $sysModel = new SystemSettingModel();
+        $sysMap   = $sysModel->getMap();
         return view('auth/login', [
             'title'             => 'Masuk - PW-PAYROLL',
-            'allowRegistration' => $sysModel->getVal('allow_registration', '1'),
+            'allowRegistration' => $sysMap['allow_registration'] ?? '1',
+            'sysSettings'       => $sysMap,
         ]);
     }
 

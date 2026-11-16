@@ -78,6 +78,20 @@ class SettingController extends BaseController
             'wa_template_thr',
             'wa_template_gaji13',
             'admin_manual_notes',
+            'login_badge_text',
+            'login_hero_title',
+            'login_hero_subtitle',
+            'login_feat1_title',
+            'login_feat1_desc',
+            'login_feat2_title',
+            'login_feat2_desc',
+            'login_feat3_title',
+            'login_feat3_desc',
+            'login_feat4_title',
+            'login_feat4_desc',
+            'login_announce_enabled',
+            'login_announce_title',
+            'login_announce_text',
         ];
 
         $updated = [];

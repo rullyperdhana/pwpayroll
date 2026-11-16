@@ -471,7 +471,135 @@
 
       <div style="display:flex; gap:10px;">
         <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 20px;">
-          <i class="bi bi-check2-circle"></i> Simpan Pengaturan Logo Daerah
+          <i class="bi bi-check2-circle"></i> Simpan Pengaturan Branding &amp; Halaman Login
+        </button>
+      </div>
+    </div>
+
+    <!-- Kustomisasi Konten Halaman Login (Poin 5: Kartu Highlights & Papan Pengumuman BPKAD) -->
+    <?php
+      $defBadge    = 'Sistem Informasi Penggajian Terintegrasi BPKAD';
+      $defHeroT    = 'Sistem Pembayaran Gaji PPPK Paruh Waktu';
+      $defHeroSub  = 'Platform terpadu penatausahaan belanja pegawai, daftar gaji bulanan, THR, Gaji Ke-13, gaji susulan, serta pencetakan Kuitansi, Kulit Gaji, dan SPTJM SKPD se-Provinsi Kalimantan Selatan.';
+      $defF1T      = 'Multi Sumber Dana (APBD & BLUD)';
+      $defF1D      = 'Pemisahan & konsolidasi otomatis belanja pegawai Kas Daerah (APBD) dan unit BLUD RSUD.';
+      $defF2T      = 'Integrasi CMS Bank Kalsel';
+      $defF2D      = 'Ekspor batch payroll siap unggah & verifikasi perubahan rekening berlapis anti-fraud.';
+      $defF3T      = 'Pajak PPh 21 TER & IWP BPJS';
+      $defF3D      = 'Kalkulasi otomatis tarif efektif PP 58/2023 serta potongan IWP 1% berdasar ketentuan UMR.';
+      $defF4T      = 'Dokumen SPJ & Slip QR Digital';
+      $defF4D      = 'Cetak Kuitansi, Kulit Gaji, SPTJM, Ceklist SPJ, serta Slip Gaji & SKP ber-QR Code.';
+      $defAnnTitle = 'Informasi Penatausahaan Gaji PPPK Paruh Waktu:';
+      $defAnnText  = 'Pastikan seluruh pegawai penerima gaji telah memiliki Nomor Rekening Aktif Bank Kalsel dan status keaktifan/BUP telah diperbarui sebelum mengajukan verifikasi daftar gaji ke BPKAD.';
+      $annEn       = $settings['login_announce_enabled'] ?? '1';
+    ?>
+    <div class="card" style="margin-top:18px; border-left:4px solid var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <div>
+          <h3 style="font-size:1.05rem; font-weight:700; margin:0;">
+            <i class="bi bi-window-sidebar" style="color:var(--primary);"></i> Kustomisasi Konten Halaman Login (Highlights &amp; Pengumuman BPKAD)
+          </h3>
+          <div style="font-size:0.8rem; color:var(--text-3); margin-top:3px;">
+            Ubah teks judul, 4 kartu <em>highlight</em> fitur, serta papan pengumuman resmi BPKAD yang tampil di sebelah kiri Halaman Login (<code>/login</code>).
+          </div>
+        </div>
+        <a href="<?= site_url('logout') ?>" class="btn btn-sm btn-secondary" title="Lihat tampilan di halaman Login">
+          <i class="bi bi-box-arrow-up-right"></i> Halaman Login
+        </a>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Label Badge Atas</label>
+          <input type="text" name="login_badge_text" class="form-control" value="<?= esc($settings['login_badge_text'] ?? $defBadge) ?>">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Judul Utama Halaman Login</label>
+          <input type="text" name="login_hero_title" class="form-control" value="<?= esc($settings['login_hero_title'] ?? $defHeroT) ?>">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deskripsi Sub-Judul Halaman Login</label>
+        <textarea name="login_hero_subtitle" rows="2" class="form-control"><?= esc($settings['login_hero_subtitle'] ?? $defHeroSub) ?></textarea>
+      </div>
+
+      <div style="font-weight:700; font-size:0.86rem; color:var(--text); margin:14px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+        <i class="bi bi-grid-fill" style="color:var(--accent);"></i> 4 Kartu Highlights Fitur (Panel Kiri Login)
+      </div>
+
+      <div class="grid-2">
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;">
+          <div class="form-group">
+            <label class="form-label">Kartu 1 — Judul</label>
+            <input type="text" name="login_feat1_title" class="form-control" value="<?= esc($settings['login_feat1_title'] ?? $defF1T) ?>">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Kartu 1 — Deskripsi Singkat</label>
+            <input type="text" name="login_feat1_desc" class="form-control" value="<?= esc($settings['login_feat1_desc'] ?? $defF1D) ?>">
+          </div>
+        </div>
+
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;">
+          <div class="form-group">
+            <label class="form-label">Kartu 2 — Judul</label>
+            <input type="text" name="login_feat2_title" class="form-control" value="<?= esc($settings['login_feat2_title'] ?? $defF2T) ?>">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Kartu 2 — Deskripsi Singkat</label>
+            <input type="text" name="login_feat2_desc" class="form-control" value="<?= esc($settings['login_feat2_desc'] ?? $defF2D) ?>">
+          </div>
+        </div>
+
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;">
+          <div class="form-group">
+            <label class="form-label">Kartu 3 — Judul</label>
+            <input type="text" name="login_feat3_title" class="form-control" value="<?= esc($settings['login_feat3_title'] ?? $defF3T) ?>">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Kartu 3 — Deskripsi Singkat</label>
+            <input type="text" name="login_feat3_desc" class="form-control" value="<?= esc($settings['login_feat3_desc'] ?? $defF3D) ?>">
+          </div>
+        </div>
+
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;">
+          <div class="form-group">
+            <label class="form-label">Kartu 4 — Judul</label>
+            <input type="text" name="login_feat4_title" class="form-control" value="<?= esc($settings['login_feat4_title'] ?? $defF4T) ?>">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Kartu 4 — Deskripsi Singkat</label>
+            <input type="text" name="login_feat4_desc" class="form-control" value="<?= esc($settings['login_feat4_desc'] ?? $defF4D) ?>">
+          </div>
+        </div>
+      </div>
+
+      <div style="font-weight:700; font-size:0.86rem; color:var(--text); margin:18px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+        <i class="bi bi-megaphone-fill" style="color:#10b981;"></i> Papan Pengumuman Resmi BPKAD di Halaman Login
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Status Tampilan Kotak Pengumuman</label>
+          <select name="login_announce_enabled" class="form-select">
+            <option value="1" <?= $annEn === '1' ? 'selected' : '' ?>>Tampilkan di Halaman Login</option>
+            <option value="0" <?= $annEn !== '1' ? 'selected' : '' ?>>Sembunyikan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Judul Kotak Pengumuman</label>
+          <input type="text" name="login_announce_title" class="form-control" value="<?= esc($settings['login_announce_title'] ?? $defAnnTitle) ?>">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Isi Pesan Pengumuman BPKAD</label>
+        <textarea name="login_announce_text" rows="2" class="form-control"><?= esc($settings['login_announce_text'] ?? $defAnnText) ?></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 22px;">
+          <i class="bi bi-check2-circle"></i> Simpan Konten Halaman Login
         </button>
       </div>
     </div>

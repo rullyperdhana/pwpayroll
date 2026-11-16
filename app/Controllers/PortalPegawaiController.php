@@ -28,9 +28,11 @@ class PortalPegawaiController extends BaseController
         $nip        = preg_replace('/\s+/', '', (string) $this->request->getPost('nip'));
         $credential = trim((string) $this->request->getPost('credential'));
         $ip         = (string) $this->request->getIPAddress();
+        $fromTab    = $this->request->getPost('from_login_tab') === '1';
+        $failBack   = static fn () => $fromTab ? redirect()->to('/login?tab=pegawai') : redirect()->back();
 
         if ($nip === '' || $credential === '') {
-            return redirect()->back()->withInput()->with('error', 'NIP PPPK-PW dan Tanggal Lahir / NIK wajib diisi.');
+            return $failBack()->withInput()->with('error', 'NIP PPPK-PW dan Tanggal Lahir / NIK wajib diisi.');
         }
 
         $db          = \Config\Database::connect();
@@ -45,7 +47,7 @@ class PortalPegawaiController extends BaseController
             ->countAllResults();
 
         if ($failCount >= 5) {
-            return redirect()->back()->withInput()->with('error', 'Terlalu banyak percobaan gagal. Silakan tunggu 15 menit sebelum mencoba kembali.');
+            return $failBack()->withInput()->with('error', 'Terlalu banyak percobaan gagal. Silakan tunggu 15 menit sebelum mencoba kembali.');
         }
 
         $pegModel = new PegawaiModel();
@@ -81,7 +83,7 @@ class PortalPegawaiController extends BaseController
         ]);
 
         if (! $matched) {
-            return redirect()->back()->withInput()->with('error', 'NIP PPPK-PW atau Tanggal Lahir / NIK KTP tidak sesuai.');
+            return $failBack()->withInput()->with('error', 'NIP PPPK-PW atau Tanggal Lahir / NIK KTP tidak sesuai.');
         }
 
         $this->session->set([

@@ -368,8 +368,13 @@ class PegawaiExcelImporter
             $iwp       = ($exIwp !== null) ? $exIwp : ($prev ? $prev['iwp'] : $peer[3]);
             $potongan  = ($exPot !== null) ? $exPot : ($prev ? $prev['potongan'] : $peer[4]);
 
-            $jkRaw = strtoupper(trim((string) ($row['JK'] ?? '')));
-            $jk    = str_contains($jkRaw, 'PEREMPUAN') || $jkRaw === 'P' ? 'PEREMPUAN' : 'LAKI - LAKI';
+            $jkFromNip = TaxCalculator::resolveGenderFromNip($nip);
+            $jkRaw     = strtoupper(trim((string) ($row['JK'] ?? '')));
+            $jk        = $jkFromNip ?? (str_contains($jkRaw, 'PEREMPUAN') || $jkRaw === 'P' ? 'PEREMPUAN' : 'LAKI - LAKI');
+
+            $tkIjazah = $cleanVal($row['TK_IJAZAH'] ?? null);
+            $golruRaw = $cleanVal($row['GOLRU'] ?? null);
+            $golru    = $golruRaw ?: TaxCalculator::resolveGolruFromIjazah($tkIjazah);
 
             $namaSkpdDb = $idskpd ? ($this->skpdNames[$idskpd] ?? $skpdRaw) : $skpdRaw;
             $rawSd      = strtoupper(trim((string) ($row['SUMBER_DANA'] ?? '')));
@@ -390,7 +395,7 @@ class PegawaiExcelImporter
                     'status'        => $cleanVal($row['STATUS'] ?? null) ?? 'PPPK PARUH WAKTU',
                     'agama'         => $cleanVal($row['AGAMA'] ?? null),
                     'nik'           => $cleanVal($row['NIK'] ?? null) ?? ($prev['nik'] ?? null),
-                    'golru'         => $cleanVal($row['GOLRU'] ?? null),
+                    'golru'         => $golru,
                     'tmt_golru'     => $this->parseDate($row['TMT_GOLRU'] ?? null),
                     'jabatan'       => $jabatan,
                     'eselon'        => $cleanVal($row['ESELON'] ?? null),
@@ -401,7 +406,7 @@ class PegawaiExcelImporter
                     'satker'        => $cleanVal($row['SATKER'] ?? null),
                     'mk_thn'        => $cleanVal($row['MK_THN'] ?? null) ?? '0',
                     'mk_bln'        => $cleanVal($row['MK_BLN'] ?? null) ?? '0',
-                    'tk_ijazah'     => $cleanVal($row['TK_IJAZAH'] ?? null),
+                    'tk_ijazah'     => $tkIjazah,
                     'nm_pendidikan' => $cleanVal($row['NM_PENDIDIKAN'] ?? null),
                     'th_lulus'      => $cleanVal($row['TH_LULUS'] ?? null),
                     'usia'          => $cleanVal($row['USIA'] ?? null),

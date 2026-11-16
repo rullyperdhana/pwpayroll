@@ -1,7 +1,161 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?php $p = $pegawai ?? []; ?>
+<?php
+  $p          = $pegawai ?? [];
+  $umrVal     = (float) ($umrAcuan ?? 3725000);
+  $umrIwpMin  = (int) round($umrVal * 0.01); // 37.250
+  $curIdSkpd  = (int) old('idskpd', $p['idskpd'] ?? ($userSkpdId ?? 0));
+  $curNip     = (string) old('nip', $p['nip'] ?? '');
+  $curJk      = (string) old('jk', $p['jk'] ?? (\App\Libraries\TaxCalculator::resolveGenderFromNip($curNip) ?? 'LAKI - LAKI'));
+  $curIjazah  = (string) old('tk_ijazah', $p['tk_ijazah'] ?? 'SMA/SMK');
+  $curGolru   = (string) old('golru', $p['golru'] ?? (\App\Libraries\TaxCalculator::resolveGolruFromIjazah($curIjazah) ?? 'V'));
+  $curJabatan = (string) old('jabatan', $p['jabatan'] ?? '');
+  $curJnsJab  = (string) old('jenis_jabatan', $p['jenis_jabatan'] ?? 'PELAKSANA');
+  $curUpt     = (string) old('upt', $p['upt'] ?? '');
+  $curSatker  = ltrim((string) old('satker', $p['satker'] ?? ''), '- ');
+  $curPend    = (string) old('nm_pendidikan', $p['nm_pendidikan'] ?? '');
+?>
+
+<style>
+  /* Custom Searchable Dropdown (Combobox) */
+  .ss-wrapper {
+    position: relative;
+    width: 100%;
+  }
+  .ss-trigger {
+    width: 100%;
+    min-height: 39px;
+    padding: 7px 32px 7px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+  }
+  .ss-trigger:hover {
+    border-color: var(--primary);
+  }
+  .ss-wrapper.open .ss-trigger {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .ss-trigger-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .ss-trigger-text.placeholder {
+    color: var(--text-3);
+  }
+  .ss-arrow {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3);
+    font-size: 0.78rem;
+    pointer-events: none;
+    transition: transform 0.15s ease;
+  }
+  .ss-wrapper.open .ss-arrow {
+    transform: translateY(-50%) rotate(180deg);
+  }
+  .ss-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    z-index: 999;
+    overflow: hidden;
+  }
+  .ss-wrapper.open .ss-dropdown {
+    display: block;
+  }
+  .ss-search-box {
+    padding: 8px;
+    background: var(--field);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .ss-search-input {
+    width: 100%;
+    padding: 6px 10px 6px 30px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .ss-search-input:focus {
+    border-color: var(--primary);
+  }
+  .ss-search-icon {
+    position: absolute;
+    left: 17px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3);
+    font-size: 0.8rem;
+    pointer-events: none;
+  }
+  .ss-options {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .ss-option {
+    padding: 7px 12px;
+    font-size: 0.82rem;
+    color: var(--text);
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .ss-option:hover,
+  .ss-option.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .ss-option.selected {
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .ss-group-label {
+    padding: 5px 12px 3px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-3);
+    background: var(--field);
+    letter-spacing: 0.4px;
+  }
+  .ss-empty {
+    padding: 12px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-3);
+  }
+</style>
+
 <div class="page-header">
   <div>
     <h1 class="page-title"><?= ! empty($p['id']) ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW Baru' ?></h1>
@@ -16,21 +170,28 @@
 
   <div class="card">
     <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      <i class="bi bi-person-vcard"></i> 1. Identitas & Unit Kerja Pegawai
+      <i class="bi bi-person-vcard"></i> 1. Identitas &amp; Unit Kerja Pegawai
     </h3>
 
     <?php if (! empty($canFilterSkpd)): ?>
     <div class="form-group">
       <label class="form-label">SKPD / Unit Kerja Penempatan <span style="color:var(--error);">*</span></label>
-      <select name="idskpd" class="form-select" required>
-        <option value="">-- Pilih SKPD / Sub-Unit --</option>
+      <select name="idskpd" id="f_idskpd" class="form-select searchable-select" data-search-placeholder="Ketik nama atau kode SKPD untuk mencari..." required>
+        <option value="">-- Pilih atau Ketik Nama SKPD / Sub-Unit --</option>
         <?php foreach ($skpdList as $s): ?>
-          <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) ($p['idskpd'] ?? 0) === (int) $s['id_skpd'] ? 'selected' : '' ?>>
-            <?= esc($s['label_hirarki'] ?? ($s['kode_skpd'] . ' — ' . $s['nama_skpd'])) ?>
+          <option value="<?= (int) $s['id_skpd'] ?>"
+                  data-sumber-dana="<?= esc($s['sumber_dana'] ?? 'APBD') ?>"
+                  <?= $curIdSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
+            <?= esc($s['label_hirarki'] ?? ($s['kode_skpd'] . ' — ' . $s['nama_skpd'])) ?> [<?= esc($s['sumber_dana'] ?? 'APBD') ?>]
           </option>
         <?php endforeach; ?>
       </select>
+      <div style="font-size:0.73rem; color:var(--text-3); margin-top:3px;">
+        <i class="bi bi-search"></i> Klik kolom di atas lalu ketik nama SKPD untuk mencari cepat.
+      </div>
     </div>
+    <?php else: ?>
+      <input type="hidden" name="idskpd" id="f_idskpd" value="<?= (int) $curIdSkpd ?>">
     <?php endif; ?>
 
     <div class="grid-3">
@@ -38,7 +199,7 @@
         <label class="form-label">NIP PPPK-PW <span style="color:var(--error);">*</span></label>
         <?php if (! empty($p['id'])): ?>
           <div style="display:flex; gap:6px;">
-            <input type="text" name="nip" class="form-control" readonly value="<?= esc(old('nip', $p['nip'] ?? '')) ?>" style="background:var(--field); font-weight:700; cursor:not-allowed;" title="NIP terkunci. Gunakan tombol Koreksi NIP untuk memperbarui NIP.">
+            <input type="text" name="nip" id="f_nip" class="form-control" readonly value="<?= esc($curNip) ?>" style="background:var(--field); font-weight:700; cursor:not-allowed;" title="NIP terkunci. Gunakan tombol Koreksi NIP untuk memperbarui NIP.">
             <?php if (! empty($isSuper)): ?>
               <a href="<?= site_url('pegawai/koreksi-nip?id=' . $p['id']) ?>" class="btn btn-warning" style="white-space:nowrap;" title="Koreksi NIP resmi berdasar SK BKN">
                 <i class="bi bi-person-vcard"></i> Koreksi NIP
@@ -46,10 +207,13 @@
             <?php endif; ?>
           </div>
           <div style="font-size:0.73rem; color:var(--text-3); margin-top:3px;">
-            <i class="bi bi-lock-fill" style="color:var(--warning);"></i> NIP terkunci demi integritas historis realisasi belanja. Koreksi NIP hanya dapat diproses oleh Admin/Superadmin melalui fitur <strong>Koreksi NIP</strong>.
+            <i class="bi bi-lock-fill" style="color:var(--warning);"></i> NIP terkunci demi integritas historis realisasi belanja. Koreksi NIP diproses melalui fitur <strong>Koreksi NIP</strong>.
           </div>
         <?php else: ?>
-          <input type="text" name="nip" class="form-control" required value="<?= esc(old('nip', '')) ?>" placeholder="18 digit NIP">
+          <input type="text" name="nip" id="f_nip" class="form-control" required maxlength="20" value="<?= esc($curNip) ?>" placeholder="Contoh: 199205142025211001 (18 digit)">
+          <div style="font-size:0.73rem; color:var(--text-3); margin-top:3px;">
+            <i class="bi bi-info-circle"></i> Digit ke-4 dari belakang otomatis menentukan Jenis Kelamin (<code>1</code> = Laki-Laki, <code>2</code> = Perempuan).
+          </div>
         <?php endif; ?>
       </div>
       <div class="form-group">
@@ -58,26 +222,26 @@
       </div>
       <div class="form-group">
         <label class="form-label">NIK KTP</label>
-        <input type="text" name="nik" class="form-control" value="<?= esc(old('nik', $p['nik'] ?? '')) ?>" placeholder="16 digit NIK">
+        <input type="text" name="nik" class="form-control" maxlength="16" value="<?= esc(old('nik', $p['nik'] ?? '')) ?>" placeholder="16 digit NIK">
       </div>
     </div>
 
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Tempat Lahir</label>
-        <input type="text" name="tempat_lahir" class="form-control" value="<?= esc(old('tempat_lahir', $p['tempat_lahir'] ?? '')) ?>">
+        <input type="text" name="tempat_lahir" class="form-control" value="<?= esc(old('tempat_lahir', $p['tempat_lahir'] ?? '')) ?>" placeholder="Kota/Kabupaten tempat lahir">
       </div>
       <div class="form-group">
         <label class="form-label">Tanggal Lahir</label>
-        <input type="date" name="tgl_lahir" class="form-control" value="<?= esc(old('tgl_lahir', $p['tgl_lahir'] ?? '')) ?>">
+        <input type="date" name="tgl_lahir" id="f_tgl_lahir" class="form-control" value="<?= esc(old('tgl_lahir', $p['tgl_lahir'] ?? '')) ?>">
       </div>
       <div class="form-group">
         <label class="form-label">Jenis Kelamin</label>
-        <?php $jkVal = old('jk', $p['jk'] ?? 'LAKI - LAKI'); ?>
-        <select name="jk" class="form-select">
-          <option value="LAKI - LAKI" <?= $jkVal === 'LAKI - LAKI' ? 'selected' : '' ?>>LAKI - LAKI</option>
-          <option value="PEREMPUAN" <?= $jkVal === 'PEREMPUAN' ? 'selected' : '' ?>>PEREMPUAN</option>
+        <select name="jk" id="f_jk" class="form-select">
+          <option value="LAKI - LAKI" <?= $curJk === 'LAKI - LAKI' ? 'selected' : '' ?>>LAKI - LAKI (Kode NIP: 1)</option>
+          <option value="PEREMPUAN" <?= $curJk === 'PEREMPUAN' ? 'selected' : '' ?>>PEREMPUAN (Kode NIP: 2)</option>
         </select>
+        <div id="nipGenderHint" style="font-size:0.72rem; color:#059669; margin-top:3px; font-weight:600; display:none;"></div>
       </div>
     </div>
 
@@ -103,42 +267,92 @@
       <div class="form-group">
         <label class="form-label">Sumber Dana <span style="color:var(--error);">*</span></label>
         <?php $sdVal = old('sumber_dana', $p['sumber_dana'] ?? 'APBD'); ?>
-        <select name="sumber_dana" class="form-select" style="font-weight:700;">
+        <select name="sumber_dana" id="f_sumber_dana" class="form-select" style="font-weight:700;">
           <option value="APBD" <?= $sdVal === 'APBD' ? 'selected' : '' ?>>APBD (Kas Daerah)</option>
           <option value="BLUD" <?= $sdVal === 'BLUD' ? 'selected' : '' ?>>BLUD (Layanan RSUD)</option>
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Golongan / Ruang</label>
-        <input type="text" name="golru" class="form-control" value="<?= esc(old('golru', $p['golru'] ?? 'IX')) ?>" placeholder="Contoh: V / VII / IX">
+        <label class="form-label">Golongan / Ruang <span style="color:var(--error);">*</span></label>
+        <select name="golru" id="f_golru" class="form-select" required>
+          <?php foreach ($golruOptions as $gCode => $gLabel): ?>
+            <option value="<?= esc($gCode) ?>" <?= strcasecmp($curGolru, $gCode) === 0 ? 'selected' : '' ?>>
+              <?= esc($gLabel) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+    </div>
+
+    <!-- Keterangan Ketentuan Golongan PPPK -->
+    <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px; font-size:0.76rem; color:var(--text-2); line-height:1.45;">
+      <div style="font-weight:700; color:var(--text); margin-bottom:4px;">
+        <i class="bi bi-mortarboard-fill" style="color:var(--primary);"></i> Ketentuan Penyetaraan Golongan / Ruang Berdasarkan Jenjang Pendidikan:
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:3px 16px;">
+        <div>&bull; <strong>Golongan I:</strong> Lulusan Sekolah Dasar (SD)</div>
+        <div>&bull; <strong>Golongan IV:</strong> Lulusan Sekolah Menengah Pertama (SMP)</div>
+        <div>&bull; <strong>Golongan V:</strong> Lulusan SMA/SMK / Diploma I (D1) — <em>Teknis/Administrasi Pemula</em></div>
+        <div>&bull; <strong>Golongan VI &amp; VII:</strong> Lulusan D2 (Gol. VI) s/d D3 (Gol. VII) — <em>Tenaga Terampil</em></div>
+        <div>&bull; <strong>Golongan IX:</strong> Lulusan Sarjana (S1) / Diploma IV (D4) — <em>Ahli Pertama</em></div>
+        <div>&bull; <strong>Golongan X &amp; XI:</strong> Lulusan Magister S2 (Gol. X) / Doktor S3 (Gol. XI)</div>
       </div>
     </div>
 
     <div class="grid-3">
       <div class="form-group">
-        <label class="form-label">Nama Jabatan</label>
-        <input type="text" name="jabatan" class="form-control" value="<?= esc(old('jabatan', $p['jabatan'] ?? '')) ?>" placeholder="Contoh: Penata Layanan Operasional">
+        <label class="form-label">Nama Jabatan <span style="color:var(--error);">*</span></label>
+        <select name="jabatan" id="f_jabatan" class="form-select searchable-select" data-search-placeholder="Ketik nama jabatan untuk mencari..." required>
+          <option value="">-- Pilih Nama Jabatan --</option>
+          <?php foreach ($jabatanList as $jb): ?>
+            <option value="<?= esc($jb) ?>" <?= strcasecmp($curJabatan, $jb) === 0 ? 'selected' : '' ?>><?= esc($jb) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
       <div class="form-group">
         <label class="form-label">Jenis Jabatan</label>
-        <input type="text" name="jenis_jabatan" class="form-control" value="<?= esc(old('jenis_jabatan', $p['jenis_jabatan'] ?? 'Pelaksana')) ?>">
+        <select name="jenis_jabatan" id="f_jenis_jabatan" class="form-select">
+          <?php foreach ($jenisJabatanList as $jj): ?>
+            <option value="<?= esc($jj) ?>" <?= strcasecmp($curJnsJab, $jj) === 0 ? 'selected' : '' ?>><?= esc($jj) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
       <div class="form-group">
         <label class="form-label">UPT / Bidang / Cabang Dinas</label>
-        <input type="text" name="upt" class="form-control" value="<?= esc(old('upt', $p['upt'] ?? '')) ?>">
+        <select name="upt" id="f_upt" class="form-select searchable-select" data-search-placeholder="Ketik nama UPT / Bidang / Sekolah...">
+          <option value="">-- Induk SKPD / Tanpa UPT Khusus --</option>
+          <?php foreach ($uptList as $up): ?>
+            <option value="<?= esc($up) ?>" <?= strcasecmp($curUpt, $up) === 0 ? 'selected' : '' ?>><?= esc($up) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
     </div>
 
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Satuan Kerja (Satker)</label>
-        <input type="text" name="satker" class="form-control" value="<?= esc(old('satker', $p['satker'] ?? '')) ?>">
+        <select name="satker" id="f_satker" class="form-select searchable-select" data-search-placeholder="Ketik nama Sub Bagian / Seksi / Satker...">
+          <option value="">-- Pilih Satuan Kerja (Satker) --</option>
+          <?php foreach ($satkerList as $sk): ?>
+            <option value="<?= esc($sk) ?>" <?= strcasecmp($curSatker, $sk) === 0 ? 'selected' : '' ?>><?= esc($sk) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Tingkat Ijazah & Pendidikan</label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" name="tk_ijazah" class="form-control" style="max-width:100px;" placeholder="S-1/SMA" value="<?= esc(old('tk_ijazah', $p['tk_ijazah'] ?? '')) ?>">
-          <input type="text" name="nm_pendidikan" class="form-control" placeholder="Jurusan Pendidikan" value="<?= esc(old('nm_pendidikan', $p['nm_pendidikan'] ?? '')) ?>">
+        <label class="form-label">Tingkat Ijazah &amp; Pendidikan</label>
+        <div style="display:grid; grid-template-columns:135px 1fr; gap:8px;">
+          <select name="tk_ijazah" id="f_tk_ijazah" class="form-select" title="Tingkat Ijazah">
+            <option value="">-- Ijazah --</option>
+            <?php foreach ($ijazahOptions as $ijCode => $ijLbl): ?>
+              <option value="<?= esc($ijCode) ?>" <?= strcasecmp($curIjazah, $ijCode) === 0 ? 'selected' : '' ?>><?= esc($ijCode) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <select name="nm_pendidikan" id="f_nm_pendidikan" class="form-select searchable-select" data-search-placeholder="Ketik jurusan pendidikan...">
+            <option value="">-- Pilih Jurusan Pendidikan --</option>
+            <?php foreach ($pendidikanList as $pd): ?>
+              <option value="<?= esc($pd) ?>" <?= strcasecmp($curPend, $pd) === 0 ? 'selected' : '' ?>><?= esc($pd) ?></option>
+            <?php endforeach; ?>
+          </select>
         </div>
       </div>
       <div class="form-group">
@@ -191,7 +405,7 @@
   <!-- Card 2: Rekening Bank Kalsel, NPWP, BPJS & PTKP -->
   <div class="card">
     <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      <i class="bi bi-bank"></i> 2. Data Rekening Penyaluran Gaji (Bank Kalsel), Pajak & BPJS
+      <i class="bi bi-bank"></i> 2. Data Rekening Penyaluran Gaji (Bank Kalsel), Pajak &amp; BPJS
     </h3>
 
     <div class="grid-3">
@@ -263,11 +477,16 @@
   <!-- Card 3: Komponen Gaji & Kalkulator Pajak Otomatis -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      <h3 style="font-size:1rem; font-weight:700; margin:0;">
-        <i class="bi bi-calculator"></i> 3. Komponen Gaji & Potongan Default (Per Bulan)
-      </h3>
+      <div>
+        <h3 style="font-size:1rem; font-weight:700; margin:0;">
+          <i class="bi bi-calculator"></i> 3. Komponen Gaji &amp; Potongan Default (Per Bulan)
+        </h3>
+        <div style="font-size:0.76rem; color:var(--text-3); margin-top:3px;">
+          Ketentuan BPJS/IWP 1%: Gaji di bawah/sama dengan UMR (<strong>Rp <?= number_format($umrVal, 0, ',', '.') ?></strong>) &rarr; IWP = <strong>Rp <?= number_format($umrIwpMin, 0, ',', '.') ?></strong>. Gaji di atas UMR &rarr; dihitung <strong>1%</strong> dari Gaji.
+        </div>
+      </div>
       <button type="button" class="btn btn-sm btn-secondary" id="btnAutoTax">
-        <i class="bi bi-magic"></i> Hitung Otomatis PPh 21 (TER) & IWP 1%
+        <i class="bi bi-magic"></i> Hitung Otomatis PPh 21 (TER) &amp; IWP 1%
       </button>
     </div>
 
@@ -292,6 +511,7 @@
       <div class="form-group">
         <label class="form-label">Potongan IWP / BPJS 1% (Rp)</label>
         <input type="number" step="1" name="iwp" id="f_iwp" class="form-control calc-input" value="<?= (float) old('iwp', $p['iwp'] ?? 0) ?>">
+        <div id="iwpRuleHint" style="font-size:0.72rem; color:var(--primary); font-weight:600; margin-top:3px;"></div>
       </div>
       <div class="form-group">
         <label class="form-label">Potongan Lainnya (Rp)</label>
@@ -321,25 +541,395 @@
 <?= $this->section('scripts') ?>
 <script>
   (function () {
-    function recalc() {
-      var gp  = parseFloat(document.getElementById('f_gapok').value) || 0;
-      var tj  = parseFloat(document.getElementById('f_tunjangan').value) || 0;
-      var pjk = parseFloat(document.getElementById('f_pajak').value) || 0;
-      var iwp = parseFloat(document.getElementById('f_iwp').value) || 0;
-      var pot = parseFloat(document.getElementById('f_potongan').value) || 0;
-      var net = (gp + tj) - (pjk + iwp + pot);
-      document.getElementById('f_bersih').textContent = 'Rp ' + Math.round(net).toLocaleString('id-ID');
+    var UMR_ACUAN     = <?= json_encode($umrVal) ?>;
+    var UMR_IWP_MIN   = <?= json_encode($umrIwpMin) ?>;
+    var UPT_BY_SKPD   = <?= json_encode($uptBySkpd ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var ALL_UPT       = <?= json_encode($uptList ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var SATKER_BY_SKPD= <?= json_encode($satkerBySkpd ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var ALL_SATKER    = <?= json_encode($satkerList ?? [], JSON_UNESCAPED_UNICODE) ?>;
+
+    // 1. Inisialisasi Komponen Searchable Select (Dropdown + Live Search)
+    var ssInstances = {};
+
+    function initSearchableSelect(selectEl) {
+      if (!selectEl || selectEl.dataset.ssInit === '1') return;
+      selectEl.dataset.ssInit = '1';
+      selectEl.style.display = 'none';
+
+      var wrapper = document.createElement('div');
+      wrapper.className = 'ss-wrapper';
+      selectEl.parentNode.insertBefore(wrapper, selectEl);
+      wrapper.appendChild(selectEl);
+
+      var trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'ss-trigger';
+      var triggerText = document.createElement('span');
+      triggerText.className = 'ss-trigger-text';
+      var arrow = document.createElement('i');
+      arrow.className = 'bi bi-chevron-down ss-arrow';
+      trigger.appendChild(triggerText);
+      trigger.appendChild(arrow);
+      wrapper.appendChild(trigger);
+
+      var dropdown = document.createElement('div');
+      dropdown.className = 'ss-dropdown';
+      var searchBox = document.createElement('div');
+      searchBox.className = 'ss-search-box';
+      var searchIcon = document.createElement('i');
+      searchIcon.className = 'bi bi-search ss-search-icon';
+      var searchInput = document.createElement('input');
+      searchInput.type = 'text';
+      searchInput.className = 'ss-search-input';
+      searchInput.placeholder = selectEl.getAttribute('data-search-placeholder') || 'Ketik untuk mencari...';
+      searchBox.appendChild(searchIcon);
+      searchBox.appendChild(searchInput);
+      dropdown.appendChild(searchBox);
+
+      var optionsBox = document.createElement('div');
+      optionsBox.className = 'ss-options';
+      dropdown.appendChild(optionsBox);
+      wrapper.appendChild(dropdown);
+
+      function updateTriggerLabel() {
+        var opt = selectEl.options[selectEl.selectedIndex];
+        if (opt && opt.value !== '') {
+          triggerText.textContent = opt.textContent.trim();
+          triggerText.classList.remove('placeholder');
+        } else {
+          var firstOpt = selectEl.options[0];
+          triggerText.textContent = firstOpt ? firstOpt.textContent.trim() : '-- Pilih --';
+          triggerText.classList.add('placeholder');
+        }
+      }
+
+      function renderOptions(query) {
+        var q = (query || '').trim().toLowerCase();
+        optionsBox.innerHTML = '';
+        var count = 0;
+
+        function appendOptionEl(opt) {
+          var text = opt.textContent.trim();
+          if (q && text.toLowerCase().indexOf(q) === -1 && opt.value.toLowerCase().indexOf(q) === -1) {
+            return;
+          }
+          var div = document.createElement('div');
+          div.className = 'ss-option' + (opt.value === selectEl.value ? ' selected' : '');
+          div.textContent = text;
+          div.addEventListener('click', function (e) {
+            e.stopPropagation();
+            selectEl.value = opt.value;
+            updateTriggerLabel();
+            wrapper.classList.remove('open');
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          optionsBox.appendChild(div);
+          count++;
+        }
+
+        Array.from(selectEl.children).forEach(function (child) {
+          if (child.tagName === 'OPTGROUP') {
+            var prevCount = count;
+            var groupLabel = document.createElement('div');
+            groupLabel.className = 'ss-group-label';
+            groupLabel.textContent = child.label;
+            optionsBox.appendChild(groupLabel);
+            Array.from(child.children).forEach(appendOptionEl);
+            if (count === prevCount) {
+              optionsBox.removeChild(groupLabel);
+            }
+          } else if (child.tagName === 'OPTION') {
+            appendOptionEl(child);
+          }
+        });
+
+        if (count === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'ss-empty';
+          empty.textContent = 'Data tidak ditemukan untuk "' + query + '"';
+          optionsBox.appendChild(empty);
+        }
+      }
+
+      trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = wrapper.classList.contains('open');
+        document.querySelectorAll('.ss-wrapper.open').forEach(function (w) {
+          w.classList.remove('open');
+        });
+        if (!isOpen) {
+          wrapper.classList.add('open');
+          searchInput.value = '';
+          renderOptions('');
+          setTimeout(function () { searchInput.focus(); }, 20);
+        }
+      });
+
+      searchInput.addEventListener('click', function (e) { e.stopPropagation(); });
+      searchInput.addEventListener('input', function () {
+        renderOptions(this.value);
+      });
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var firstMatch = optionsBox.querySelector('.ss-option');
+          if (firstMatch) firstMatch.click();
+        } else if (e.key === 'Escape') {
+          wrapper.classList.remove('open');
+        }
+      });
+
+      updateTriggerLabel();
+      ssInstances[selectEl.id] = {
+        refresh: function () {
+          updateTriggerLabel();
+          renderOptions(searchInput.value);
+        }
+      };
     }
 
-    document.querySelectorAll('.calc-input').forEach(function (el) {
-      el.addEventListener('input', recalc);
+    document.querySelectorAll('select.searchable-select').forEach(initSearchableSelect);
+    document.addEventListener('click', function () {
+      document.querySelectorAll('.ss-wrapper.open').forEach(function (w) {
+        w.classList.remove('open');
+      });
     });
 
+    // 2. Prioritaskan UPT & Satker Sesuai SKPD yang Dipilih + Auto-Sync Sumber Dana
+    var skpdEl = document.getElementById('f_idskpd');
+    var uptEl  = document.getElementById('f_upt');
+    var satEl  = document.getElementById('f_satker');
+    var sdEl   = document.getElementById('f_sumber_dana');
+
+    function rebuildScopedSelect(selectEl, scopedArr, allArr, emptyLabel) {
+      if (!selectEl) return;
+      var curVal = selectEl.value;
+      selectEl.innerHTML = '';
+
+      var emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = emptyLabel;
+      selectEl.appendChild(emptyOpt);
+
+      var scopedSet = {};
+      if (scopedArr && scopedArr.length > 0) {
+        var grp1 = document.createElement('optgroup');
+        grp1.label = 'Unit pada SKPD Terpilih (' + scopedArr.length + ')';
+        scopedArr.forEach(function (v) {
+          scopedSet[v.toUpperCase()] = true;
+          var o = document.createElement('option');
+          o.value = v;
+          o.textContent = v;
+          if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
+          grp1.appendChild(o);
+        });
+        selectEl.appendChild(grp1);
+
+        var grp2 = document.createElement('optgroup');
+        grp2.label = 'Semua Daftar Unit / Lainnya';
+        allArr.forEach(function (v) {
+          if (scopedSet[v.toUpperCase()]) return;
+          var o = document.createElement('option');
+          o.value = v;
+          o.textContent = v;
+          if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
+          grp2.appendChild(o);
+        });
+        selectEl.appendChild(grp2);
+      } else {
+        allArr.forEach(function (v) {
+          var o = document.createElement('option');
+          o.value = v;
+          o.textContent = v;
+          if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
+          selectEl.appendChild(o);
+        });
+      }
+
+      if (ssInstances[selectEl.id]) {
+        ssInstances[selectEl.id].refresh();
+      }
+    }
+
+    function onSkpdChange(isInitial) {
+      if (!skpdEl) return;
+      var sid = parseInt(skpdEl.value, 10) || 0;
+      if (!isInitial && skpdEl.tagName === 'SELECT' && sdEl) {
+        var selOpt = skpdEl.options[skpdEl.selectedIndex];
+        var skpdSd = selOpt ? selOpt.getAttribute('data-sumber-dana') : '';
+        if (skpdSd === 'APBD' || skpdSd === 'BLUD') {
+          sdEl.value = skpdSd;
+        }
+      }
+      rebuildScopedSelect(uptEl, UPT_BY_SKPD[sid] || [], ALL_UPT, '-- Induk SKPD / Tanpa UPT Khusus --');
+      rebuildScopedSelect(satEl, SATKER_BY_SKPD[sid] || [], ALL_SATKER, '-- Pilih Satuan Kerja (Satker) --');
+    }
+
+    if (skpdEl) {
+      skpdEl.addEventListener('change', function () { onSkpdChange(false); });
+      onSkpdChange(true);
+    }
+
+    // 3. Auto-Deteksi Jenis Kelamin (& Tanggal Lahir) dari NIP (Digit ke-4 dari Belakang: 1 = LAKI-LAKI, 2 = PEREMPUAN)
+    var nipEl      = document.getElementById('f_nip');
+    var jkEl       = document.getElementById('f_jk');
+    var tglLahirEl = document.getElementById('f_tgl_lahir');
+    var nipHintEl  = document.getElementById('nipGenderHint');
+
+    function detectFromNip() {
+      if (!nipEl || !jkEl) return;
+      var digits = (nipEl.value || '').replace(/\D/g, '');
+      if (digits.length >= 4) {
+        var digit4Back = digits.charAt(digits.length - 4);
+        if (digit4Back === '1') {
+          jkEl.value = 'LAKI - LAKI';
+          if (nipHintEl) {
+            nipHintEl.style.display = 'block';
+            nipHintEl.textContent = '✓ Otomatis dari NIP (Digit ke-4 dari belakang = 1 → LAKI - LAKI)';
+          }
+        } else if (digit4Back === '2') {
+          jkEl.value = 'PEREMPUAN';
+          if (nipHintEl) {
+            nipHintEl.style.display = 'block';
+            nipHintEl.textContent = '✓ Otomatis dari NIP (Digit ke-4 dari belakang = 2 → PEREMPUAN)';
+          }
+        } else if (nipHintEl) {
+          nipHintEl.style.display = 'none';
+        }
+      } else if (nipHintEl) {
+        nipHintEl.style.display = 'none';
+      }
+
+      // Isi Tanggal Lahir otomatis dari 8 digit awal NIP jika masih kosong
+      if (digits.length >= 8 && tglLahirEl && !tglLahirEl.value) {
+        var y = parseInt(digits.substring(0, 4), 10);
+        var m = parseInt(digits.substring(4, 6), 10);
+        var d = parseInt(digits.substring(6, 8), 10);
+        if (y >= 1950 && y <= 2015 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          tglLahirEl.value = digits.substring(0, 4) + '-' + digits.substring(4, 6) + '-' + digits.substring(6, 8);
+        }
+      }
+    }
+
+    if (nipEl) {
+      nipEl.addEventListener('input', detectFromNip);
+      nipEl.addEventListener('change', detectFromNip);
+      detectFromNip();
+    }
+
+    // 4. Sinkronisasi Dua Arah antara Tingkat Ijazah & Golongan / Ruang
+    var ijazahEl = document.getElementById('f_tk_ijazah');
+    var golruEl  = document.getElementById('f_golru');
+    var ijazahToGolruMap = {
+      'SD': 'I',
+      'SMP': 'IV',
+      'SMA/SMK': 'V',
+      'D-I': 'V',
+      'D-II': 'VI',
+      'D-III': 'VII',
+      'D-IV': 'IX',
+      'S-1': 'IX',
+      'S-2': 'X',
+      'S-3': 'XI'
+    };
+    var golruToDefaultIjazahMap = {
+      'I': 'SD',
+      'IV': 'SMP',
+      'V': 'SMA/SMK',
+      'VI': 'D-II',
+      'VII': 'D-III',
+      'IX': 'S-1',
+      'X': 'S-2',
+      'XI': 'S-3'
+    };
+
+    if (ijazahEl && golruEl) {
+      ijazahEl.addEventListener('change', function () {
+        var mappedGol = ijazahToGolruMap[this.value];
+        if (mappedGol) {
+          golruEl.value = mappedGol;
+        }
+      });
+      golruEl.addEventListener('change', function () {
+        var curIj = ijazahEl.value;
+        var currentMapped = ijazahToGolruMap[curIj];
+        if (currentMapped !== this.value && golruToDefaultIjazahMap[this.value]) {
+          ijazahEl.value = golruToDefaultIjazahMap[this.value];
+        }
+      });
+    }
+
+    // Auto-set Jenis Jabatan saat Nama Jabatan dipilih
+    var jabEl    = document.getElementById('f_jabatan');
+    var jnsJabEl = document.getElementById('f_jenis_jabatan');
+    if (jabEl && jnsJabEl) {
+      jabEl.addEventListener('change', function () {
+        var v = (this.value || '').toUpperCase();
+        if (!v) return;
+        if (v.indexOf('AHLI') !== -1 || v.indexOf('TERAMPIL') !== -1 || v.indexOf('GURU') !== -1 || v.indexOf('DOKTER') !== -1 || v.indexOf('PERAWAT') !== -1 || v.indexOf('BIDAN') !== -1) {
+          jnsJabEl.value = 'FUNGSIONAL';
+        } else if (v.indexOf('OPERASIONAL') !== -1 || v.indexOf('PENGADMINISTRASI') !== -1 || v.indexOf('PRANATA TRANTIBUM') !== -1) {
+          jnsJabEl.value = 'PELAKSANA';
+        }
+      });
+    }
+
+    // 5. Kalkulasi Komponen Gaji & Ketentuan IWP BPJS 1% Berdasarkan UMR (Rp 3.725.000 -> Rp 37.250)
+    var gapokEl = document.getElementById('f_gapok');
+    var tunjEl  = document.getElementById('f_tunjangan');
+    var pajakEl = document.getElementById('f_pajak');
+    var iwpEl   = document.getElementById('f_iwp');
+    var potEl   = document.getElementById('f_potongan');
+    var iwpHint = document.getElementById('iwpRuleHint');
+
+    function calcStandardIwp(bruto) {
+      if (bruto <= 0) return 0;
+      if (bruto <= UMR_ACUAN) return UMR_IWP_MIN;
+      return Math.round(Math.min(bruto, 12000000) * 0.01);
+    }
+
+    function updateIwpHint(bruto, curIwp) {
+      if (!iwpHint) return;
+      if (bruto <= 0) {
+        iwpHint.textContent = '';
+        return;
+      }
+      if (bruto <= UMR_ACUAN) {
+        iwpHint.textContent = '✓ Gaji ≤ UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% ditetapkan Rp ' + UMR_IWP_MIN.toLocaleString('id-ID');
+      } else {
+        iwpHint.textContent = '✓ Gaji > UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% dari Bruto = Rp ' + Math.round(curIwp).toLocaleString('id-ID');
+      }
+    }
+
+    function recalc(autoUpdateIwp) {
+      var gp    = parseFloat(gapokEl.value) || 0;
+      var tj    = parseFloat(tunjEl.value) || 0;
+      var bruto = gp + tj;
+
+      if (autoUpdateIwp && bruto > 0) {
+        iwpEl.value = calcStandardIwp(bruto);
+      }
+
+      var pjk = parseFloat(pajakEl.value) || 0;
+      var iwp = parseFloat(iwpEl.value) || 0;
+      var pot = parseFloat(potEl.value) || 0;
+      var net = bruto - (pjk + iwp + pot);
+
+      document.getElementById('f_bersih').textContent = 'Rp ' + Math.round(net).toLocaleString('id-ID');
+      updateIwpHint(bruto, iwp);
+    }
+
+    gapokEl.addEventListener('input', function () { recalc(true); });
+    tunjEl.addEventListener('input', function () { recalc(true); });
+    pajakEl.addEventListener('input', function () { recalc(false); });
+    iwpEl.addEventListener('input', function () { recalc(false); });
+    potEl.addEventListener('input', function () { recalc(false); });
+
     document.getElementById('btnAutoTax').addEventListener('click', function () {
-      var gp   = parseFloat(document.getElementById('f_gapok').value) || 0;
-      var tj   = parseFloat(document.getElementById('f_tunjangan').value) || 0;
+      var gp   = parseFloat(gapokEl.value) || 0;
+      var tj   = parseFloat(tunjEl.value) || 0;
       var ptkp = document.getElementById('f_ptkp').value || 'TK/0';
-      var pot  = parseFloat(document.getElementById('f_potongan').value) || 0;
+      var pot  = parseFloat(potEl.value) || 0;
 
       var url = '<?= site_url('pegawai/preview-tax') ?>?gapok=' + encodeURIComponent(gp)
               + '&tunjangan=' + encodeURIComponent(tj)
@@ -351,14 +941,17 @@
         .then(function (res) {
           if (!res.success) return;
           var d = res.data;
-          document.getElementById('f_pajak').value = d.pajak;
-          document.getElementById('f_iwp').value = d.iwp;
-          var banner = document.getElementById('taxInfoBanner');
+          pajakEl.value = d.pajak;
+          iwpEl.value   = d.iwp;
+          var banner    = document.getElementById('taxInfoBanner');
           banner.style.display = 'block';
+          var iwpKet = d.is_under_umr
+            ? ('Gaji ≤ UMR Rp ' + Math.round(d.umr).toLocaleString('id-ID') + ' → IWP Tetap Rp ' + Math.round(d.iwp).toLocaleString('id-ID'))
+            : ('Gaji > UMR → IWP 1% = Rp ' + Math.round(d.iwp).toLocaleString('id-ID'));
           banner.textContent = 'Kalkulasi TER Kategori ' + d.kategori_ter + ' (Tarif ' + d.tarif_ter_persen + '% dari Bruto Rp '
             + Math.round(d.bruto).toLocaleString('id-ID') + '): PPh 21 = Rp ' + Math.round(d.pajak).toLocaleString('id-ID')
-            + ' · IWP/BPJS 1% = Rp ' + Math.round(d.iwp).toLocaleString('id-ID');
-          recalc();
+            + ' · ' + iwpKet;
+          recalc(false);
         });
     });
 
@@ -370,7 +963,7 @@
       });
     }
 
-    recalc();
+    recalc(false);
   })();
 </script>
 <?= $this->endSection() ?>

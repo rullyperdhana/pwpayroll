@@ -53,6 +53,8 @@ class PegawaiController extends BaseController
             $perPage = 25;
         }
 
+        $this->syncPegawaiStandards();
+
         $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif, $sumberDana);
 
         return $this->render('pegawai/index', [
@@ -79,6 +81,8 @@ class PegawaiController extends BaseController
             return redirect()->to('/pegawai')->with('error', "Akses ditolak: Anda tidak memiliki izin untuk {$act} data pegawai.");
         }
 
+        $this->syncPegawaiStandards();
+
         $pegawaiModel = new PegawaiModel();
 
         $pegawai = null;
@@ -92,13 +96,18 @@ class PegawaiController extends BaseController
             }
         }
 
-        return $this->render('pegawai/form', [
-            'title'       => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
-            'activeMenu'  => 'pegawai',
-            'pegawai'     => $pegawai,
-            'skpdList'    => $this->getScopedSkpdDropdown(),
-            'ptkpOptions' => TaxCalculator::PTKP_OPTIONS,
-        ]);
+        $dropdownData = $this->getPegawaiDropdownOptions($pegawai);
+
+        return $this->render('pegawai/form', array_merge([
+            'title'         => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
+            'activeMenu'    => 'pegawai',
+            'pegawai'       => $pegawai,
+            'skpdList'      => $this->getScopedSkpdDropdown(),
+            'ptkpOptions'   => TaxCalculator::PTKP_OPTIONS,
+            'golruOptions'  => TaxCalculator::GOLRU_OPTIONS,
+            'ijazahOptions' => TaxCalculator::IJAZAH_OPTIONS,
+            'umrAcuan'      => TaxCalculator::UMR_DEFAULT,
+        ], $dropdownData));
     }
 
     public function save()
@@ -186,17 +195,32 @@ class PegawaiController extends BaseController
             $fileSk->move($uploadDir, $uploadedSkPensiun);
         }
 
+        $jkPosted  = trim((string) $this->request->getPost('jk')) ?: 'LAKI - LAKI';
+        $jkFromNip = TaxCalculator::resolveGenderFromNip($nip);
+        $jkFinal   = $jkFromNip ?? $jkPosted;
+
+        $tkIjazah  = trim((string) $this->request->getPost('tk_ijazah'));
+        $golruPost = strtoupper(trim((string) $this->request->getPost('golru')));
+        $golruFinal= $golruPost !== '' ? $golruPost : (TaxCalculator::resolveGolruFromIjazah($tkIjazah) ?? 'V');
+
+        $gapokVal  = (float) ($this->request->getPost('gapok') ?: 0);
+        $tunjVal   = (float) ($this->request->getPost('tunjangan') ?: 0);
+        $iwpPost   = $this->request->getPost('iwp');
+        $iwpVal    = ($iwpPost !== null && $iwpPost !== '' && (float) $iwpPost > 0)
+            ? (float) $iwpPost
+            : (($gapokVal + $tunjVal) > 0 ? TaxCalculator::calculateIwp1Percent($gapokVal + $tunjVal) : 0.0);
+
         $payload = [
             'idskpd'        => $idskpd,
             'nip'           => $nip,
             'nama'          => $nama,
             'tempat_lahir'  => trim((string) $this->request->getPost('tempat_lahir')),
             'tgl_lahir'     => $this->request->getPost('tgl_lahir') ?: null,
-            'jk'            => trim((string) $this->request->getPost('jk')),
+            'jk'            => $jkFinal,
             'status'        => trim((string) $this->request->getPost('status')) ?: 'PPPK Paruh Waktu',
             'agama'         => trim((string) $this->request->getPost('agama')),
             'nik'           => trim((string) $this->request->getPost('nik')),
-            'golru'         => trim((string) $this->request->getPost('golru')),
+            'golru'         => $golruFinal,
             'tmt_golru'     => $this->request->getPost('tmt_golru') ?: null,
             'jabatan'       => trim((string) $this->request->getPost('jabatan')),
             'eselon'        => trim((string) $this->request->getPost('eselon')),
@@ -207,7 +231,7 @@ class PegawaiController extends BaseController
             'satker'        => trim((string) $this->request->getPost('satker')),
             'mk_thn'        => trim((string) $this->request->getPost('mk_thn')) ?: '0',
             'mk_bln'        => trim((string) $this->request->getPost('mk_bln')) ?: '0',
-            'tk_ijazah'     => trim((string) $this->request->getPost('tk_ijazah')),
+            'tk_ijazah'     => $tkIjazah,
             'nm_pendidikan' => trim((string) $this->request->getPost('nm_pendidikan')),
             'th_lulus'      => trim((string) $this->request->getPost('th_lulus')),
             'keterangan'    => trim((string) $this->request->getPost('keterangan')),
@@ -224,10 +248,10 @@ class PegawaiController extends BaseController
             'no_sk_pensiun' => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($existing['no_sk_pensiun'] ?? null),
             'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
             'tmt_pensiun'   => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($existing['tmt_pensiun'] ?? null),
-            'gapok'         => (float) ($this->request->getPost('gapok') ?: 0),
-            'tunjangan'     => (float) ($this->request->getPost('tunjangan') ?: 0),
+            'gapok'         => $gapokVal,
+            'tunjangan'     => $tunjVal,
             'pajak'         => (float) ($this->request->getPost('pajak') ?: 0),
-            'iwp'           => (float) ($this->request->getPost('iwp') ?: 0),
+            'iwp'           => $iwpVal,
             'potongan'      => (float) ($this->request->getPost('potongan') ?: 0),
             'updated_at'    => date('Y-m-d H:i:s'),
         ];
@@ -1222,10 +1246,15 @@ class PegawaiController extends BaseController
         $db->transStart();
 
         // 1. Update NIP di master pegawai_pw
-        $db->table('pegawai_pw')->where('id', $id)->update([
+        $updNipData = [
             'nip'        => $nipBaru,
             'updated_at' => date('Y-m-d H:i:s'),
-        ]);
+        ];
+        $jkFromNewNip = TaxCalculator::resolveGenderFromNip($nipBaru);
+        if ($jkFromNewNip !== null) {
+            $updNipData['jk'] = $jkFromNewNip;
+        }
+        $db->table('pegawai_pw')->where('id', $id)->update($updNipData);
 
         // 2. Update riwayat mutasi
         $db->table('riwayat_mutasi_pegawai')->where('pegawai_id', $id)->update([
@@ -1440,6 +1469,232 @@ class PegawaiController extends BaseController
             'count'         => count($items),
             'total_nominal' => $totalNominal,
             'items'         => $items,
+        ];
+    }
+
+    /**
+     * Sinkronisasi otomatis standar data kepegawaian pada tabel pegawai_pw:
+     * 1. Golongan / Ruang dari Tingkat Ijazah apabila masih kosong
+     * 2. Jenis Kelamin dari digit ke-4 dari belakang NIP (1 = LAKI - LAKI, 2 = PEREMPUAN)
+     * 3. Potongan IWP 1% sesuai ketentuan UMR Rp 3.725.000 (<= UMR -> Rp 37.250; > UMR -> 1% Bruto)
+     */
+    private function syncPegawaiStandards(): void
+    {
+        try {
+            $db = \Config\Database::connect();
+
+            // 1. Isi Golongan / Ruang otomatis berdasarkan Tingkat Ijazah jika masih kosong
+            $db->query("
+                UPDATE pegawai_pw
+                SET golru = CASE UPPER(TRIM(tk_ijazah))
+                    WHEN 'SD'      THEN 'I'
+                    WHEN 'SMP'     THEN 'IV'
+                    WHEN 'SLTP'    THEN 'IV'
+                    WHEN 'SMA'     THEN 'V'
+                    WHEN 'SMK'     THEN 'V'
+                    WHEN 'SMA/SMK' THEN 'V'
+                    WHEN 'SLTA'    THEN 'V'
+                    WHEN 'D-I'     THEN 'V'
+                    WHEN 'D-II'    THEN 'VI'
+                    WHEN 'D-III'   THEN 'VII'
+                    WHEN 'D-IV'    THEN 'IX'
+                    WHEN 'S-1'     THEN 'IX'
+                    WHEN 'S1'      THEN 'IX'
+                    WHEN 'S-2'     THEN 'X'
+                    WHEN 'S2'      THEN 'X'
+                    WHEN 'S-3'     THEN 'XI'
+                    WHEN 'S3'      THEN 'XI'
+                    ELSE golru
+                END
+                WHERE (golru IS NULL OR TRIM(golru) = '')
+                  AND tk_ijazah IS NOT NULL AND TRIM(tk_ijazah) != ''
+            ");
+
+            // 2. Sinkronisasi Jenis Kelamin dari digit ke-4 dari belakang NIP (1 = LAKI - LAKI, 2 = PEREMPUAN)
+            $db->query("
+                UPDATE pegawai_pw
+                SET jk = CASE SUBSTRING(TRIM(nip), -4, 1)
+                    WHEN '1' THEN 'LAKI - LAKI'
+                    WHEN '2' THEN 'PEREMPUAN'
+                    ELSE jk
+                END
+                WHERE LENGTH(TRIM(nip)) >= 15
+                  AND SUBSTRING(TRIM(nip), -4, 1) IN ('1', '2')
+                  AND (
+                    (SUBSTRING(TRIM(nip), -4, 1) = '1' AND (jk IS NULL OR jk != 'LAKI - LAKI'))
+                    OR
+                    (SUBSTRING(TRIM(nip), -4, 1) = '2' AND (jk IS NULL OR jk != 'PEREMPUAN'))
+                  )
+            ");
+
+            // 3. Sinkronisasi IWP 1% sesuai ketentuan UMR Rp 3.725.000 (Gaji <= 3.725.000 -> 37.250; Gaji > 3.725.000 -> 1%)
+            $db->query("
+                UPDATE pegawai_pw
+                SET iwp = CASE
+                    WHEN (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= 3725000 THEN 37250
+                    ELSE ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), 12000000) * 0.01)
+                END
+                WHERE (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 0
+                  AND (
+                    ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= 3725000 AND COALESCE(iwp, 0) != 37250)
+                    OR
+                    ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 3725000 AND COALESCE(iwp, 0) != ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), 12000000) * 0.01))
+                  )
+            ");
+        } catch (\Throwable $e) {
+            log_message('error', 'syncPegawaiStandards error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Kumpulkan opsi dropdown terstandarisasi untuk Form Pegawai (Jabatan, Jenis Jabatan, UPT, Satker, Pendidikan).
+     */
+    private function getPegawaiDropdownOptions(?array $currentPegawai = null): array
+    {
+        $db = \Config\Database::connect();
+
+        // 1. Daftar Jabatan
+        $defaultJabatan = [
+            'OPERATOR LAYANAN OPERASIONAL',
+            'PENATA LAYANAN OPERASIONAL',
+            'PENGELOLA LAYANAN OPERASIONAL',
+            'PENGELOLA UMUM OPERASIONAL',
+            'PENGADMINISTRASI PERKANTORAN',
+            'PRANATA TRANTIBUM',
+            'GURU AHLI PERTAMA',
+            'PERAWAT AHLI PERTAMA',
+            'PERAWAT TERAMPIL',
+            'BIDAN AHLI PERTAMA',
+            'BIDAN TERAMPIL',
+            'NUTRISIONIS AHLI PERTAMA',
+            'NUTRISIONIS TERAMPIL',
+            'ADMINISTRATOR KESEHATAN AHLI PERTAMA',
+            'DOKTER AHLI PERTAMA',
+            'DOKTER GIGI AHLI PERTAMA',
+            'PEREKAM MEDIS TERAMPIL',
+            'ARSIPARIS TERAMPIL',
+            'ARSIPARIS AHLI PERTAMA',
+            'PRANATA HUMAS TERAMPIL',
+            'PRANATA HUMAS AHLI PERTAMA',
+            'PRANATA KOMPUTER TERAMPIL',
+            'PRANATA KOMPUTER AHLI PERTAMA',
+            'PENYULUH PERTANIAN AHLI PERTAMA',
+        ];
+        $jabRows = $db->query("SELECT DISTINCT TRIM(jabatan) AS val FROM pegawai_pw WHERE jabatan IS NOT NULL AND TRIM(jabatan) != '' ORDER BY val ASC")->getResultArray();
+        $jabMap  = [];
+        foreach ($defaultJabatan as $j) {
+            $jabMap[mb_strtoupper($j, 'UTF-8')] = $j;
+        }
+        foreach ($jabRows as $r) {
+            $v = trim((string) $r['val']);
+            if ($v !== '' && $v !== '-') {
+                $jabMap[mb_strtoupper($v, 'UTF-8')] = $v;
+            }
+        }
+        if (! empty($currentPegawai['jabatan'])) {
+            $curJ = trim((string) $currentPegawai['jabatan']);
+            if ($curJ !== '') {
+                $jabMap[mb_strtoupper($curJ, 'UTF-8')] = $curJ;
+            }
+        }
+        ksort($jabMap);
+
+        // 2. Jenis Jabatan
+        $defaultJenisJabatan = ['PELAKSANA', 'FUNGSIONAL', 'TEKNIS', 'ADMINISTRASI'];
+        $jjRows = $db->query("SELECT DISTINCT TRIM(jenis_jabatan) AS val FROM pegawai_pw WHERE jenis_jabatan IS NOT NULL AND TRIM(jenis_jabatan) != '' ORDER BY val ASC")->getResultArray();
+        $jjMap  = [];
+        foreach ($defaultJenisJabatan as $jj) {
+            $jjMap[mb_strtoupper($jj, 'UTF-8')] = $jj;
+        }
+        foreach ($jjRows as $r) {
+            $v = trim((string) $r['val']);
+            if ($v !== '' && $v !== '-') {
+                $jjMap[mb_strtoupper($v, 'UTF-8')] = mb_strtoupper($v, 'UTF-8');
+            }
+        }
+
+        // 3. UPT / Bidang / Cabang Dinas (Global & Per SKPD)
+        $uptRows   = $db->query("SELECT DISTINCT idskpd, TRIM(upt) AS val FROM pegawai_pw WHERE upt IS NOT NULL AND TRIM(upt) != '' ORDER BY val ASC")->getResultArray();
+        $uptMap    = [];
+        $uptBySkpd = [];
+        foreach ($uptRows as $r) {
+            $v   = trim((string) $r['val']);
+            $sid = (int) ($r['idskpd'] ?? 0);
+            if ($v === '' || $v === '-') {
+                continue;
+            }
+            $key          = mb_strtoupper($v, 'UTF-8');
+            $uptMap[$key] = $v;
+            if ($sid > 0) {
+                $uptBySkpd[$sid][$key] = $v;
+            }
+        }
+        if (! empty($currentPegawai['upt'])) {
+            $curU = trim((string) $currentPegawai['upt']);
+            if ($curU !== '') {
+                $uptMap[mb_strtoupper($curU, 'UTF-8')] = $curU;
+            }
+        }
+        ksort($uptMap);
+        foreach ($uptBySkpd as $sid => $arr) {
+            ksort($arr);
+            $uptBySkpd[$sid] = array_values($arr);
+        }
+
+        // 4. Satuan Kerja (Satker) (Global & Per SKPD)
+        $satkerRows   = $db->query("SELECT DISTINCT idskpd, TRIM(satker) AS val FROM pegawai_pw WHERE satker IS NOT NULL AND TRIM(satker) != '' ORDER BY val ASC")->getResultArray();
+        $satkerMap    = [];
+        $satkerBySkpd = [];
+        foreach ($satkerRows as $r) {
+            $v   = ltrim(trim((string) $r['val']), '- ');
+            $sid = (int) ($r['idskpd'] ?? 0);
+            if ($v === '' || $v === '-') {
+                continue;
+            }
+            $key             = mb_strtoupper($v, 'UTF-8');
+            $satkerMap[$key] = $v;
+            if ($sid > 0) {
+                $satkerBySkpd[$sid][$key] = $v;
+            }
+        }
+        if (! empty($currentPegawai['satker'])) {
+            $curS = trim((string) $currentPegawai['satker']);
+            if ($curS !== '') {
+                $satkerMap[mb_strtoupper($curS, 'UTF-8')] = $curS;
+            }
+        }
+        ksort($satkerMap);
+        foreach ($satkerBySkpd as $sid => $arr) {
+            ksort($arr);
+            $satkerBySkpd[$sid] = array_values($arr);
+        }
+
+        // 5. Jurusan Pendidikan (nm_pendidikan)
+        $pendRows = $db->query("SELECT DISTINCT TRIM(nm_pendidikan) AS val FROM pegawai_pw WHERE nm_pendidikan IS NOT NULL AND TRIM(nm_pendidikan) != '' ORDER BY val ASC")->getResultArray();
+        $pendMap  = [];
+        foreach ($pendRows as $r) {
+            $v = trim((string) $r['val']);
+            if ($v === '' || $v === '-') {
+                continue;
+            }
+            $pendMap[mb_strtoupper($v, 'UTF-8')] = $v;
+        }
+        if (! empty($currentPegawai['nm_pendidikan'])) {
+            $curP = trim((string) $currentPegawai['nm_pendidikan']);
+            if ($curP !== '') {
+                $pendMap[mb_strtoupper($curP, 'UTF-8')] = $curP;
+            }
+        }
+        ksort($pendMap);
+
+        return [
+            'jabatanList'      => array_values($jabMap),
+            'jenisJabatanList' => array_values($jjMap),
+            'uptList'          => array_values($uptMap),
+            'uptBySkpd'        => $uptBySkpd,
+            'satkerList'       => array_values($satkerMap),
+            'satkerBySkpd'     => $satkerBySkpd,
+            'pendidikanList'   => array_values($pendMap),
         ];
     }
 }

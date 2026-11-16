@@ -55,9 +55,9 @@
 <div class="card">
   <form method="get" action="<?= site_url('pegawai') ?>" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; align-items:flex-end;">
     <?php if (! empty($canFilterSkpd)): ?>
-    <div style="flex:1.2; min-width:220px;">
+    <div style="flex:1.2; min-width:240px;">
       <label class="form-label">Filter SKPD / Instansi</label>
-      <select name="skpd_id" class="form-select">
+      <select name="skpd_id" class="form-select searchable-select" data-search-placeholder="Ketik nama atau kode SKPD...">
         <option value="">-- Semua SKPD dalam Kewenangan --</option>
         <?php foreach ($skpdList as $s): ?>
           <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) $filterSkpd === (int) $s['id_skpd'] ? 'selected' : '' ?>>
@@ -407,8 +407,8 @@
 
         <div class="form-group" style="margin-bottom:0;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem; font-weight:600;">
-            <input type="checkbox" name="recalc_iwp" value="1">
-            <span>Sekaligus seragamkan potongan IWP / BPJS Kesehatan sebesar 1% dari penghasilan bruto</span>
+            <input type="checkbox" name="recalc_iwp" value="1" checked>
+            <span>Sekaligus seragamkan potongan IWP / BPJS 1% (Gaji &le; UMR Rp 3.725.000 &rarr; Rp 37.250; Gaji &gt; UMR &rarr; 1% dari Bruto)</span>
           </label>
         </div>
       </div>
@@ -692,5 +692,119 @@ function openKoreksiNipModal(p) {
       text.textContent = 'Sistem siap memproses koreksi NIP.';
     });
 }
+
+// Searchable Select untuk Filter SKPD pada halaman daftar pegawai
+(function () {
+  var style = document.createElement('style');
+  style.textContent =
+    '.ss-wrapper{position:relative;width:100%}' +
+    '.ss-trigger{width:100%;min-height:39px;padding:7px 32px 7px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:.85rem;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;position:relative}' +
+    '.ss-trigger:hover,.ss-wrapper.open .ss-trigger{border-color:var(--primary)}' +
+    '.ss-trigger-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}' +
+    '.ss-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:.78rem;pointer-events:none}' +
+    '.ss-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;min-width:290px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:0 10px 28px rgba(0,0,0,.16);z-index:999;overflow:hidden}' +
+    '.ss-wrapper.open .ss-dropdown{display:block}' +
+    '.ss-search-box{padding:8px;background:var(--field);border-bottom:1px solid var(--border);position:sticky;top:0}' +
+    '.ss-search-input{width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:.82rem;background:var(--surface);color:var(--text);outline:none}' +
+    '.ss-options{max-height:250px;overflow-y:auto;padding:4px 0}' +
+    '.ss-option{padding:7px 12px;font-size:.82rem;color:var(--text);cursor:pointer;line-height:1.35}' +
+    '.ss-option:hover{background:var(--accent-soft);color:var(--accent);font-weight:600}' +
+    '.ss-option.selected{background:rgba(37,99,235,.1);color:var(--primary);font-weight:700}' +
+    '.ss-empty{padding:12px;text-align:center;font-size:.8rem;color:var(--text-3)}';
+  document.head.appendChild(style);
+
+  document.querySelectorAll('select.searchable-select').forEach(function (selectEl) {
+    selectEl.style.display = 'none';
+    var wrapper = document.createElement('div');
+    wrapper.className = 'ss-wrapper';
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'ss-trigger';
+    var triggerText = document.createElement('span');
+    triggerText.className = 'ss-trigger-text';
+    var arrow = document.createElement('i');
+    arrow.className = 'bi bi-chevron-down ss-arrow';
+    trigger.appendChild(triggerText);
+    trigger.appendChild(arrow);
+    wrapper.appendChild(trigger);
+
+    var dropdown = document.createElement('div');
+    dropdown.className = 'ss-dropdown';
+    var searchBox = document.createElement('div');
+    searchBox.className = 'ss-search-box';
+    var searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'ss-search-input';
+    searchInput.placeholder = selectEl.getAttribute('data-search-placeholder') || 'Ketik nama SKPD...';
+    searchBox.appendChild(searchInput);
+    dropdown.appendChild(searchBox);
+
+    var optionsBox = document.createElement('div');
+    optionsBox.className = 'ss-options';
+    dropdown.appendChild(optionsBox);
+    wrapper.appendChild(dropdown);
+
+    function updateTriggerLabel() {
+      var opt = selectEl.options[selectEl.selectedIndex];
+      triggerText.textContent = opt ? opt.textContent.trim() : '-- Semua SKPD --';
+    }
+
+    function renderOptions(q) {
+      var query = (q || '').trim().toLowerCase();
+      optionsBox.innerHTML = '';
+      var count = 0;
+      Array.from(selectEl.options).forEach(function (opt) {
+        var text = opt.textContent.trim();
+        if (query && text.toLowerCase().indexOf(query) === -1) return;
+        var div = document.createElement('div');
+        div.className = 'ss-option' + (opt.value === selectEl.value ? ' selected' : '');
+        div.textContent = text;
+        div.addEventListener('click', function (e) {
+          e.stopPropagation();
+          selectEl.value = opt.value;
+          updateTriggerLabel();
+          wrapper.classList.remove('open');
+        });
+        optionsBox.appendChild(div);
+        count++;
+      });
+      if (count === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'ss-empty';
+        empty.textContent = 'SKPD tidak ditemukan';
+        optionsBox.appendChild(empty);
+      }
+    }
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var isOpen = wrapper.classList.contains('open');
+      document.querySelectorAll('.ss-wrapper.open').forEach(function (w) { w.classList.remove('open'); });
+      if (!isOpen) {
+        wrapper.classList.add('open');
+        searchInput.value = '';
+        renderOptions('');
+        setTimeout(function () { searchInput.focus(); }, 20);
+      }
+    });
+    searchInput.addEventListener('click', function (e) { e.stopPropagation(); });
+    searchInput.addEventListener('input', function () { renderOptions(this.value); });
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var first = optionsBox.querySelector('.ss-option');
+        if (first) first.click();
+      }
+    });
+    updateTriggerLabel();
+  });
+
+  document.addEventListener('click', function () {
+    document.querySelectorAll('.ss-wrapper.open').forEach(function (w) { w.classList.remove('open'); });
+  });
+})();
 </script>
 <?= $this->endSection() ?>

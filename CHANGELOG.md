@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.10.0] - 2026-12-01
+
+### 🛡️ Tata Kelola TMT Gaji, Audit Riwayat Gaji, Popout Alert, & Rollback Pure-PHP
+- **Popout Tabel Pemilih Referensi Gaji ([pegawai/form.php](app/Views/pegawai/form.php))**: Mengganti dropdown standar gaji menjadi modal tabel popout dengan pencarian instan dan filter golongan.
+- **TMT Berlaku Gaji Wajib & Anti Tumpang Tindih ([PegawaiController.php](app/Controllers/PegawaiController.php))**: Mewajibkan pengisian `tmt_gaji` pada setiap penetapan/perubahan gaji serta memblokir tanggal mundur atau TMT kembar oleh Operator SKPD.
+- **Riwayat Perubahan Gaji (`pegawai_gaji_logs`) ([ReferensiGajiModel.php](app/Models/ReferensiGajiModel.php))**: Pencatatan otomatis perubahan gaji pokok, tunjangan, pajak, IWP, metode, nomor SK, TMT, dan alasan perubahan.
+- **Popout Alert Global ([main.php](app/Views/layouts/main.php))**: Seluruh notifikasi hasil simpan dan validasi gagal kini tampil sebagai popout modal terpusat.
+- **Auto-Backup Snapshot & Rollback Versi Pure-PHP ([SystemUpdater.php](app/Libraries/SystemUpdater.php), [settings/index.php](app/Views/settings/index.php))**: Otomatis menyimpan snapshot kode ke `writable/updates/backups/` sebelum update (maks. 5 versi) serta mendukung rollback 1-klik ke snapshot lokal maupun ke commit GitHub sebelumnya.
+
+---
+
 ## [v2.9.0] - 2026-12-01
 
 ### 🎨 Transformasi Tema Sneat, Timeline Pembayaran 12 Bulan, & Penyempurnaan Operasional

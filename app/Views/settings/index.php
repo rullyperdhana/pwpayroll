@@ -1556,11 +1556,26 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.9.0 -->
+      <!-- Versi 2.10.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.9.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.10.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Popout Tabel Pemilih Referensi Gaji</strong>: Pencarian referensi standar gaji cepat berbasis modal tabel &amp; filter golongan di Form Pegawai.</li>
+          <li><strong>TMT Berlaku Gaji Wajib &amp; Anti Tumpang Tindih</strong>: Validasi tanggal efektif gaji beserta audit log riwayat perubahan gaji (<code>pegawai_gaji_logs</code>).</li>
+          <li><strong>Popout Alert Global</strong>: Notifikasi simpan &amp; validasi tampil jelas dalam popout modal.</li>
+          <li><strong>Auto-Backup Snapshot &amp; Rollback Pure-PHP</strong>: Snapshot kode otomatis sebelum update serta pemulihan ke snapshot lokal atau commit GitHub sebelumnya.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.9.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.9.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">UI &amp; Referensi</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

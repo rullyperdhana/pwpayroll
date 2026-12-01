@@ -155,6 +155,92 @@ class MasterController extends BaseController
         return redirect()->to('/skpd')->with('success', 'Data SKPD / Sub-Unit berhasil dihapus.');
     }
 
+    /**
+     * Pindahkan pegawai dari SKPD Induk ke Sub-Unit agar Sub-Unit mengelola penggajian secara mandiri (1-klik).
+     */
+    public function makeSubUnitMandiri(int $subSkpdId)
+    {
+        if (! ($this->isSuper || (($this->currentUser['role'] ?? '') === 'admin'))) {
+            return redirect()->to('/skpd')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat memindahkan pegawai ke Sub-Unit mandiri.');
+        }
+
+        $skpdModel = new SkpdModel();
+        $sub       = $skpdModel->find($subSkpdId);
+        if (! $sub) {
+            return redirect()->to('/skpd')->with('error', 'Sub-Unit tidak ditemukan.');
+        }
+
+        $suffix = SkpdModel::extractUnitSuffix((string) ($sub['kode_skpd'] ?? ''));
+        if ($suffix === '0000') {
+            return redirect()->to('/skpd')->with('error', 'Unit ini sudah merupakan SKPD Induk.');
+        }
+
+        $prefix     = SkpdModel::extractPrefixCode((string) $sub['kode_skpd']);
+        $parentRows = $skpdModel->like('kode_skpd', $prefix . '.', 'after')->findAll();
+        $parent     = null;
+        foreach ($parentRows as $pr) {
+            if (SkpdModel::extractUnitSuffix((string) $pr['kode_skpd']) === '0000') {
+                $parent = $pr;
+                break;
+            }
+        }
+
+        if (! $parent) {
+            return redirect()->to('/skpd')->with('error', 'SKPD Induk untuk Sub-Unit ini tidak ditemukan.');
+        }
+
+        $parentId  = (int) $parent['id_skpd'];
+        $targetKey = SkpdModel::normalizeUptKey((string) $sub['nama_skpd']);
+        if ($targetKey === '') {
+            return redirect()->to('/skpd')->with('error', 'Nama Sub-Unit tidak valid untuk pencocokan otomatis.');
+        }
+
+        $db   = \Config\Database::connect();
+        $rows = $db->table('pegawai_pw')
+            ->select('id, nip, nama, upt, sumber_dana')
+            ->where('idskpd', $parentId)
+            ->where('upt IS NOT NULL', null, false)
+            ->where("TRIM(upt) != ''", null, false)
+            ->get()
+            ->getResultArray();
+
+        $matchedIds = [];
+        foreach ($rows as $r) {
+            if (SkpdModel::normalizeUptKey((string) ($r['upt'] ?? '')) === $targetKey) {
+                $matchedIds[] = (int) $r['id'];
+            }
+        }
+
+        if (empty($matchedIds)) {
+            return redirect()->to('/skpd')->with('error', 'Tidak ditemukan pegawai di SKPD Induk dengan UPT/Bidang yang cocok dengan Sub-Unit ini.');
+        }
+
+        $subSumberDana = (($sub['sumber_dana'] ?? 'APBD') === 'BLUD') ? 'BLUD' : 'APBD';
+        $db->transStart();
+        $db->table('pegawai_pw')
+            ->whereIn('id', $matchedIds)
+            ->update([
+                'idskpd'      => $subSkpdId,
+                'skpd'        => $sub['nama_skpd'],
+                'sumber_dana' => $subSumberDana,
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ]);
+        $db->transComplete();
+
+        $countMoved = count($matchedIds);
+        AuditLogger::log(
+            'SKPD_JADIKAN_MANDIRI',
+            "Memindahkan {$countMoved} pegawai dari {$parent['nama_skpd']} ke Sub-Unit {$sub['nama_skpd']} untuk penggajian mandiri",
+            'skpd',
+            $subSkpdId
+        );
+
+        return redirect()->to('/skpd')->with(
+            'success',
+            "Berhasil memindahkan <strong>{$countMoved} pegawai</strong> dari <strong>{$parent['nama_skpd']}</strong> ke <strong>{$sub['nama_skpd']}</strong>. Sub-Unit ini kini siap mengelola penggajian mandiri (pastikan PPTK, RKA, &amp; Operator Sub-Unit telah disiapkan)."
+        );
+    }
+
     // ==================== MASTER KEGIATAN & SUB-KEGIATAN ====================
     public function kegiatan()
     {

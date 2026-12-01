@@ -456,7 +456,16 @@
               <td class="text-right" style="font-weight:600; color:var(--text-2);"><?= rupiah($child['total_pagu']) ?></td>
 
               <td class="text-center">
-                <div style="display:inline-flex; gap:5px;">
+                <div style="display:inline-flex; gap:5px; align-items:center;">
+                  <?php if ($cPeg === 0 && $cCentPeg > 0 && ! empty($isSuper)): ?>
+                    <form action="<?= site_url('skpd/make-mandiri/' . $childId) ?>" method="post" style="margin:0;"
+                      onsubmit="return confirm('Pindahkan <?= $cCentPeg ?> pegawai dari <?= esc(addslashes($parent['nama_skpd'])) ?> ke Sub-Unit <?= esc(addslashes($child['nama_skpd'])) ?> agar Sub-Unit mengelola daftar gaji sendiri?');">
+                      <?= csrf_field() ?>
+                      <button type="submit" class="btn btn-sm btn-warning" title="Pindahkan <?= $cCentPeg ?> pegawai dari Induk ke Sub-Unit ini agar membuat daftar gaji mandiri" style="font-weight:700; white-space:nowrap;">
+                        <i class="bi bi-box-arrow-in-right"></i> Jadikan Mandiri
+                      </button>
+                    </form>
+                  <?php endif; ?>
                   <button type="button" class="btn btn-sm btn-secondary" title="Ubah Sub-Unit"
                     onclick='openSkpdModal(<?= json_encode($childEditPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                     <i class="bi bi-pencil"></i>

@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.16.0] - 2026-12-02
+
+### 🏢 Pengalihan Sub-Unit ke Penggajian Mandiri 1-Klik (`/skpd`)
+- **Tombol `Jadikan Mandiri` ([skpd.php](app/Views/master/skpd.php), [MasterController.php](app/Controllers/MasterController.php))**: Admin/Superadmin dapat langsung memindahkan seluruh pegawai pada Sub-Unit yang sebelumnya berstatus *Penggajian Terpusat di Induk* ke `id_skpd` Sub-Unit dalam 1 klik agar Sub-Unit tersebut dapat menyusun daftar penggajian secara mandiri.
+
+---
+
 ## [v2.15.2] - 2026-12-02
 
 ### 🎨 Akses Domain Root Langsung & Penegasan Hierarki Sidebar

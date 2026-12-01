@@ -34,7 +34,8 @@
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
   <style>
@@ -51,7 +52,7 @@
       justify-content: space-between;
       padding: 40px 52px;
       color: #fff;
-      background: linear-gradient(145deg, #3730A3 0%, #4F46E5 48%, #7C3AED 100%);
+      background: linear-gradient(145deg, #5457E6 0%, #696CFF 52%, #8588FF 100%);
     }
     .brand-panel::before, .brand-panel::after {
       content: '';

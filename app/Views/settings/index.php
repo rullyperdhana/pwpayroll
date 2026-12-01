@@ -1211,6 +1211,26 @@
       <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success" style="width:100%; justify-content:center; font-weight:700; padding:11px 18px;">
         <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup Database (.sql)
       </a>
+
+      <?php if (! empty($isSuper)): ?>
+      <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
+        <div style="font-weight:700; font-size:0.86rem; color:var(--text); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <i class="bi bi-database-up" style="color:var(--warning);"></i> Pulihkan Database (Restore dari File .sql / .zip)
+        </div>
+        <div style="font-size:0.76rem; color:var(--text-3); margin-bottom:10px; line-height:1.45;">
+          Unggah berkas <code>.sql</code> hasil backup di atas (atau arsip <code>.zip</code> yang berisi <code>.sql</code>). Sistem otomatis membuat snapshot pengaman sebelum menimpa database.
+        </div>
+        <form action="<?= site_url('settings/restore-db') ?>" method="post" enctype="multipart/form-data" onsubmit="return confirm('PERHATIAN: Seluruh data database saat ini akan ditimpa dengan isi berkas backup yang Anda unggah. Lanjutkan proses Restore Database?');">
+          <?= csrf_field() ?>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="file" name="sql_file" class="form-control" accept=".sql,.zip" required style="flex:1; min-width:200px;">
+            <button type="submit" class="btn btn-warning" style="font-weight:700; white-space:nowrap;">
+              <i class="bi bi-arrow-counterclockwise"></i> Restore Database
+            </button>
+          </div>
+        </form>
+      </div>
+      <?php endif; ?>
     </div>
   </div>
 
@@ -1556,11 +1576,25 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.10.0 -->
+      <!-- Versi 2.11.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.10.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.11.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Restore Database Pure-PHP (<code>/settings?tab=system</code>)</strong>: Unggah berkas <code>.sql</code> / <code>.zip</code> langsung dari browser dengan snapshot pengaman otomatis sebelum restore.</li>
+          <li><strong>Koreksi &amp; Hapus Riwayat Gaji (Admin Only)</strong>: Admin dapat mengoreksi atau menghapus catatan pada <em>4. Riwayat Perubahan Gaji</em> serta memperbaiki TMT Gaji.</li>
+          <li><strong>Penguncian UPT &amp; Satker per SKPD</strong>: Operator SKPD dikunci hanya pada unit kerja milik SKPD masing-masing.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.10.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.10.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">TMT &amp; Rollback</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

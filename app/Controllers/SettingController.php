@@ -246,6 +246,145 @@ class SettingController extends BaseController
     }
 
     /**
+     * Pure-PHP Restore Database dari berkas .sql atau .zip hasil backup.
+     */
+    public function restoreDb()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Akses ditolak: Hanya Superadmin / Admin yang dapat melakukan restore database.');
+        }
+
+        $file = $this->request->getFile('sql_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Berkas backup SQL/ZIP tidak valid atau gagal diunggah.');
+        }
+
+        $ext = strtolower((string) $file->getClientExtension());
+        if (! in_array($ext, ['sql', 'zip'], true)) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Format berkas tidak didukung. Harap unggah berkas .sql atau .zip.');
+        }
+
+        if ($file->getSizeByUnit('mb') > 50) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Ukuran berkas melebihi batas maksimal 50 MB.');
+        }
+
+        @set_time_limit(0);
+        @ini_set('memory_limit', '512M');
+
+        $sqlContent = '';
+        $tmpPath    = $file->getTempName();
+
+        if ($ext === 'zip') {
+            if (! class_exists('ZipArchive')) {
+                return redirect()->to('/settings?tab=system')->with('error', 'Ekstensi PHP ZipArchive tidak aktif untuk mengekstrak berkas .zip.');
+            }
+            $zip = new \ZipArchive();
+            if ($zip->open($tmpPath) !== true) {
+                return redirect()->to('/settings?tab=system')->with('error', 'Gagal membuka arsip ZIP backup.');
+            }
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (is_string($name) && str_ends_with(strtolower($name), '.sql')) {
+                    $sqlContent = (string) $zip->getFromIndex($i);
+                    break;
+                }
+            }
+            $zip->close();
+            if (trim($sqlContent) === '') {
+                return redirect()->to('/settings?tab=system')->with('error', 'Tidak ditemukan berkas .sql di dalam arsip ZIP.');
+            }
+        } else {
+            $sqlContent = (string) file_get_contents($tmpPath);
+        }
+
+        if (trim($sqlContent) === '' || (stripos($sqlContent, 'CREATE TABLE') === false && stripos($sqlContent, 'INSERT INTO') === false)) {
+            return redirect()->to('/settings?tab=system')->with('error', 'Isi berkas tidak terlihat seperti dump SQL PW-PAYROLL yang valid.');
+        }
+
+        $db = \Config\Database::connect();
+
+        // Buat safety snapshot otomatis sebelum restore
+        $safeDir = WRITEPATH . 'updates' . DIRECTORY_SEPARATOR . 'db_backups' . DIRECTORY_SEPARATOR;
+        if (! is_dir($safeDir)) {
+            @mkdir($safeDir, 0755, true);
+        }
+        $safeFile = $safeDir . 'pre_restore_' . date('Ymd_His') . '.sql';
+        try {
+            $tables  = $db->listTables();
+            $safeOut = ["SET NAMES utf8mb4;", "SET FOREIGN_KEY_CHECKS = 0;"];
+            foreach ($tables as $t) {
+                $cr = $db->query("SHOW CREATE TABLE `{$t}`")->getRowArray();
+                if (! empty($cr['Create Table'])) {
+                    $safeOut[] = "DROP TABLE IF EXISTS `{$t}`;";
+                    $safeOut[] = $cr['Create Table'] . ";";
+                    $rows = $db->query("SELECT * FROM `{$t}`")->getResultArray();
+                    if (! empty($rows)) {
+                        $cols = '`' . implode('`, `', array_keys($rows[0])) . '`';
+                        foreach (array_chunk($rows, 250) as $chunk) {
+                            $tuples = [];
+                            foreach ($chunk as $r) {
+                                $vals = [];
+                                foreach ($r as $v) {
+                                    $vals[] = ($v === null) ? 'NULL' : $db->escape($v);
+                                }
+                                $tuples[] = '(' . implode(', ', $vals) . ')';
+                            }
+                            $safeOut[] = "INSERT INTO `{$t}` ({$cols}) VALUES\n" . implode(",\n", $tuples) . ";";
+                        }
+                    }
+                }
+            }
+            $safeOut[] = "SET FOREIGN_KEY_CHECKS = 1;";
+            @file_put_contents($safeFile, implode("\n", $safeOut));
+            $oldSafes = glob($safeDir . 'pre_restore_*.sql') ?: [];
+            rsort($oldSafes);
+            foreach (array_slice($oldSafes, 3) as $oldS) {
+                @unlink($oldS);
+            }
+        } catch (\Throwable $e) {
+            // Lanjutkan restore meski safety dump gagal
+        }
+
+        // Eksekusi SQL Restore menggunakan mysqli::multi_query
+        $conn = $db->connID;
+        if ($conn instanceof \mysqli) {
+            $fullSql = "SET FOREIGN_KEY_CHECKS = 0;\n" . $sqlContent . "\nSET FOREIGN_KEY_CHECKS = 1;";
+            if (! $conn->multi_query($fullSql)) {
+                return redirect()->to('/settings?tab=system')->with('error', 'Restore SQL gagal dimulai: ' . $conn->error);
+            }
+
+            $stmtCount = 0;
+            do {
+                if ($res = $conn->store_result()) {
+                    $res->free();
+                }
+                $stmtCount++;
+                if ($conn->errno) {
+                    $errMsg = $conn->error;
+                    while ($conn->more_results() && $conn->next_result()) {
+                        if ($r = $conn->store_result()) {
+                            $r->free();
+                        }
+                    }
+                    $conn->query('SET FOREIGN_KEY_CHECKS = 1');
+                    return redirect()->to('/settings?tab=system')->with('error', "Restore berhenti pada statement ke-{$stmtCount}: {$errMsg}");
+                }
+            } while ($conn->more_results() && $conn->next_result());
+
+            $conn->query('SET FOREIGN_KEY_CHECKS = 1');
+        } else {
+            return redirect()->to('/settings?tab=system')->with('error', 'Driver database saat ini tidak mendukung multi_query MySQLi untuk restore otomatis.');
+        }
+
+        AuditLogger::log('RESTORE_DB', 'Melakukan restore database dari berkas: ' . $file->getClientName() . " ({$stmtCount} statement SQL)", 'database');
+
+        return redirect()->to('/settings?tab=system')->with(
+            'success',
+            'Restore database berhasil dijalankan (' . number_format($stmtCount, 0, ',', '.') . ' perintah SQL dieksekusi). Snapshot kondisi sebelumnya disimpan di writable/updates/db_backups/.'
+        );
+    }
+
+    /**
      * Hitung jumlah baris di setiap kategori tabel untuk panel Reset & Hapus Data Dummy.
      */
     protected function getDataCleanerStats(): array

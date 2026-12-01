@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.11.0] - 2026-12-01
+
+### 🗄️ Restore Database Mandiri, Penguncian UPT/Satker SKPD, & Koreksi Audit Trail Gaji
+- **Restore Database Pure-PHP (`/settings?tab=system`)**: Menambahkan form unggah berkas `.sql` atau `.zip` untuk memulihkan database langsung dari aplikasi (dilengkapi *pre-restore safety snapshot* otomatis).
+- **Koreksi & Hapus Riwayat Perubahan Gaji (Admin Only)**: Admin BPKAD/Superadmin kini dapat mengoreksi atau menghapus catatan pada *4. Riwayat Perubahan Gaji (Audit Trail)* serta menyinkronkannya ke data gaji aktif pegawai.
+- **Penguncian UPT & Satker per SKPD**: Operator SKPD tidak lagi dapat memilih atau memindahkan pegawai ke UPT/Bidang/Satker milik SKPD lain.
+
+---
+
 ## [v2.10.0] - 2026-12-01
 
 ### 🛡️ Tata Kelola TMT Gaji, Audit Riwayat Gaji, Popout Alert, & Rollback Pure-PHP

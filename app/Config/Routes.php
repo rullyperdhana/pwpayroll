@@ -191,6 +191,7 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
     $routes->post('settings/reset-logo', 'SettingController::resetLogo');
     $routes->post('settings/test-wa', 'SettingController::testWa');
     $routes->get('settings/backup-db', 'SettingController::backupDb');
+    $routes->post('settings/restore-db', 'SettingController::restoreDb');
     $routes->post('settings/purge-dummy-data', 'SettingController::purgeDummyData');
 
     // Pembaruan Sistem (GitHub Pull, Pure-PHP ZIP & Sync)

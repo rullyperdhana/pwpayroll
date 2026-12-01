@@ -1576,11 +1576,23 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.13.0 -->
+      <!-- Versi 2.14.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.13.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.14.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Executive BI Dashboard Sneat &amp; ApexCharts (<code>/executive-dashboard</code>)</strong>: Kartu KPI bergaya Sneat beserta grafik interaktif &amp; beranimasi ApexCharts (Stacked Bar Gaji/THR/G13, Radial Gauge Serapan, &amp; Donut APBD/BLUD).</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.13.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.13.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Rekening Excel</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

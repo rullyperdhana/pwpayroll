@@ -30,130 +30,142 @@
   </div>
 </div>
 
-<!-- KPI Makro APBD Cards -->
-<div class="grid-4" style="margin-bottom:20px;">
+<!-- KPI Makro APBD Cards (Sneat Style) -->
+<div class="sneat-row">
   <!-- Card 1: Pagu APBD -->
-  <div class="card" style="padding:16px 18px; border-left:4px solid #2563eb; margin-bottom:0; min-width:0; overflow:hidden;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-      Total Pagu Belanja Pegawai (TA <?= $year ?>)
-    </div>
-    <div class="kpi-nominal" style="color:#2563eb; margin-top:4px;" title="<?= rupiah($totalPagu) ?>">
-      <?= rupiah($totalPagu) ?>
-    </div>
-    <div class="kpi-sub-ellipsis" title="Alokasi RKA Sub-Kegiatan PPPK-PW">
-      Alokasi RKA Sub-Kegiatan PPPK-PW
+  <div class="sneat-col-3">
+    <div class="sneat-card" style="padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div style="width:42px; height:42px; border-radius:10px; background:rgba(105,108,255,.14); color:#696CFF; display:grid; place-items:center; font-size:1.2rem;">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <span class="badge badge-info" style="font-size:0.7rem;">TA <?= $year ?></span>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Total Pagu Belanja Pegawai</div>
+      <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;" title="<?= rupiah($totalPagu) ?>">
+        <?= rupiah($totalPagu) ?>
+      </div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Alokasi RKA Sub-Kegiatan PPPK-PW">
+        Alokasi RKA Sub-Kegiatan PPPK-PW
+      </div>
     </div>
   </div>
 
   <!-- Card 2: Realisasi Total SP2D -->
-  <div class="card" style="padding:16px 18px; border-left:4px solid #059669; margin-bottom:0; min-width:0; overflow:hidden;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-      Realisasi Terbit SP2D (Cair)
-    </div>
-    <div class="kpi-nominal" style="color:#059669; margin-top:4px;" title="<?= rupiah($totalRealisasi) ?>">
-      <?= rupiah($totalRealisasi) ?>
-    </div>
-    <div class="kpi-sub-ellipsis" title="Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>">
-      Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>
+  <div class="sneat-col-3">
+    <div class="sneat-card" style="padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div style="width:42px; height:42px; border-radius:10px; background:rgba(113,221,55,.16); color:#56CA00; display:grid; place-items:center; font-size:1.2rem;">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <span class="badge badge-success" style="font-size:0.7rem;">SP2D Cair</span>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Realisasi Terbit SP2D</div>
+      <div class="kpi-nominal" style="color:var(--success); font-size:1.25rem;" title="<?= rupiah($totalRealisasi) ?>">
+        <?= rupiah($totalRealisasi) ?>
+      </div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>">
+        Gaji: <?= rupiah($gajiCair) ?> &middot; THR/G13: <?= rupiah($thrCair + $gaji13Cair) ?>
+      </div>
     </div>
   </div>
 
   <!-- Card 3: Sisa Pagu & Serapan -->
-  <div class="card" style="padding:16px 18px; border-left:4px solid #d97706; margin-bottom:0; min-width:0; overflow:hidden;">
-    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-      <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-        Sisa Pagu APBD
+  <div class="sneat-col-3">
+    <div class="sneat-card" style="padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div style="width:42px; height:42px; border-radius:10px; background:rgba(255,171,0,.16); color:#FFAB00; display:grid; place-items:center; font-size:1.2rem;">
+          <i class="bi bi-pie-chart-fill"></i>
+        </div>
+        <span class="badge <?= $persenSerapan >= 80 ? 'badge-success' : ($persenSerapan >= 50 ? 'badge-info' : 'badge-warning') ?>" style="font-size:0.7rem;">
+          <?= $persenSerapan ?>% Serap
+        </span>
       </div>
-      <span class="badge <?= $persenSerapan >= 80 ? 'badge-success' : ($persenSerapan >= 50 ? 'badge-info' : 'badge-warning') ?>" style="font-size:0.72rem; padding:2px 6px; flex-shrink:0;">
-        <?= $persenSerapan ?>% Serap
-      </span>
-    </div>
-    <div class="kpi-nominal" style="color:#d97706; margin-top:4px;" title="<?= rupiah($sisaPagu) ?>">
-      <?= rupiah($sisaPagu) ?>
-    </div>
-    <!-- Visual Progress Bar -->
-    <div style="height:6px; background:var(--field); border-radius:3px; overflow:hidden; margin-top:8px;">
-      <div style="width:<?= min(100, $persenSerapan) ?>%; height:100%; background:#d97706; border-radius:3px;"></div>
+      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Sisa Pagu APBD</div>
+      <div class="kpi-nominal" style="color:#FFAB00; font-size:1.25rem;" title="<?= rupiah($sisaPagu) ?>">
+        <?= rupiah($sisaPagu) ?>
+      </div>
+      <div style="height:6px; background:var(--field); border-radius:4px; overflow:hidden; margin-top:10px;">
+        <div style="width:<?= min(100, $persenSerapan) ?>%; height:100%; background:#FFAB00; border-radius:4px; transition:width .8s ease;"></div>
+      </div>
     </div>
   </div>
 
   <!-- Card 4: Demografi Pegawai & Rata-rata Take Home Pay -->
-  <div class="card" style="padding:16px 18px; border-left:4px solid var(--accent); margin-bottom:0; min-width:0; overflow:hidden;">
-    <div style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; font-weight:700; letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-      Pegawai Aktif &amp; Rata-rata Netto
-    </div>
-    <div class="kpi-nominal" style="color:var(--text); margin-top:4px;">
-      <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
-    </div>
-    <div class="kpi-sub-ellipsis" title="APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?> | Avg. Netto: <?= rupiah($avgNetto) ?>">
-      APBD: <strong><?= number_format((int) ($pegApbd ?? 0)) ?></strong> | BLUD: <strong><?= number_format((int) ($pegBlud ?? 0)) ?></strong> &bull; Avg: <?= rupiah($avgNetto) ?>
+  <div class="sneat-col-3">
+    <div class="sneat-card" style="padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div style="width:42px; height:42px; border-radius:10px; background:rgba(3,195,236,.15); color:#03C3EC; display:grid; place-items:center; font-size:1.2rem;">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <span class="badge badge-info" style="font-size:0.7rem;">SDM Aktif</span>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Pegawai Aktif &amp; Rata-rata Netto</div>
+      <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;">
+        <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
+      </div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?> | Avg. Netto: <?= rupiah($avgNetto) ?>">
+        APBD: <strong><?= number_format((int) ($pegApbd ?? 0)) ?></strong> &middot; BLUD: <strong><?= number_format((int) ($pegBlud ?? 0)) ?></strong> &bull; Avg: <?= rupiah($avgNetto) ?>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Visualisasi Tren Pengeluaran Bulanan (Bar Chart & Tabel) -->
-<div class="card" style="margin-bottom:20px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-    <div>
-      <h3 style="font-size:1.05rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
-        <i class="bi bi-graph-up-arrow" style="color:var(--accent);"></i> Tren Realisasi Pengeluaran Belanja Pegawai Bulanan (TA <?= $year ?>)
-      </h3>
-      <p style="font-size:0.8rem; color:var(--text-3); margin-top:3px; margin-bottom:0;">
-        Grafik serapan SP2D belanja gaji rutin bulanan, THR Keagamaan, dan Gaji Ke-13 selama 12 bulan anggaran
-      </p>
-    </div>
-    <div style="display:flex; gap:14px; font-size:0.8rem; font-weight:600;">
-      <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; background:#2563eb; border-radius:2px; display:inline-block;"></span> Gaji Rutin</span>
-      <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; background:#059669; border-radius:2px; display:inline-block;"></span> THR Keagamaan</span>
-      <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; background:#d97706; border-radius:2px; display:inline-block;"></span> Gaji Ke-13</span>
+<!-- Visualisasi Tren Pengeluaran Bulanan (ApexCharts Sneat Style) -->
+<?php
+  $execLabels = [];
+  $execGaji   = [];
+  $execThr    = [];
+  $execG13    = [];
+  foreach ($monthlyTrend as $mt) {
+      $execLabels[] = substr($mt['month_name'], 0, 3);
+      $execGaji[]   = round(((float) ($mt['gaji'] ?? 0)) / 1000000, 2);
+      $execThr[]    = round(((float) ($mt['thr'] ?? 0)) / 1000000, 2);
+      $execG13[]    = round(((float) ($mt['gaji13'] ?? 0)) / 1000000, 2);
+  }
+?>
+<div class="sneat-row">
+  <div class="sneat-col-8">
+    <div class="sneat-card" style="padding:20px 22px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+        <div>
+          <h3 style="font-size:1.02rem; font-weight:700; margin:0; color:var(--text);">
+            Tren Realisasi Pengeluaran Bulanan (TA <?= $year ?>)
+          </h3>
+          <div style="font-size:0.78rem; color:var(--text-3);">
+            Grafik interaktif SP2D Gaji Rutin, THR Keagamaan, dan Gaji Ke-13 (dalam Juta Rp)
+          </div>
+        </div>
+      </div>
+      <div id="execMonthlyApexChart" style="min-height:280px;"></div>
     </div>
   </div>
 
-  <?php
-    $maxMonthly = 1.0;
-    foreach ($monthlyTrend as $mt) {
-      if ($mt['total'] > $maxMonthly) {
-        $maxMonthly = $mt['total'];
-      }
-    }
-  ?>
-
-  <!-- SVG / CSS Responsive Bar Chart -->
-  <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:20px 16px 12px 16px; margin-bottom:18px;">
-    <div style="display:flex; align-items:flex-end; gap:8px; height:220px; padding-bottom:30px; position:relative; border-bottom:1px solid var(--border);">
-      <?php foreach ($monthlyTrend as $mNum => $mt):
-        $barHeightPct = $maxMonthly > 0 ? ($mt['total'] / $maxMonthly) * 100 : 0;
-        $gajiPct  = $mt['total'] > 0 ? ($mt['gaji'] / $mt['total']) * 100 : 0;
-        $thrPct   = $mt['total'] > 0 ? ($mt['thr'] / $mt['total']) * 100 : 0;
-        $g13Pct   = $mt['total'] > 0 ? ($mt['gaji13'] / $mt['total']) * 100 : 0;
-      ?>
-      <div style="flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; position:relative;"
-           title="<?= $mt['month_name'] ?>: Total <?= rupiah($mt['total']) ?> (<?= number_format($mt['total_pegawai']) ?> pegawai)">
-        
-        <?php if ($mt['total'] > 0): ?>
-          <div style="font-size:0.68rem; font-weight:700; color:var(--text); margin-bottom:4px; transform:scale(0.9);">
-            <?= $mt['total'] >= 1000000000 ? round($mt['total'] / 1000000000, 1) . 'M' : ($mt['total'] >= 1000000 ? round($mt['total'] / 1000000, 1) . 'Jt' : rupiah($mt['total'])) ?>
-          </div>
-        <?php endif; ?>
-
-        <div style="width:80%; max-width:42px; height:<?= max(4, $barHeightPct) ?>%; border-radius:4px 4px 0 0; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; background:<?= $mt['total'] > 0 ? '#e2e8f0' : 'rgba(0,0,0,0.04)' ?>;">
-          <?php if ($mt['gaji13'] > 0): ?>
-            <div style="height:<?= $g13Pct ?>%; background:#d97706;" title="Gaji 13: <?= rupiah($mt['gaji13']) ?>"></div>
-          <?php endif; ?>
-          <?php if ($mt['thr'] > 0): ?>
-            <div style="height:<?= $thrPct ?>%; background:#059669;" title="THR: <?= rupiah($mt['thr']) ?>"></div>
-          <?php endif; ?>
-          <?php if ($mt['gaji'] > 0): ?>
-            <div style="height:<?= $gajiPct ?>%; background:#2563eb;" title="Gaji: <?= rupiah($mt['gaji']) ?>"></div>
-          <?php endif; ?>
-        </div>
-
-        <div style="position:absolute; bottom:-26px; font-size:0.75rem; font-weight:700; color:var(--text-2);">
-          <?= substr($mt['month_name'], 0, 3) ?>
-        </div>
+  <div class="sneat-col-4">
+    <div class="sneat-card" style="padding:20px 22px; justify-content:space-between;">
+      <div>
+        <h3 style="font-size:1.02rem; font-weight:700; margin:0; color:var(--text);">Serapan Pagu &amp; Komposisi SDM</h3>
+        <div style="font-size:0.78rem; color:var(--text-3);">Persentase serapan anggaran &amp; sebaran sumber dana</div>
       </div>
-      <?php endforeach; ?>
+      <div id="execSerapanRadial" style="min-height:195px;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border-soft); gap:12px;">
+        <div style="font-size:0.8rem;">
+          <div style="color:var(--text-3); font-size:0.73rem;">Komposisi Pegawai</div>
+          <div style="font-weight:700; color:var(--text); margin-top:2px;">
+            APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> &middot; BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?>
+          </div>
+        </div>
+        <div id="execSumberDanaDonut" style="width:95px; height:95px;"></div>
+      </div>
     </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div style="margin-bottom:12px;">
+    <h3 style="font-size:1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
+      <i class="bi bi-table" style="color:var(--accent);"></i> Rincian Realisasi Pengeluaran 12 Bulan (TA <?= $year ?>)
+    </h3>
   </div>
 
   <!-- Rincian Tabel 12 Bulan -->
@@ -358,5 +370,137 @@
     <?php endif; ?>
   </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+  (function () {
+    if (typeof ApexCharts === 'undefined') return;
+
+    var isDark       = document.documentElement.getAttribute('data-theme') === 'dark';
+    var labelColor   = isDark ? '#A3A4CC' : '#8592A3';
+    var borderColor  = isDark ? '#444564' : '#ECEEF1';
+    var headingColor = isDark ? '#CBCBE2' : '#32475C';
+
+    var labels       = <?= json_encode($execLabels) ?>;
+    var gajiSeries   = <?= json_encode($execGaji) ?>;
+    var thrSeries    = <?= json_encode($execThr) ?>;
+    var g13Series    = <?= json_encode($execG13) ?>;
+    var persenSerap  = <?= json_encode((float) $persenSerapan) ?>;
+    var pegApbd      = <?= json_encode((int) ($pegApbd ?? 0)) ?>;
+    var pegBlud      = <?= json_encode((int) ($pegBlud ?? 0)) ?>;
+
+    var barEl = document.getElementById('execMonthlyApexChart');
+    if (barEl) {
+      new ApexCharts(barEl, {
+        chart: {
+          type: 'bar',
+          height: 280,
+          stacked: true,
+          toolbar: { show: false },
+          fontFamily: 'Public Sans, Inter, sans-serif',
+          animations: { enabled: true, easing: 'easeinout', speed: 700 }
+        },
+        series: [
+          { name: 'Gaji Rutin', data: gajiSeries },
+          { name: 'THR Keagamaan', data: thrSeries },
+          { name: 'Gaji Ke-13', data: g13Series }
+        ],
+        plotOptions: {
+          bar: { borderRadius: 6, columnWidth: '48%' }
+        },
+        colors: ['#696CFF', '#71DD37', '#FFAB00'],
+        dataLabels: { enabled: false },
+        legend: {
+          position: 'top',
+          horizontalAlign: 'right',
+          labels: { colors: labelColor }
+        },
+        grid: {
+          borderColor: borderColor,
+          strokeDashArray: 4,
+          padding: { top: -8, bottom: -5 }
+        },
+        xaxis: {
+          categories: labels,
+          axisBorder: { show: false },
+          axisTicks: { show: false },
+          labels: { style: { colors: labelColor, fontSize: '12px' } }
+        },
+        yaxis: {
+          labels: {
+            style: { colors: labelColor, fontSize: '11px' },
+            formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
+          }
+        },
+        tooltip: {
+          y: {
+            formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
+          }
+        }
+      }).render();
+    }
+
+    var radEl = document.getElementById('execSerapanRadial');
+    if (radEl) {
+      new ApexCharts(radEl, {
+        chart: {
+          type: 'radialBar',
+          height: 205,
+          fontFamily: 'Public Sans, Inter, sans-serif'
+        },
+        series: [Math.min(100, persenSerap)],
+        labels: ['Serapan APBD'],
+        colors: ['#696CFF'],
+        plotOptions: {
+          radialBar: {
+            startAngle: -135,
+            endAngle: 135,
+            hollow: { size: '64%' },
+            track: { background: isDark ? '#32344B' : '#ECEEF1' },
+            dataLabels: {
+              name: { offsetY: 20, color: labelColor, fontSize: '12px', fontWeight: 600 },
+              value: {
+                offsetY: -12,
+                color: headingColor,
+                fontSize: '22px',
+                fontWeight: 700,
+                formatter: function (val) { return val + '%'; }
+              }
+            }
+          }
+        },
+        fill: {
+          type: 'gradient',
+          gradient: {
+            shade: 'dark',
+            shadeIntensity: 0.4,
+            gradientToColors: ['#03C3EC'],
+            stops: [0, 100]
+          }
+        },
+        stroke: { dashArray: 4 }
+      }).render();
+    }
+
+    var donutEl = document.getElementById('execSumberDanaDonut');
+    if (donutEl) {
+      new ApexCharts(donutEl, {
+        chart: {
+          type: 'donut',
+          height: 95,
+          sparkline: { enabled: true }
+        },
+        series: (pegApbd + pegBlud > 0) ? [pegApbd, pegBlud] : [1, 0],
+        labels: ['APBD', 'BLUD'],
+        colors: ['#696CFF', '#03C3EC'],
+        plotOptions: {
+          pie: { donut: { size: '68%' } }
+        }
+      }).render();
+    }
+  })();
+</script>
 <?= $this->endSection() ?>
 

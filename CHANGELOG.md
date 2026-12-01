@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.14.0] - 2026-12-01
+
+### 📊 Upgrade Executive BI Dashboard ke Sneat UI & ApexCharts
+- **Executive BI Dashboard (`/executive-dashboard`)**: Memperbarui kartu KPI ke gaya Sneat serta mengganti grafik batang CSS statis menjadi **ApexCharts** interaktif & beranimasi (*Stacked Bar Chart* Gaji Rutin/THR/Gaji-13, *Radial Gauge* Serapan APBD, dan *Donut Chart* komposisi APBD vs BLUD).
+
+---
+
 ## [v2.13.0] - 2026-12-01
 
 ### 🏦 Batch Update Rekening Pegawai via Excel (.xlsx) untuk Operator SKPD

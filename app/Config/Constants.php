@@ -8,7 +8,7 @@
  | Digunakan untuk mencatat versi aplikasi PW-PAYROLL, tanggal build/rilis,
  | dan memudahkan penelusuran riwayat perbaikan (Changelog).
  */
-defined('APP_VERSION')      || define('APP_VERSION', '2.10.1');
+defined('APP_VERSION')      || define('APP_VERSION', '2.10.2');
 defined('APP_BUILD_DATE')   || define('APP_BUILD_DATE', '2026-12-01');
 defined('APP_CODENAME')     || define('APP_CODENAME', 'Bumi Lambung Mangkurat');
 

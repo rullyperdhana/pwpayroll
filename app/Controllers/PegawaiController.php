@@ -325,14 +325,14 @@ class PegawaiController extends BaseController
                 }
             }
 
-            if ($prevTmt !== '') {
+            if ($prevTmt !== '' && ! $isAdmin) {
                 if ($tmtGajiPost < $prevTmt) {
                     return redirect()->back()->withInput()->with(
                         'error',
                         'TMT Berlaku Gaji (' . date('d/m/Y', strtotime($tmtGajiPost)) . ') tidak boleh lebih awal dari TMT gaji sebelumnya (' . date('d/m/Y', strtotime($prevTmt)) . ') agar tidak terjadi tumpang tindih periode.'
                     );
                 }
-                if ($tmtGajiPost === $prevTmt && ! $isAdmin) {
+                if ($tmtGajiPost === $prevTmt) {
                     return redirect()->back()->withInput()->with(
                         'error',
                         'TMT Berlaku Gaji (' . date('d/m/Y', strtotime($tmtGajiPost)) . ') tidak boleh sama persis dengan TMT perubahan gaji sebelumnya. Pilih tanggal TMT baru atau hubungi Admin BPKAD untuk koreksi.'
@@ -1871,5 +1871,94 @@ class PegawaiController extends BaseController
             'satkerBySkpd'     => $satkerBySkpd,
             'pendidikanList'   => array_values($pendMap),
         ];
+    }
+
+    /**
+     * Koreksi entri Riwayat Perubahan Gaji (Khusus Admin / Superadmin).
+     */
+    public function updateGajiLog(int $logId)
+    {
+        $isAdmin = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+        if (! $isAdmin) {
+            return redirect()->back()->with('error', 'Akses ditolak: Hanya Admin BPKAD / Superadmin yang dapat mengoreksi riwayat perubahan gaji.');
+        }
+
+        $db  = \Config\Database::connect();
+        $log = $db->table('pegawai_gaji_logs')->where('id', $logId)->get()->getRowArray();
+        if (! $log) {
+            return redirect()->back()->with('error', 'Catatan riwayat gaji tidak ditemukan.');
+        }
+
+        $pegawaiId = (int) $log['pegawai_id'];
+        $tmtBaru   = trim((string) $this->request->getPost('tmt_gaji')) ?: null;
+        $noSkBaru  = trim((string) $this->request->getPost('no_sk_gaji')) ?: null;
+        $gapokBaru = (float) ($this->request->getPost('gapok_baru') ?: 0);
+        $tunjBaru  = (float) ($this->request->getPost('tunjangan_baru') ?: 0);
+        $alasan    = trim((string) $this->request->getPost('alasan_perubahan')) ?: 'Koreksi riwayat gaji oleh Admin';
+        $syncPeg   = $this->request->getPost('sync_to_pegawai') === '1';
+
+        $db->table('pegawai_gaji_logs')->where('id', $logId)->update([
+            'tmt_gaji'         => $tmtBaru,
+            'no_sk_gaji'       => $noSkBaru,
+            'gapok_baru'       => $gapokBaru,
+            'tunjangan_baru'   => $tunjBaru,
+            'alasan_perubahan' => $alasan,
+        ]);
+
+        if ($syncPeg) {
+            $peg = (new PegawaiModel())->find($pegawaiId);
+            if ($peg) {
+                $calc = TaxCalculator::calculateComponents(
+                    $gapokBaru,
+                    $tunjBaru,
+                    (string) ($peg['status_ptkp'] ?: 'TK/0'),
+                    (float) ($peg['potongan'] ?? 0)
+                );
+                $db->table('pegawai_pw')->where('id', $pegawaiId)->update([
+                    'tmt_gaji'   => $tmtBaru,
+                    'no_sk_gaji' => $noSkBaru ?? ($peg['no_sk_gaji'] ?? null),
+                    'gapok'      => $gapokBaru,
+                    'tunjangan'  => $tunjBaru,
+                    'pajak'      => $calc['pajak'],
+                    'iwp'        => $calc['iwp'],
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
+
+        AuditLogger::log('KOREKSI_GAJI_LOG', "Admin mengoreksi riwayat gaji #{$logId} pegawai ID {$pegawaiId} (TMT: " . ($tmtBaru ?: '-') . ", Gapok: {$gapokBaru})", 'pegawai_gaji_logs', $logId);
+
+        return redirect()->to('/pegawai/edit/' . $pegawaiId)->with('success', 'Catatan riwayat perubahan gaji berhasil dikoreksi' . ($syncPeg ? ' dan disinkronkan ke data gaji aktif pegawai.' : '.'));
+    }
+
+    /**
+     * Hapus entri Riwayat Perubahan Gaji yang salah input (Khusus Admin / Superadmin).
+     */
+    public function deleteGajiLog(int $logId)
+    {
+        $isAdmin = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+        if (! $isAdmin) {
+            return redirect()->back()->with('error', 'Akses ditolak: Hanya Admin BPKAD / Superadmin yang dapat menghapus riwayat perubahan gaji.');
+        }
+
+        $db  = \Config\Database::connect();
+        $log = $db->table('pegawai_gaji_logs')->where('id', $logId)->get()->getRowArray();
+        if (! $log) {
+            return redirect()->back()->with('error', 'Catatan riwayat gaji tidak ditemukan.');
+        }
+
+        $pegawaiId = (int) $log['pegawai_id'];
+        $db->table('pegawai_gaji_logs')->where('id', $logId)->delete();
+
+        // Sinkronkan TMT aktif pegawai ke log terbaru yang tersisa (jika ada)
+        $latest = $db->query("SELECT tmt_gaji FROM pegawai_gaji_logs WHERE pegawai_id = ? ORDER BY id DESC LIMIT 1", [$pegawaiId])->getRowArray();
+        $db->table('pegawai_pw')->where('id', $pegawaiId)->update([
+            'tmt_gaji'   => $latest['tmt_gaji'] ?? null,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        AuditLogger::log('HAPUS_GAJI_LOG', "Admin menghapus catatan riwayat gaji #{$logId} pegawai ID {$pegawaiId}", 'pegawai_gaji_logs', $logId);
+
+        return redirect()->to('/pegawai/edit/' . $pegawaiId)->with('success', 'Catatan riwayat perubahan gaji berhasil dihapus.');
     }
 }

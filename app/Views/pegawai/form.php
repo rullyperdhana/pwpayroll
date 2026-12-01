@@ -722,6 +722,60 @@
   <?php endif; ?>
 </form>
 
+<?php if (! empty($p['id']) && ! empty($isAdminGajiRole)): ?>
+<!-- Form Hapus Log Gaji (Khusus Admin) -->
+<form id="gajiLogDeleteForm" method="post" style="display:none;">
+  <?= csrf_field() ?>
+</form>
+
+<!-- Modal Koreksi Riwayat Perubahan Gaji (Khusus Admin) -->
+<div class="modal-backdrop" id="gajiLogEditModal" style="z-index:1060;">
+  <div class="modal-box" style="max-width:540px; width:95%;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="bi bi-pencil-square" style="color:var(--accent);"></i> Koreksi Riwayat Perubahan Gaji</div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="closeGajiLogModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="gajiLogEditForm" method="post">
+      <?= csrf_field() ?>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">TMT Berlaku Gaji</label>
+            <input type="date" name="tmt_gaji" id="gl_tmt" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor SK (Opsional)</label>
+            <input type="text" name="no_sk_gaji" id="gl_sk" class="form-control" placeholder="Nomor SK Kontrak">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Gaji Pokok (Rp)</label>
+            <input type="text" inputmode="numeric" name="gapok_baru" id="gl_gapok" class="form-control rupiah-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tunjangan (Rp)</label>
+            <input type="text" inputmode="numeric" name="tunjangan_baru" id="gl_tunj" class="form-control rupiah-input" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan / Alasan Koreksi</label>
+          <input type="text" name="alasan_perubahan" id="gl_alasan" class="form-control" required>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;">
+          <input type="checkbox" name="sync_to_pegawai" value="1" checked>
+          <span>Sinkronkan koreksi ini ke data gaji aktif pegawai (TMT, Gapok, Tunjangan, Pajak &amp; IWP)</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeGajiLogModal()">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Koreksi</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
+
 <!-- Modal Popout Tabel Pemilih Referensi Standar Gaji -->
 <div class="modal-backdrop" id="refGajiPickerModal" style="z-index:1050;">
   <div class="modal-box" style="max-width:920px; width:96%;">
@@ -1431,7 +1485,7 @@
       return pts[2] + '/' + pts[1] + '/' + pts[0];
     }
 
-    if (tmtEl && PREV_TMT_GAJI) {
+    if (tmtEl && PREV_TMT_GAJI && !IS_ADMIN_ROLE) {
       tmtEl.addEventListener('change', function () {
         var val = (this.value || '').trim();
         if (val && val < PREV_TMT_GAJI) {
@@ -1454,13 +1508,13 @@
           window.showPopoutAlert('error', 'TMT Gaji Wajib Diisi', 'Harap isi tanggal <strong>TMT Berlaku Gaji</strong> sebelum menyimpan data pegawai.');
           return;
         }
-        if (PREV_TMT_GAJI && changed) {
+        if (PREV_TMT_GAJI && changed && !IS_ADMIN_ROLE) {
           if (tmtVal < PREV_TMT_GAJI) {
             e.preventDefault();
             window.showPopoutAlert('error', 'TMT Gaji Tumpang Tindih', 'Tanggal TMT Berlaku Gaji tidak boleh lebih awal dari TMT sebelumnya (<strong>' + fmtTglId(PREV_TMT_GAJI) + '</strong>).');
             return;
           }
-          if (tmtVal === PREV_TMT_GAJI && !IS_ADMIN_ROLE) {
+          if (tmtVal === PREV_TMT_GAJI) {
             e.preventDefault();
             window.showPopoutAlert('error', 'TMT Gaji Sama Dengan Sebelumnya', 'Anda mengubah komponen gaji. Pilih tanggal <strong>TMT Berlaku Gaji baru</strong> (setelah ' + fmtTglId(PREV_TMT_GAJI) + ') agar riwayat periode tidak tumpang tindih.');
             return;
@@ -1468,6 +1522,32 @@
         }
       });
     }
+
+    window.openGajiLogModal = function (row) {
+      var modal = document.getElementById('gajiLogEditModal');
+      var f     = document.getElementById('gajiLogEditForm');
+      if (!modal || !f || !row) return;
+      f.action = '<?= site_url('pegawai/gaji-log/update/') ?>' + row.id;
+      document.getElementById('gl_tmt').value    = row.tmt_gaji || '';
+      document.getElementById('gl_sk').value     = row.no_sk_gaji || '';
+      window.setRupiahValue(document.getElementById('gl_gapok'), row.gapok_baru || 0);
+      window.setRupiahValue(document.getElementById('gl_tunj'), row.tunjangan_baru || 0);
+      document.getElementById('gl_alasan').value = row.alasan_perubahan || '';
+      modal.classList.add('show');
+    };
+
+    window.closeGajiLogModal = function () {
+      var modal = document.getElementById('gajiLogEditModal');
+      if (modal) modal.classList.remove('show');
+    };
+
+    window.deleteGajiLog = function (id) {
+      if (!confirm('Hapus catatan riwayat perubahan gaji ini? TMT aktif pegawai akan disinkronkan ke riwayat sebelumnya.')) return;
+      var df = document.getElementById('gajiLogDeleteForm');
+      if (!df) return;
+      df.action = '<?= site_url('pegawai/gaji-log/delete/') ?>' + id;
+      df.submit();
+    };
 
     recalc(false);
   })();

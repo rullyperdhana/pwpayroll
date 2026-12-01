@@ -493,7 +493,8 @@
     <div id="taxInfoBanner" style="display:none; background:var(--accent-soft); padding:10px 14px; border-radius:var(--radius-sm); font-size:0.81rem; color:var(--accent); font-weight:600; margin-bottom:14px;"></div>
 
     <?php
-      $curMetodeGaji = old('metode_gaji', $p['metode_gaji'] ?? 'standar');
+      $isAdminGajiRole = ($isSuper ?? false) || (($currentUser['role'] ?? '') === 'admin');
+      $curMetodeGaji   = old('metode_gaji', $p['metode_gaji'] ?? 'standar');
       $curRefGajiId  = (int) old('ref_gaji_id', $p['ref_gaji_id'] ?? 0);
       $curNoSkGaji   = old('no_sk_gaji', $p['no_sk_gaji'] ?? '');
       $curTmtGaji    = old('tmt_gaji', $p['tmt_gaji'] ?? '');
@@ -667,6 +668,9 @@
               <th class="text-right">Tunjangan</th>
               <th>Catatan / Alasan &amp; No. SK</th>
               <th>Diubah Oleh</th>
+              <?php if (! empty($isAdminGajiRole)): ?>
+                <th class="text-center">Aksi Admin</th>
+              <?php endif; ?>
             </tr>
           </thead>
           <tbody>
@@ -712,6 +716,23 @@
                 <td style="font-size:0.78rem; color:var(--text-2);">
                   <?= esc($gh['changed_by_name'] ?: 'Sistem') ?>
                 </td>
+                <?php if (! empty($isAdminGajiRole)): ?>
+                  <td class="text-center" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-sm btn-secondary" title="Koreksi Riwayat Gaji" onclick='openGajiLogModal(<?= json_encode([
+                        'id'               => (int) $gh['id'],
+                        'tmt_gaji'         => $gh['tmt_gaji'] ?? '',
+                        'no_sk_gaji'       => $gh['no_sk_gaji'] ?? '',
+                        'gapok_baru'       => (float) $gh['gapok_baru'],
+                        'tunjangan_baru'   => (float) $gh['tunjangan_baru'],
+                        'alasan_perubahan' => $gh['alasan_perubahan'] ?? '',
+                    ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                      <i class="bi bi-pencil-square"></i> Ubah
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" title="Hapus Catatan Riwayat" onclick="deleteGajiLog(<?= (int) $gh['id'] ?>)">
+                      <i class="bi bi-trash"></i> Hapus
+                    </button>
+                  </td>
+                <?php endif; ?>
               </tr>
             <?php endforeach; ?>
           </tbody>

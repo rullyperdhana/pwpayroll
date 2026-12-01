@@ -524,23 +524,34 @@
         </div>
 
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Pilih Referensi Standar Gaji</label>
-          <select name="ref_gaji_id" id="f_ref_gaji_id" class="form-select">
-            <option value="">-- Pilih Standar Gaji (Opsional / Manual) --</option>
-            <?php foreach (($refGajiList ?? []) as $rg): ?>
-              <option value="<?= (int) $rg['id'] ?>"
-                      data-gapok="<?= (float) $rg['gapok_referensi'] ?>"
-                      data-tunjangan="<?= (float) $rg['tunjangan_referensi'] ?>"
-                      data-min="<?= (float) ($rg['batas_min'] ?? 0) ?>"
-                      data-max="<?= (float) ($rg['batas_maks'] ?? 0) ?>"
-                      <?= $curRefGajiId === (int) $rg['id'] ? 'selected' : '' ?>>
-                [<?= esc($rg['kode_referensi']) ?>] <?= esc($rg['nama_referensi']) ?> — Rp <?= number_format((float) $rg['gapok_referensi'], 0, ',', '.') ?>
-                <?php if ((float) $rg['tunjangan_referensi'] > 0): ?>
-                  (+Tunj Rp <?= number_format((float) $rg['tunjangan_referensi'], 0, ',', '.') ?>)
-                <?php endif; ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
+          <label class="form-label">Referensi Standar Gaji</label>
+          <?php
+            $selectedRefRow = null;
+            foreach (($refGajiList ?? []) as $rgItem) {
+                if ((int) $rgItem['id'] === $curRefGajiId) {
+                    $selectedRefRow = $rgItem;
+                    break;
+                }
+            }
+            $selectedRefLabel = $selectedRefRow
+                ? ('[' . $selectedRefRow['kode_referensi'] . '] ' . $selectedRefRow['nama_referensi'] . ' — Rp ' . number_format((float) $selectedRefRow['gapok_referensi'], 0, ',', '.'))
+                : '-- Belum dipilih (Manual / Opsional) --';
+          ?>
+          <input type="hidden" name="ref_gaji_id" id="f_ref_gaji_id" value="<?= $curRefGajiId > 0 ? $curRefGajiId : '' ?>">
+          <div style="display:flex; gap:6px; align-items:stretch;">
+            <div id="refGajiSelectedBox" class="form-control" style="flex:1; display:flex; align-items:center; justify-content:space-between; background:var(--surface); cursor:pointer; font-size:0.84rem; min-height:38px;" onclick="openRefGajiPicker()">
+              <span id="refGajiSelectedText" style="color:<?= $selectedRefRow ? 'var(--text)' : 'var(--text-3)' ?>; font-weight:<?= $selectedRefRow ? '600' : '400' ?>; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <?= esc($selectedRefLabel) ?>
+              </span>
+              <i class="bi bi-search" style="color:var(--accent); margin-left:8px;"></i>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openRefGajiPicker()" style="white-space:nowrap;">
+              <i class="bi bi-table"></i> Pilih
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetRefGaji" onclick="clearRefGajiSelection()" title="Kosongkan pilihan referensi" style="<?= $curRefGajiId > 0 ? '' : 'display:none;' ?>">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
           <div id="refGajiRangeHint" style="font-size:0.72rem; color:var(--text-3); margin-top:4px;"></div>
         </div>
       </div>
@@ -590,9 +601,17 @@
       </div>
     </div>
 
-    <div class="form-group">
-      <label class="form-label">Keterangan / Catatan Tambahan</label>
-      <input type="text" name="keterangan" class="form-control" value="<?= esc(old('keterangan', $p['keterangan'] ?? '')) ?>" placeholder="Catatan kepegawaian tambahan (opsional)">
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Keterangan / Catatan Kepegawaian Tambahan</label>
+        <input type="text" name="keterangan" class="form-control" value="<?= esc(old('keterangan', $p['keterangan'] ?? '')) ?>" placeholder="Catatan kepegawaian tambahan (opsional)">
+      </div>
+      <?php if (! empty($p['id'])): ?>
+      <div class="form-group">
+        <label class="form-label"><i class="bi bi-clock-history" style="color:var(--accent);"></i> Catatan / Alasan Perubahan Gaji (Tercatat di Riwayat)</label>
+        <input type="text" name="alasan_ubah_gaji" class="form-control" value="<?= esc(old('alasan_ubah_gaji', '')) ?>" placeholder="Contoh: Penyesuaian SK Kontrak Baru / Perubahan PTKP">
+      </div>
+      <?php endif; ?>
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
@@ -600,7 +619,187 @@
       <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Data Pegawai</button>
     </div>
   </div>
+
+  <?php if (! empty($p['id'])): ?>
+  <!-- Card 4: Riwayat Perubahan Gaji (Audit Trail) -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <div>
+        <h3 style="font-size:1rem; font-weight:700; margin:0;">
+          <i class="bi bi-clock-history" style="color:var(--accent);"></i> 4. Riwayat Perubahan Gaji (Audit Trail)
+        </h3>
+        <div style="font-size:0.76rem; color:var(--text-3); margin-top:2px;">
+          Mencatat setiap perubahan nominal gaji pokok, tunjangan, pajak, IWP, metode penetapan, maupun sinkronisasi referensi secara otomatis.
+        </div>
+      </div>
+      <span class="badge badge-info"><?= count($gajiHistory ?? []) ?> Catatan</span>
+    </div>
+
+    <?php if (empty($gajiHistory)): ?>
+      <div style="padding:18px; text-align:center; color:var(--text-3); font-size:0.84rem; background:var(--field); border-radius:var(--radius-sm);">
+        Belum ada riwayat perubahan gaji yang tercatat sejak fitur riwayat aktif. Perubahan gaji berikutnya akan otomatis terekam di sini.
+      </div>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Sumber / Metode</th>
+              <th class="text-right">Gaji Pokok (Lama &rarr; Baru)</th>
+              <th class="text-right">Tunjangan</th>
+              <th>Catatan / Alasan &amp; No. SK</th>
+              <th>Diubah Oleh</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($gajiHistory as $gh): ?>
+              <tr>
+                <td style="white-space:nowrap; font-size:0.78rem; color:var(--text-2);">
+                  <?= esc(date('d/m/Y H:i', strtotime($gh['created_at']))) ?>
+                </td>
+                <td>
+                  <?php if (($gh['sumber_aksi'] ?? '') === 'SYNC_REFERENSI'): ?>
+                    <span class="badge badge-info" style="font-size:0.7rem;">Sync Referensi</span>
+                  <?php elseif (($gh['sumber_aksi'] ?? '') === 'INISIALISASI'): ?>
+                    <span class="badge badge-success" style="font-size:0.7rem;">Penetapan Awal</span>
+                  <?php else: ?>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Edit Form</span>
+                  <?php endif; ?>
+                  <div style="font-size:0.72rem; color:var(--text-3); margin-top:3px;">
+                    <?= ($gh['metode_baru'] ?? 'standar') === 'sk_individu' ? 'SK Individu' : 'Standar Ref' ?>
+                    <?php if (! empty($gh['kode_ref_baru'])): ?>
+                      (<code><?= esc($gh['kode_ref_baru']) ?></code>)
+                    <?php endif; ?>
+                  </div>
+                </td>
+                <td class="text-right" style="font-size:0.8rem;">
+                  <?php if ((float) $gh['gapok_lama'] > 0 && (float) $gh['gapok_lama'] !== (float) $gh['gapok_baru']): ?>
+                    <span style="color:var(--text-3); text-decoration:line-through;">Rp <?= number_format((float) $gh['gapok_lama'], 0, ',', '.') ?></span>
+                    &rarr;
+                  <?php endif; ?>
+                  <strong style="color:var(--text);">Rp <?= number_format((float) $gh['gapok_baru'], 0, ',', '.') ?></strong>
+                </td>
+                <td class="text-right" style="font-size:0.8rem;">
+                  Rp <?= number_format((float) $gh['tunjangan_baru'], 0, ',', '.') ?>
+                </td>
+                <td style="font-size:0.79rem;">
+                  <div><?= esc($gh['alasan_perubahan'] ?: '-') ?></div>
+                  <?php if (! empty($gh['no_sk_gaji'])): ?>
+                    <div style="font-size:0.72rem; color:var(--accent);">No. SK: <?= esc($gh['no_sk_gaji']) ?></div>
+                  <?php endif; ?>
+                </td>
+                <td style="font-size:0.78rem; color:var(--text-2);">
+                  <?= esc($gh['changed_by_name'] ?: 'Sistem') ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
 </form>
+
+<!-- Modal Popout Tabel Pemilih Referensi Standar Gaji -->
+<div class="modal-backdrop" id="refGajiPickerModal">
+  <div class="modal" style="max-width:920px; width:96%;">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="bi bi-table" style="color:var(--accent);"></i> Pilih Referensi Standar Gaji PPPK-PW</div>
+        <div style="font-size:0.76rem; color:var(--text-3);">Cari berdasarkan kode, nama standar, golongan, jabatan, atau nominal gaji</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="closeRefGajiPicker()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <div style="flex:1; min-width:240px; position:relative;">
+          <input type="text" id="refPickerSearch" class="form-control" placeholder="Ketik kata kunci pencarian (misal: Gol IX, 2500000, Guru, APBD, REF-001)..." autofocus>
+        </div>
+        <select id="refPickerGolFilter" class="form-select" style="width:auto; min-width:150px;">
+          <option value="">Semua Golongan</option>
+          <?php foreach ($golruOptions as $gCode => $gLabel): ?>
+            <option value="<?= esc($gCode) ?>">Gol. <?= esc($gCode) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="table-wrap" style="max-height:420px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
+        <table class="table" id="refPickerTable" style="margin:0;">
+          <thead style="position:sticky; top:0; z-index:2; background:var(--surface);">
+            <tr>
+              <th>Kode</th>
+              <th>Nama Standar &amp; Jabatan</th>
+              <th>Gol</th>
+              <th>Dana</th>
+              <th class="text-right">Gaji Pokok</th>
+              <th class="text-right">Tunjangan</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($refGajiList)): ?>
+              <tr><td colspan="7" class="text-center" style="padding:24px; color:var(--text-3);">Belum ada item Referensi Standar Gaji yang aktif.</td></tr>
+            <?php else: ?>
+              <?php foreach ($refGajiList as $rg): ?>
+                <?php
+                  $searchStr = strtolower(
+                      ($rg['kode_referensi'] ?? '') . ' ' .
+                      ($rg['nama_referensi'] ?? '') . ' ' .
+                      ($rg['golru'] ?? '') . ' ' .
+                      ($rg['jabatan'] ?? '') . ' ' .
+                      ($rg['sumber_dana'] ?? 'SEMUA') . ' ' .
+                      (int) ($rg['gapok_referensi'] ?? 0) . ' ' .
+                      number_format((float) ($rg['gapok_referensi'] ?? 0), 0, ',', '.')
+                  );
+                ?>
+                <tr class="ref-picker-row"
+                    data-id="<?= (int) $rg['id'] ?>"
+                    data-gol="<?= esc(strtoupper((string) ($rg['golru'] ?? ''))) ?>"
+                    data-search="<?= esc($searchStr) ?>">
+                  <td><code><?= esc($rg['kode_referensi']) ?></code></td>
+                  <td>
+                    <div style="font-weight:700; font-size:0.83rem; color:var(--text);"><?= esc($rg['nama_referensi']) ?></div>
+                    <?php if (! empty($rg['jabatan'])): ?>
+                      <div style="font-size:0.74rem; color:var(--text-3);"><?= esc($rg['jabatan']) ?></div>
+                    <?php endif; ?>
+                    <?php if (! empty($rg['batas_min']) || ! empty($rg['batas_maks'])): ?>
+                      <div style="font-size:0.71rem; color:var(--text-3);">
+                        Plafon SK: Rp <?= number_format((float) ($rg['batas_min'] ?? 0), 0, ',', '.') ?> s/d <?= ! empty($rg['batas_maks']) ? 'Rp ' . number_format((float) $rg['batas_maks'], 0, ',', '.') : 'Bebas' ?>
+                      </div>
+                    <?php endif; ?>
+                  </td>
+                  <td><?= ! empty($rg['golru']) ? '<span class="badge badge-info">Gol ' . esc($rg['golru']) . '</span>' : '<span style="color:var(--text-3);">-</span>' ?></td>
+                  <td><span class="badge" style="background:var(--field); color:var(--text-2); border:1px solid var(--border);"><?= esc($rg['sumber_dana'] ?? 'SEMUA') ?></span></td>
+                  <td class="text-right" style="font-weight:700; white-space:nowrap;">Rp <?= number_format((float) $rg['gapok_referensi'], 0, ',', '.') ?></td>
+                  <td class="text-right" style="white-space:nowrap;">Rp <?= number_format((float) $rg['tunjangan_referensi'], 0, ',', '.') ?></td>
+                  <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-primary" onclick='selectRefGajiRow(<?= json_encode([
+                        'id'        => (int) $rg['id'],
+                        'kode'      => $rg['kode_referensi'],
+                        'nama'      => $rg['nama_referensi'],
+                        'gapok'     => (float) $rg['gapok_referensi'],
+                        'tunjangan' => (float) $rg['tunjangan_referensi'],
+                        'min'       => (float) ($rg['batas_min'] ?? 0),
+                        'max'       => (float) ($rg['batas_maks'] ?? 0),
+                    ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                      <i class="bi bi-check2"></i> Pilih
+                    </button>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <span id="refPickerCountInfo" style="font-size:0.78rem; color:var(--text-3);">Menampilkan <?= count($refGajiList ?? []) ?> referensi</span>
+      <button type="button" class="btn btn-secondary" onclick="closeRefGajiPicker()">Tutup</button>
+    </div>
+  </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -1028,19 +1227,37 @@
       });
     }
 
-    // 6. Penetapan Standar Gaji & SK Kontrak Individu
+    // 6. Penetapan Standar Gaji (Popout Table Picker) & SK Kontrak Individu
     var CAN_CUSTOM_GAJI = <?= json_encode((bool) ($canEditCustomGaji ?? true)) ?>;
-    var metodeEl   = document.getElementById('f_metode_gaji');
-    var refGajiEl  = document.getElementById('f_ref_gaji_id');
-    var wrapSkEl   = document.getElementById('wrap_sk_individu');
-    var noSkEl     = document.getElementById('f_no_sk_gaji');
-    var rangeHint  = document.getElementById('refGajiRangeHint');
+    var REF_GAJI_MAP = <?= json_encode(array_column(array_map(static function ($rg) {
+        return [
+            'id'        => (int) $rg['id'],
+            'kode'      => $rg['kode_referensi'],
+            'nama'      => $rg['nama_referensi'],
+            'gapok'     => (float) $rg['gapok_referensi'],
+            'tunjangan' => (float) $rg['tunjangan_referensi'],
+            'min'       => (float) ($rg['batas_min'] ?? 0),
+            'max'       => (float) ($rg['batas_maks'] ?? 0),
+        ];
+    }, $refGajiList ?? []), null, 'id'), JSON_UNESCAPED_UNICODE) ?>;
+
+    var metodeEl     = document.getElementById('f_metode_gaji');
+    var refGajiEl    = document.getElementById('f_ref_gaji_id');
+    var refSelText   = document.getElementById('refGajiSelectedText');
+    var btnResetRef  = document.getElementById('btnResetRefGaji');
+    var wrapSkEl     = document.getElementById('wrap_sk_individu');
+    var noSkEl       = document.getElementById('f_no_sk_gaji');
+    var rangeHint    = document.getElementById('refGajiRangeHint');
+
+    function getSelectedRefObj() {
+      var idVal = refGajiEl ? String(refGajiEl.value || '') : '';
+      return (idVal && REF_GAJI_MAP[idVal]) ? REF_GAJI_MAP[idVal] : null;
+    }
 
     function syncGajiMethodUI(applyRefValues) {
       if (!metodeEl || !refGajiEl) return;
       var metode = metodeEl.value || 'standar';
-      var opt    = refGajiEl.options[refGajiEl.selectedIndex];
-      var hasRef = opt && opt.value !== '';
+      var refObj = getSelectedRefObj();
 
       if (wrapSkEl) {
         wrapSkEl.style.display = metode === 'sk_individu' ? 'grid' : 'none';
@@ -1049,9 +1266,24 @@
         noSkEl.required = (metode === 'sk_individu');
       }
 
-      if (hasRef && rangeHint) {
-        var bMin = parseFloat(opt.getAttribute('data-min')) || 0;
-        var bMax = parseFloat(opt.getAttribute('data-max')) || 0;
+      if (refSelText) {
+        if (refObj) {
+          refSelText.textContent = '[' + refObj.kode + '] ' + refObj.nama + ' — Rp ' + Math.round(refObj.gapok).toLocaleString('id-ID');
+          refSelText.style.color = 'var(--text)';
+          refSelText.style.fontWeight = '600';
+        } else {
+          refSelText.textContent = '-- Belum dipilih (Manual / Opsional) --';
+          refSelText.style.color = 'var(--text-3)';
+          refSelText.style.fontWeight = '400';
+        }
+      }
+      if (btnResetRef) {
+        btnResetRef.style.display = refObj ? 'inline-flex' : 'none';
+      }
+
+      if (refObj && rangeHint) {
+        var bMin = refObj.min || 0;
+        var bMax = refObj.max || 0;
         if (bMin > 0 || bMax > 0) {
           rangeHint.textContent = 'Plafon SK Individu: Rp ' + bMin.toLocaleString('id-ID') + ' s/d Rp ' + (bMax > 0 ? bMax.toLocaleString('id-ID') : 'Tak Terbatas');
         } else {
@@ -1061,11 +1293,9 @@
         rangeHint.textContent = '';
       }
 
-      if (applyRefValues && hasRef && metode === 'standar') {
-        var gpStd = parseFloat(opt.getAttribute('data-gapok')) || 0;
-        var tjStd = parseFloat(opt.getAttribute('data-tunjangan')) || 0;
-        window.setRupiahValue(gapokEl, gpStd);
-        window.setRupiahValue(tunjEl, tjStd);
+      if (applyRefValues && refObj && metode === 'standar') {
+        window.setRupiahValue(gapokEl, refObj.gapok || 0);
+        window.setRupiahValue(tunjEl, refObj.tunjangan || 0);
         recalc(true);
         var btnTax = document.getElementById('btnAutoTax');
         if (btnTax) btnTax.click();
@@ -1076,11 +1306,64 @@
       tunjEl.readOnly  = shouldLock;
     }
 
+    window.openRefGajiPicker = function () {
+      var modal = document.getElementById('refGajiPickerModal');
+      if (!modal) return;
+      modal.classList.add('show');
+      var searchIn = document.getElementById('refPickerSearch');
+      if (searchIn) {
+        searchIn.value = '';
+        filterRefPicker();
+        setTimeout(function () { searchIn.focus(); }, 60);
+      }
+    };
+
+    window.closeRefGajiPicker = function () {
+      var modal = document.getElementById('refGajiPickerModal');
+      if (modal) modal.classList.remove('show');
+    };
+
+    window.selectRefGajiRow = function (row) {
+      if (!row || !refGajiEl) return;
+      refGajiEl.value = String(row.id);
+      syncGajiMethodUI(true);
+      window.closeRefGajiPicker();
+    };
+
+    window.clearRefGajiSelection = function () {
+      if (!refGajiEl) return;
+      refGajiEl.value = '';
+      syncGajiMethodUI(false);
+    };
+
+    function filterRefPicker() {
+      var q   = (document.getElementById('refPickerSearch')?.value || '').trim().toLowerCase();
+      var gol = (document.getElementById('refPickerGolFilter')?.value || '').trim().toUpperCase();
+      var curId = refGajiEl ? String(refGajiEl.value || '') : '';
+      var vis = 0;
+
+      document.querySelectorAll('#refPickerTable tr.ref-picker-row').forEach(function (tr) {
+        var rowSearch = tr.getAttribute('data-search') || '';
+        var rowGol    = tr.getAttribute('data-gol') || '';
+        var matchQ    = !q || rowSearch.indexOf(q) !== -1;
+        var matchGol  = !gol || rowGol === gol;
+        var show      = matchQ && matchGol;
+        tr.style.display = show ? '' : 'none';
+        tr.style.background = (tr.getAttribute('data-id') === curId) ? 'var(--accent-soft)' : '';
+        if (show) vis++;
+      });
+
+      var infoEl = document.getElementById('refPickerCountInfo');
+      if (infoEl) infoEl.textContent = 'Menampilkan ' + vis + ' referensi';
+    }
+
+    var refSearchEl = document.getElementById('refPickerSearch');
+    var refGolEl    = document.getElementById('refPickerGolFilter');
+    if (refSearchEl) refSearchEl.addEventListener('input', filterRefPicker);
+    if (refGolEl) refGolEl.addEventListener('change', filterRefPicker);
+
     if (metodeEl) {
       metodeEl.addEventListener('change', function () { syncGajiMethodUI(true); });
-    }
-    if (refGajiEl) {
-      refGajiEl.addEventListener('change', function () { syncGajiMethodUI(true); });
     }
     syncGajiMethodUI(false);
 

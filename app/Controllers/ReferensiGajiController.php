@@ -212,6 +212,8 @@ class ReferensiGajiController extends BaseController
         $tunj  = (float) $ref['tunjangan_referensi'];
 
         $db->transStart();
+        $uid   = (int) ($this->session->get('user_id') ?? 0);
+        $uname = (string) ($this->currentUser['nama_lengkap'] ?? ($this->currentUser['username'] ?? 'Admin'));
         foreach ($rows as $r) {
             $calc = TaxCalculator::calculateComponents(
                 $gapok,
@@ -219,7 +221,7 @@ class ReferensiGajiController extends BaseController
                 (string) ($r['status_ptkp'] ?: 'TK/0'),
                 (float) ($r['potongan'] ?? 0)
             );
-            $db->table('pegawai_pw')->where('id', (int) $r['id'])->update([
+            $newVals = [
                 'ref_gaji_id' => $id,
                 'metode_gaji' => 'standar',
                 'gapok'       => $gapok,
@@ -227,6 +229,14 @@ class ReferensiGajiController extends BaseController
                 'pajak'       => $calc['pajak'],
                 'iwp'         => $calc['iwp'],
                 'updated_at'  => date('Y-m-d H:i:s'),
+            ];
+            $db->table('pegawai_pw')->where('id', (int) $r['id'])->update($newVals);
+            $model->logGajiChange($r, array_merge($r, $newVals), [
+                'pegawai_id'       => (int) $r['id'],
+                'sumber_aksi'      => 'SYNC_REFERENSI',
+                'alasan_perubahan' => 'Sinkronisasi massal Referensi ' . $ref['kode_referensi'] . ' (' . $ref['nama_referensi'] . ')',
+                'changed_by'       => $uid,
+                'changed_by_name'  => $uname,
             ]);
             $updated++;
         }

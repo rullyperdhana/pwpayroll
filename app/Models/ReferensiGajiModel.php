@@ -68,6 +68,37 @@ class ReferensiGajiModel extends Model
             $this->db->query("ALTER TABLE `pegawai_pw` ADD COLUMN `catatan_gaji` VARCHAR(255) NULL DEFAULT NULL AFTER `no_sk_gaji`");
         }
 
+        $this->db->query("
+            CREATE TABLE IF NOT EXISTS `pegawai_gaji_logs` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `pegawai_id` INT NOT NULL,
+              `nip` VARCHAR(30) DEFAULT NULL,
+              `nama` VARCHAR(180) DEFAULT NULL,
+              `gapok_lama` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `gapok_baru` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `tunjangan_lama` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `tunjangan_baru` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `pajak_lama` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `pajak_baru` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `iwp_lama` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `iwp_baru` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `potongan_lama` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `potongan_baru` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `metode_lama` VARCHAR(20) DEFAULT NULL,
+              `metode_baru` VARCHAR(20) DEFAULT NULL,
+              `ref_gaji_id_lama` INT DEFAULT NULL,
+              `ref_gaji_id_baru` INT DEFAULT NULL,
+              `no_sk_gaji` VARCHAR(120) DEFAULT NULL,
+              `alasan_perubahan` VARCHAR(255) DEFAULT NULL,
+              `sumber_aksi` VARCHAR(30) NOT NULL DEFAULT 'FORM_PEGAWAI',
+              `changed_by` INT DEFAULT NULL,
+              `changed_by_name` VARCHAR(120) DEFAULT NULL,
+              `created_at` DATETIME DEFAULT NULL,
+              PRIMARY KEY (`id`),
+              KEY `idx_pegawai_gaji_log` (`pegawai_id`, `created_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        ");
+
         // Hapus otomatis seed dummy lama (STD-GOL-*) jika belum ada pegawai yang terhubung
         $cnt = (int) $this->db->table('ref_standar_gaji')->countAllResults();
         if ($cnt > 0) {
@@ -196,5 +227,89 @@ class ReferensiGajiModel extends Model
             FROM ref_standar_gaji r
             ORDER BY r.is_active DESC, r.kode_referensi ASC
         ")->getResultArray();
+    }
+
+    /**
+     * Catat riwayat perubahan komponen gaji pegawai jika terdapat perubahan nilai atau metode.
+     */
+    public function logGajiChange(array $oldRow, array $newRow, array $meta = []): void
+    {
+        $this->ensureSchema();
+        $isNew = empty($oldRow);
+
+        $gpOld  = round((float) ($oldRow['gapok'] ?? 0), 2);
+        $gpNew  = round((float) ($newRow['gapok'] ?? 0), 2);
+        $tjOld  = round((float) ($oldRow['tunjangan'] ?? 0), 2);
+        $tjNew  = round((float) ($newRow['tunjangan'] ?? 0), 2);
+        $pjOld  = round((float) ($oldRow['pajak'] ?? 0), 2);
+        $pjNew  = round((float) ($newRow['pajak'] ?? 0), 2);
+        $iwOld  = round((float) ($oldRow['iwp'] ?? 0), 2);
+        $iwNew  = round((float) ($newRow['iwp'] ?? 0), 2);
+        $ptOld  = round((float) ($oldRow['potongan'] ?? 0), 2);
+        $ptNew  = round((float) ($newRow['potongan'] ?? 0), 2);
+        $mtOld  = (string) ($oldRow['metode_gaji'] ?? 'standar');
+        $mtNew  = (string) ($newRow['metode_gaji'] ?? 'standar');
+        $rfOld  = ! empty($oldRow['ref_gaji_id']) ? (int) $oldRow['ref_gaji_id'] : null;
+        $rfNew  = ! empty($newRow['ref_gaji_id']) ? (int) $newRow['ref_gaji_id'] : null;
+        $skOld  = trim((string) ($oldRow['no_sk_gaji'] ?? ''));
+        $skNew  = trim((string) ($newRow['no_sk_gaji'] ?? ''));
+
+        $hasChanged = $isNew
+            ? ($gpNew > 0 || $tjNew > 0)
+            : ($gpOld !== $gpNew || $tjOld !== $tjNew || $pjOld !== $pjNew || $iwOld !== $iwNew || $ptOld !== $ptNew || $mtOld !== $mtNew || $rfOld !== $rfNew || $skOld !== $skNew);
+
+        if (! $hasChanged) {
+            return;
+        }
+
+        $pegawaiId = (int) ($meta['pegawai_id'] ?? ($newRow['id'] ?? ($oldRow['id'] ?? 0)));
+        if ($pegawaiId <= 0) {
+            return;
+        }
+
+        $this->db->table('pegawai_gaji_logs')->insert([
+            'pegawai_id'       => $pegawaiId,
+            'nip'              => (string) ($newRow['nip'] ?? ($oldRow['nip'] ?? '')),
+            'nama'             => (string) ($newRow['nama'] ?? ($oldRow['nama'] ?? '')),
+            'gapok_lama'       => $gpOld,
+            'gapok_baru'       => $gpNew,
+            'tunjangan_lama'   => $tjOld,
+            'tunjangan_baru'   => $tjNew,
+            'pajak_lama'       => $pjOld,
+            'pajak_baru'       => $pjNew,
+            'iwp_lama'         => $iwOld,
+            'iwp_baru'         => $iwNew,
+            'potongan_lama'    => $ptOld,
+            'potongan_baru'    => $ptNew,
+            'metode_lama'      => $isNew ? null : $mtOld,
+            'metode_baru'      => $mtNew,
+            'ref_gaji_id_lama' => $isNew ? null : $rfOld,
+            'ref_gaji_id_baru' => $rfNew,
+            'no_sk_gaji'       => $skNew !== '' ? $skNew : null,
+            'alasan_perubahan' => trim((string) ($meta['alasan_perubahan'] ?? ($isNew ? 'Penetapan gaji awal pegawai' : 'Pembaruan komponen gaji'))),
+            'sumber_aksi'      => (string) ($meta['sumber_aksi'] ?? ($isNew ? 'INISIALISASI' : 'FORM_PEGAWAI')),
+            'changed_by'       => ! empty($meta['changed_by']) ? (int) $meta['changed_by'] : null,
+            'changed_by_name'  => trim((string) ($meta['changed_by_name'] ?? 'Sistem')),
+            'created_at'       => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Ambil riwayat perubahan gaji untuk satu pegawai.
+     */
+    public function getGajiHistory(int $pegawaiId, int $limit = 30): array
+    {
+        $this->ensureSchema();
+        return $this->db->query("
+            SELECT l.*,
+                   r1.kode_referensi AS kode_ref_lama, r1.nama_referensi AS nama_ref_lama,
+                   r2.kode_referensi AS kode_ref_baru, r2.nama_referensi AS nama_ref_baru
+            FROM pegawai_gaji_logs l
+            LEFT JOIN ref_standar_gaji r1 ON r1.id = l.ref_gaji_id_lama
+            LEFT JOIN ref_standar_gaji r2 ON r2.id = l.ref_gaji_id_baru
+            WHERE l.pegawai_id = ?
+            ORDER BY l.id DESC
+            LIMIT ?
+        ", [$pegawaiId, $limit])->getResultArray();
     }
 }

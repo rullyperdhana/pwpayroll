@@ -111,6 +111,7 @@ class PegawaiController extends BaseController
             'ijazahOptions'     => TaxCalculator::IJAZAH_OPTIONS,
             'umrAcuan'          => TaxCalculator::UMR_DEFAULT,
             'refGajiList'       => $refGajiModel->getActiveList(),
+            'gajiHistory'       => $id ? $refGajiModel->getGajiHistory((int) $id) : [],
             'allowSkIndividuOp' => $allowSkOp ? '1' : '0',
             'canEditCustomGaji' => $isAdmin || $allowSkOp,
         ], $dropdownData));
@@ -363,6 +364,18 @@ class PegawaiController extends BaseController
 
             $pegawaiModel->update($id, $payload);
 
+            $alasanGaji = trim((string) $this->request->getPost('alasan_ubah_gaji'));
+            if ($alasanGaji === '') {
+                $alasanGaji = $catatanGaji !== '' ? $catatanGaji : 'Pembaruan data gaji pegawai';
+            }
+            (new \App\Models\ReferensiGajiModel())->logGajiChange($existing, $payload, [
+                'pegawai_id'       => $id,
+                'sumber_aksi'      => 'FORM_PEGAWAI',
+                'alasan_perubahan' => $alasanGaji,
+                'changed_by'       => (int) ($this->session->get('user_id') ?? 0),
+                'changed_by_name'  => (string) ($this->currentUser['nama_lengkap'] ?? ($this->session->get('username') ?? 'User')),
+            ]);
+
             $auditFields = ['idskpd', 'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'no_rekening', 'no_hp', 'status_ptkp', 'status_aktif'];
             $oldDiff     = [];
             $newDiff     = [];
@@ -408,6 +421,16 @@ class PegawaiController extends BaseController
 
         $payload['created_at'] = date('Y-m-d H:i:s');
         $newId = (int) $pegawaiModel->insert($payload, true);
+
+        if ($newId > 0) {
+            (new \App\Models\ReferensiGajiModel())->logGajiChange([], $payload, [
+                'pegawai_id'       => $newId,
+                'sumber_aksi'      => 'INISIALISASI',
+                'alasan_perubahan' => $catatanGaji !== '' ? $catatanGaji : 'Penetapan gaji awal pegawai baru',
+                'changed_by'       => (int) ($this->session->get('user_id') ?? 0),
+                'changed_by_name'  => (string) ($this->currentUser['nama_lengkap'] ?? ($this->session->get('username') ?? 'User')),
+            ]);
+        }
 
         AuditLogger::log(
             'CREATE_PEGAWAI',

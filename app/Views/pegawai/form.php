@@ -703,8 +703,8 @@
 </form>
 
 <!-- Modal Popout Tabel Pemilih Referensi Standar Gaji -->
-<div class="modal-backdrop" id="refGajiPickerModal">
-  <div class="modal" style="max-width:920px; width:96%;">
+<div class="modal-backdrop" id="refGajiPickerModal" style="z-index:1050;">
+  <div class="modal-box" style="max-width:920px; width:96%;">
     <div class="modal-header">
       <div>
         <div class="modal-title"><i class="bi bi-table" style="color:var(--accent);"></i> Pilih Referensi Standar Gaji PPPK-PW</div>

@@ -287,6 +287,34 @@ class PegawaiController extends BaseController
             return redirect()->back()->withInput()->with('error', 'TMT Berlaku Gaji wajib diisi setiap kali menetapkan atau mengubah komponen gaji pegawai.');
         }
 
+        // Validasi anti tumpang tindih TMT Berlaku Gaji
+        if ($id > 0 && $existing && $isGajiChanged && $tmtGajiPost !== '') {
+            $dbLog   = \Config\Database::connect();
+            $prevTmt = trim((string) ($existing['tmt_gaji'] ?? ''));
+            if ($dbLog->tableExists('pegawai_gaji_logs')) {
+                $maxRow = $dbLog->query("SELECT MAX(tmt_gaji) AS max_tmt FROM pegawai_gaji_logs WHERE pegawai_id = ? AND tmt_gaji IS NOT NULL", [$id])->getRowArray();
+                $logMax = trim((string) ($maxRow['max_tmt'] ?? ''));
+                if ($logMax !== '' && ($prevTmt === '' || $logMax > $prevTmt)) {
+                    $prevTmt = $logMax;
+                }
+            }
+
+            if ($prevTmt !== '') {
+                if ($tmtGajiPost < $prevTmt) {
+                    return redirect()->back()->withInput()->with(
+                        'error',
+                        'TMT Berlaku Gaji (' . date('d/m/Y', strtotime($tmtGajiPost)) . ') tidak boleh lebih awal dari TMT gaji sebelumnya (' . date('d/m/Y', strtotime($prevTmt)) . ') agar tidak terjadi tumpang tindih periode.'
+                    );
+                }
+                if ($tmtGajiPost === $prevTmt && ! $isAdmin) {
+                    return redirect()->back()->withInput()->with(
+                        'error',
+                        'TMT Berlaku Gaji (' . date('d/m/Y', strtotime($tmtGajiPost)) . ') tidak boleh sama persis dengan TMT perubahan gaji sebelumnya. Pilih tanggal TMT baru atau hubungi Admin BPKAD untuk koreksi.'
+                    );
+                }
+            }
+        }
+
         $payload = [
             'idskpd'        => $idskpd,
             'nip'           => $nip,

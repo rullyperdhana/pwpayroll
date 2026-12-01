@@ -498,6 +498,12 @@
       $curNoSkGaji   = old('no_sk_gaji', $p['no_sk_gaji'] ?? '');
       $curTmtGaji    = old('tmt_gaji', $p['tmt_gaji'] ?? '');
       $curCatGaji    = old('catatan_gaji', $p['catatan_gaji'] ?? '');
+      $prevTmtDb     = (string) ($p['tmt_gaji'] ?? '');
+      foreach (($gajiHistory ?? []) as $ghRow) {
+          if (! empty($ghRow['tmt_gaji']) && ($prevTmtDb === '' || $ghRow['tmt_gaji'] > $prevTmtDb)) {
+              $prevTmtDb = (string) $ghRow['tmt_gaji'];
+          }
+      }
       $canCustom     = (bool) ($canEditCustomGaji ?? true);
       $isLockedStd   = ! $canCustom && $curMetodeGaji !== 'sk_individu';
     ?>
@@ -560,8 +566,13 @@
       <div class="grid-3" style="margin-top:10px;">
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">TMT Berlaku Gaji <span style="color:var(--error);">*</span></label>
-          <input type="date" name="tmt_gaji" id="f_tmt_gaji" class="form-control" value="<?= esc($curTmtGaji) ?>" required>
-          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">Wajib diisi sebagai acuan tanggal mulai berlaku gaji/SK untuk rapel &amp; audit periode</div>
+          <input type="date" name="tmt_gaji" id="f_tmt_gaji" class="form-control" value="<?= esc($curTmtGaji) ?>" <?= $prevTmtDb !== '' ? 'min="' . esc($prevTmtDb) . '"' : '' ?> required>
+          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">
+            Wajib diisi sebagai acuan tanggal mulai berlaku gaji/SK
+            <?php if ($prevTmtDb !== ''): ?>
+              (TMT sebelumnya: <strong><?= esc(date('d/m/Y', strtotime($prevTmtDb))) ?></strong>)
+            <?php endif; ?>
+          </div>
         </div>
         <div id="wrap_sk_individu" class="form-group" style="margin-bottom:0; <?= $curMetodeGaji === 'sk_individu' ? '' : 'display:none;' ?>">
           <label class="form-label">Nomor SK Kontrak Individu <span style="color:var(--error);">*</span></label>
@@ -1375,6 +1386,73 @@
       metodeEl.addEventListener('change', function () { syncGajiMethodUI(true); });
     }
     syncGajiMethodUI(false);
+
+    // 7. Validasi Anti Tumpang Tindih TMT Berlaku Gaji
+    var PREV_TMT_GAJI = <?= json_encode($prevTmtDb) ?>;
+    var IS_ADMIN_ROLE = <?= json_encode((bool) (($isSuper ?? false) || (($currentUser['role'] ?? '') === 'admin'))) ?>;
+    var ORIG_GAJI_SIG = <?= json_encode(
+        (! empty($p['id']))
+            ? (round((float) ($p['gapok'] ?? 0), 2) . '|' . round((float) ($p['tunjangan'] ?? 0), 2) . '|' . round((float) ($p['pajak'] ?? 0), 2) . '|' . round((float) ($p['iwp'] ?? 0), 2) . '|' . round((float) ($p['potongan'] ?? 0), 2) . '|' . ($p['metode_gaji'] ?? 'standar') . '|' . (int) ($p['ref_gaji_id'] ?? 0))
+            : ''
+    ) ?>;
+    var tmtEl = document.getElementById('f_tmt_gaji');
+    var formEl = tmtEl ? tmtEl.closest('form') : null;
+
+    function getCurrentGajiSig() {
+      return (
+        Math.round(window.parseAngkaId(gapokEl.value) * 100) / 100 + '|' +
+        Math.round(window.parseAngkaId(tunjEl.value) * 100) / 100 + '|' +
+        Math.round(window.parseAngkaId(pajakEl.value) * 100) / 100 + '|' +
+        Math.round(window.parseAngkaId(iwpEl.value) * 100) / 100 + '|' +
+        Math.round(window.parseAngkaId(potEl.value) * 100) / 100 + '|' +
+        (metodeEl ? metodeEl.value : 'standar') + '|' +
+        (parseInt(refGajiEl ? refGajiEl.value : '0', 10) || 0)
+      );
+    }
+
+    function fmtTglId(iso) {
+      if (!iso || iso.indexOf('-') === -1) return iso || '';
+      var pts = iso.split('-');
+      return pts[2] + '/' + pts[1] + '/' + pts[0];
+    }
+
+    if (tmtEl && PREV_TMT_GAJI) {
+      tmtEl.addEventListener('change', function () {
+        var val = (this.value || '').trim();
+        if (val && val < PREV_TMT_GAJI) {
+          window.showPopoutAlert(
+            'error',
+            'TMT Gaji Tumpang Tindih',
+            'Tanggal TMT Berlaku Gaji (<strong>' + fmtTglId(val) + '</strong>) tidak boleh lebih awal dari TMT gaji sebelumnya (<strong>' + fmtTglId(PREV_TMT_GAJI) + '</strong>).'
+          );
+          this.value = PREV_TMT_GAJI;
+        }
+      });
+    }
+
+    if (formEl && tmtEl) {
+      formEl.addEventListener('submit', function (e) {
+        var tmtVal = (tmtEl.value || '').trim();
+        var changed = (ORIG_GAJI_SIG !== '' && getCurrentGajiSig() !== ORIG_GAJI_SIG);
+        if (!tmtVal) {
+          e.preventDefault();
+          window.showPopoutAlert('error', 'TMT Gaji Wajib Diisi', 'Harap isi tanggal <strong>TMT Berlaku Gaji</strong> sebelum menyimpan data pegawai.');
+          return;
+        }
+        if (PREV_TMT_GAJI && changed) {
+          if (tmtVal < PREV_TMT_GAJI) {
+            e.preventDefault();
+            window.showPopoutAlert('error', 'TMT Gaji Tumpang Tindih', 'Tanggal TMT Berlaku Gaji tidak boleh lebih awal dari TMT sebelumnya (<strong>' + fmtTglId(PREV_TMT_GAJI) + '</strong>).');
+            return;
+          }
+          if (tmtVal === PREV_TMT_GAJI && !IS_ADMIN_ROLE) {
+            e.preventDefault();
+            window.showPopoutAlert('error', 'TMT Gaji Sama Dengan Sebelumnya', 'Anda mengubah komponen gaji. Pilih tanggal <strong>TMT Berlaku Gaji baru</strong> (setelah ' + fmtTglId(PREV_TMT_GAJI) + ') agar riwayat periode tidak tumpang tindih.');
+            return;
+          }
+        }
+      });
+    }
 
     recalc(false);
   })();

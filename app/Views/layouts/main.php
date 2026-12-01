@@ -345,6 +345,20 @@
   </div>
 </div>
 
+<!-- Global Popout Alert Modal -->
+<div class="modal-backdrop" id="globalPopoutAlert" style="z-index:1100;">
+  <div class="modal-box" style="max-width:460px; width:92%; text-align:center; padding:26px 24px 22px;">
+    <div id="gpaIconWrap" style="width:58px; height:58px; border-radius:50%; margin:0 auto 14px; display:grid; place-items:center; font-size:1.75rem;">
+      <i id="gpaIcon" class="bi bi-check-circle-fill"></i>
+    </div>
+    <h3 id="gpaTitle" style="font-size:1.1rem; font-weight:800; margin:0 0 8px; color:var(--text);">Berhasil</h3>
+    <div id="gpaMessage" style="font-size:0.88rem; color:var(--text-2); line-height:1.55; margin-bottom:20px;"></div>
+    <button type="button" id="gpaCloseBtn" class="btn btn-primary" style="min-width:130px; justify-content:center;" onclick="closePopoutAlert()">
+      <i class="bi bi-check2"></i> Mengerti
+    </button>
+  </div>
+</div>
+
 <script>
   (function () {
     // Theme toggle
@@ -702,6 +716,53 @@
         });
       }, 60);
     }, true);
+  })();
+  // Global Popout Alert Helper & Auto-Trigger Flashdata
+  (function () {
+    var modal = document.getElementById('globalPopoutAlert');
+    var iconWrap = document.getElementById('gpaIconWrap');
+    var iconEl = document.getElementById('gpaIcon');
+    var titleEl = document.getElementById('gpaTitle');
+    var msgEl = document.getElementById('gpaMessage');
+    var closeBtn = document.getElementById('gpaCloseBtn');
+
+    window.showPopoutAlert = function (type, title, message) {
+      if (!modal) return;
+      var isErr = (type === 'error' || type === 'danger' || type === 'warning');
+      iconWrap.style.background = isErr ? 'var(--error-bg, #fee2e2)' : 'var(--success-bg, #dcfce7)';
+      iconWrap.style.color = isErr ? 'var(--error, #dc2626)' : 'var(--success, #059669)';
+      iconEl.className = isErr ? 'bi bi-exclamation-triangle-fill' : 'bi bi-check-circle-fill';
+      titleEl.textContent = title || (isErr ? 'Perhatian' : 'Berhasil Disimpan');
+      msgEl.innerHTML = message || '';
+      closeBtn.className = isErr ? 'btn btn-danger' : 'btn btn-primary';
+      modal.classList.add('show');
+      setTimeout(function () { if (closeBtn) closeBtn.focus(); }, 50);
+    };
+
+    window.closePopoutAlert = function () {
+      if (modal) modal.classList.remove('show');
+    };
+
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) window.closePopoutAlert();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('show')) {
+          window.closePopoutAlert();
+        }
+      });
+    }
+
+    <?php if (session()->getFlashdata('success')): ?>
+      document.addEventListener('DOMContentLoaded', function () {
+        window.showPopoutAlert('success', 'Berhasil Disimpan', <?= json_encode((string) session()->getFlashdata('success'), JSON_UNESCAPED_UNICODE) ?>);
+      });
+    <?php elseif (session()->getFlashdata('error')): ?>
+      document.addEventListener('DOMContentLoaded', function () {
+        window.showPopoutAlert('error', 'Perhatian / Validasi Gagal', <?= json_encode((string) session()->getFlashdata('error'), JSON_UNESCAPED_UNICODE) ?>);
+      });
+    <?php endif; ?>
   })();
 </script>
 <?= $this->renderSection('scripts') ?>

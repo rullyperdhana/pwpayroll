@@ -258,10 +258,59 @@
           <i class="bi bi-moon-stars"></i>
         </button>
 
-        <a href="<?= site_url('profile') ?>" class="topbar-avatar-link" title="<?= esc($currentUser['username'] ?? 'Profil') ?> (<?= esc($currentUser['role'] ?? '') ?>)">
-          <?= esc(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1))) ?>
-          <span class="topbar-avatar-dot"></span>
-        </a>
+        <?php $avatarLetter = strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)); ?>
+        <div class="sneat-user-wrap" id="sneatUserWrap">
+          <button type="button" class="sneat-user-btn" id="sneatUserBtn" title="Menu Akun (<?= esc($currentUser['username'] ?? 'Profil') ?>)" aria-expanded="false">
+            <?= esc($avatarLetter) ?>
+            <span class="topbar-avatar-dot"></span>
+          </button>
+
+          <div class="sneat-user-menu" id="sneatUserMenu">
+            <div class="sneat-user-head">
+              <div class="sneat-user-btn" style="cursor:default; pointer-events:none; flex-shrink:0;">
+                <?= esc($avatarLetter) ?>
+                <span class="topbar-avatar-dot"></span>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.9rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  <?= esc($currentUser['username'] ?? '-') ?>
+                </div>
+                <div style="font-size:0.77rem; color:var(--text-3); text-transform:capitalize;">
+                  <?= esc($currentUser['role'] ?? 'Operator') ?>
+                </div>
+              </div>
+            </div>
+
+            <a href="<?= site_url('profile') ?>" class="sneat-user-item">
+              <i class="bi bi-person"></i> <span>Profil Saya</span>
+            </a>
+
+            <?php if ($canAccess('settings')): ?>
+            <a href="<?= site_url('settings') ?>" class="sneat-user-item">
+              <i class="bi bi-gear"></i> <span>Pengaturan</span>
+            </a>
+            <?php endif; ?>
+
+            <?php if ($canAccess('users')): ?>
+            <a href="<?= site_url('users?status=pending') ?>" class="sneat-user-item">
+              <i class="bi bi-person-check"></i> <span>Approval Akun</span>
+              <?php if (($pendingCount ?? 0) > 0): ?>
+                <span class="sneat-red-pill"><?= (int) $pendingCount ?></span>
+              <?php endif; ?>
+            </a>
+            <?php else: ?>
+            <a href="<?= site_url('settings?tab=manual') ?>" class="sneat-user-item">
+              <i class="bi bi-book"></i> <span>Buku Manual</span>
+            </a>
+            <?php endif; ?>
+
+            <div class="sneat-user-divider"></div>
+
+            <a href="<?= site_url('logout') ?>" class="sneat-user-item" onclick="return confirm('Keluar dari aplikasi PW-PAYROLL?')">
+              <i class="bi bi-power"></i> <span>Keluar</span>
+            </a>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -417,6 +466,23 @@
       }
 
       setInterval(tickServerClock, 1000);
+    }
+
+    // Sneat Topbar User Dropdown
+    var uWrap = document.getElementById('sneatUserWrap');
+    var uBtn  = document.getElementById('sneatUserBtn');
+    if (uWrap && uBtn) {
+      uBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = uWrap.classList.toggle('open');
+        uBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', function (e) {
+        if (!uWrap.contains(e.target)) {
+          uWrap.classList.remove('open');
+          uBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
   })();
 </script>

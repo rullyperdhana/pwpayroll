@@ -18,7 +18,9 @@ class PegawaiModel extends Model
         'no_rekening', 'nama_bank', 'nama_rekening', 'npwp', 'no_bpjs', 'no_hp',
         'status_ptkp', 'status_aktif', 'sumber_dana', 'tgl_nonaktif',
         'no_sk_pensiun', 'tgl_sk_pensiun', 'tmt_pensiun', 'file_sk_pensiun',
-        'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan', 'created_at', 'updated_at',
+        'gapok', 'tunjangan', 'pajak', 'iwp', 'potongan',
+        'ref_gaji_id', 'metode_gaji', 'no_sk_gaji', 'catatan_gaji',
+        'created_at', 'updated_at',
     ];
 
     public function getFiltered(
@@ -35,6 +37,7 @@ class PegawaiModel extends Model
             pegawai_pw.status_ptkp, pegawai_pw.status_aktif, pegawai_pw.sumber_dana, pegawai_pw.no_rekening, pegawai_pw.nama_bank,
             pegawai_pw.nama_rekening, pegawai_pw.npwp, pegawai_pw.no_bpjs, pegawai_pw.gapok,
             pegawai_pw.tunjangan, pegawai_pw.potongan, pegawai_pw.pajak, pegawai_pw.iwp,
+            pegawai_pw.ref_gaji_id, pegawai_pw.metode_gaji, pegawai_pw.no_sk_gaji, pegawai_pw.catatan_gaji,
             pegawai_pw.no_sk_pensiun, pegawai_pw.tgl_sk_pensiun, pegawai_pw.tmt_pensiun,
             pegawai_pw.file_sk_pensiun, pegawai_pw.tgl_nonaktif, pegawai_pw.tgl_lahir,
             skpd.nama_skpd

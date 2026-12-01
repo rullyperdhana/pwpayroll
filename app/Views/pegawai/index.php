@@ -220,6 +220,11 @@
               <?php if ($tj > 0): ?>
                 <div style="font-size:0.72rem; color:var(--text-3);">+Tunj <?= rupiah($tj) ?></div>
               <?php endif; ?>
+              <?php if (($p['metode_gaji'] ?? 'standar') === 'sk_individu'): ?>
+                <span class="badge" style="margin-top:3px; background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.68rem;" title="SK Kontrak: <?= esc($p['no_sk_gaji'] ?? '-') ?>">
+                  <i class="bi bi-file-earmark-text"></i> SK Individu
+                </span>
+              <?php endif; ?>
             </td>
             <td class="text-right" style="color:var(--error);">
               <div><?= rupiah($pot) ?></div>

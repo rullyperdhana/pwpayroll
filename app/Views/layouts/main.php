@@ -136,6 +136,12 @@
         <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
       </a>
       <?php endif; ?>
+      <?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+      <a href="<?= site_url('referensi-gaji') ?>" class="nav-item <?= ($activeMenu ?? '') === 'referensi-gaji' ? 'active' : '' ?>">
+        <i class="bi bi-cash-coin"></i> <span>Referensi Standar Gaji</span>
+        <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
+      </a>
+      <?php endif; ?>
       <?php if ($canAccess('rka')): ?>
       <a href="<?= site_url('rka') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rka' ? 'active' : '' ?>">
         <i class="bi bi-card-checklist"></i> <span>RKA Sub-Kegiatan</span>

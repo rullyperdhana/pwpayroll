@@ -148,6 +148,13 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('perencanaan-anggaran/delete/(:num)', 'PerencanaanAnggaranController::deleteScenario/$1');
     $routes->get('perencanaan-anggaran/print', 'PerencanaanAnggaranController::print');
     $routes->get('perencanaan-anggaran/export', 'PerencanaanAnggaranController::export');
+
+    // Referensi Standar Gaji Terpusat (Admin BPKAD & Superadmin Only)
+    $routes->get('referensi-gaji', 'ReferensiGajiController::index');
+    $routes->post('referensi-gaji/save', 'ReferensiGajiController::save');
+    $routes->post('referensi-gaji/delete/(:num)', 'ReferensiGajiController::delete/$1');
+    $routes->post('referensi-gaji/policy', 'ReferensiGajiController::savePolicy');
+    $routes->post('referensi-gaji/sync/(:num)', 'ReferensiGajiController::syncEmployees/$1');
 });
 
 // Master SKPD, Kegiatan & Import

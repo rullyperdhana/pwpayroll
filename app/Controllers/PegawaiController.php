@@ -97,16 +97,22 @@ class PegawaiController extends BaseController
         }
 
         $dropdownData = $this->getPegawaiDropdownOptions($pegawai);
+        $refGajiModel = new \App\Models\ReferensiGajiModel();
+        $allowSkOp    = ($this->sysSettings['allow_sk_individu_operator'] ?? '1') === '1';
+        $isAdmin      = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
 
         return $this->render('pegawai/form', array_merge([
-            'title'         => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
-            'activeMenu'    => 'pegawai',
-            'pegawai'       => $pegawai,
-            'skpdList'      => $this->getScopedSkpdDropdown(),
-            'ptkpOptions'   => TaxCalculator::PTKP_OPTIONS,
-            'golruOptions'  => TaxCalculator::GOLRU_OPTIONS,
-            'ijazahOptions' => TaxCalculator::IJAZAH_OPTIONS,
-            'umrAcuan'      => TaxCalculator::UMR_DEFAULT,
+            'title'             => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
+            'activeMenu'        => 'pegawai',
+            'pegawai'           => $pegawai,
+            'skpdList'          => $this->getScopedSkpdDropdown(),
+            'ptkpOptions'       => TaxCalculator::PTKP_OPTIONS,
+            'golruOptions'      => TaxCalculator::GOLRU_OPTIONS,
+            'ijazahOptions'     => TaxCalculator::IJAZAH_OPTIONS,
+            'umrAcuan'          => TaxCalculator::UMR_DEFAULT,
+            'refGajiList'       => $refGajiModel->getActiveList(),
+            'allowSkIndividuOp' => $allowSkOp ? '1' : '0',
+            'canEditCustomGaji' => $isAdmin || $allowSkOp,
         ], $dropdownData));
     }
 
@@ -203,12 +209,60 @@ class PegawaiController extends BaseController
         $golruPost = strtoupper(trim((string) $this->request->getPost('golru')));
         $golruFinal= $golruPost !== '' ? $golruPost : (TaxCalculator::resolveGolruFromIjazah($tkIjazah) ?? 'V');
 
-        $gapokVal  = (float) ($this->request->getPost('gapok') ?: 0);
-        $tunjVal   = (float) ($this->request->getPost('tunjangan') ?: 0);
+        $isAdmin    = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+        $allowSkOp  = ($this->sysSettings['allow_sk_individu_operator'] ?? '1') === '1';
+        $refGajiId  = (int) ($this->request->getPost('ref_gaji_id') ?: 0);
+        $metodeGaji = $this->request->getPost('metode_gaji') === 'sk_individu' ? 'sk_individu' : 'standar';
+        $noSkGaji   = trim((string) $this->request->getPost('no_sk_gaji'));
+        $catatanGaji = trim((string) $this->request->getPost('catatan_gaji'));
+
+        $gapokVal = (float) ($this->request->getPost('gapok') ?: 0);
+        $tunjVal  = (float) ($this->request->getPost('tunjangan') ?: 0);
+
+        $refRow = null;
+        if ($refGajiId > 0) {
+            $refRow = (new \App\Models\ReferensiGajiModel())->find($refGajiId);
+        }
+
+        if ($metodeGaji === 'sk_individu') {
+            if (! $isAdmin && ! $allowSkOp) {
+                return redirect()->back()->withInput()->with('error', 'Kebijakan Admin mengunci nominal gaji ke Tabel Referensi Standar. Hubungi Admin BPKAD untuk SK Individu.');
+            }
+            if ($noSkGaji === '') {
+                return redirect()->back()->withInput()->with('error', 'Nomor SK Kontrak Individu wajib diisi jika memilih metode SK Individu.');
+            }
+            if ($refRow && ! $isAdmin) {
+                $minBatas = (float) ($refRow['batas_min'] ?? 0);
+                $maxBatas = (float) ($refRow['batas_maks'] ?? 0);
+                if ($minBatas > 0 && $gapokVal < $minBatas) {
+                    return redirect()->back()->withInput()->with('error', 'Gaji pokok SK Individu tidak boleh di bawah batas minimum referensi (Rp ' . number_format($minBatas, 0, ',', '.') . ').');
+                }
+                if ($maxBatas > 0 && $gapokVal > $maxBatas) {
+                    return redirect()->back()->withInput()->with('error', 'Gaji pokok SK Individu melebihi batas maksimum referensi (Rp ' . number_format($maxBatas, 0, ',', '.') . ').');
+                }
+            }
+        } else {
+            // Standar referensi: jika refRow dipilih, paksa nominal server-side untuk non-admin (atau jika belum diisi)
+            if ($refRow) {
+                if (! $isAdmin || $gapokVal <= 0) {
+                    $gapokVal = (float) $refRow['gapok_default'];
+                    $tunjVal  = (float) $refRow['tunjangan_default'];
+                }
+            }
+        }
+
         $iwpPost   = $this->request->getPost('iwp');
         $iwpVal    = ($iwpPost !== null && $iwpPost !== '' && (float) $iwpPost > 0)
             ? (float) $iwpPost
             : (($gapokVal + $tunjVal) > 0 ? TaxCalculator::calculateIwp1Percent($gapokVal + $tunjVal) : 0.0);
+        $pajakVal  = (float) ($this->request->getPost('pajak') ?: 0);
+
+        if ($metodeGaji === 'standar' && $refRow && ! $isAdmin) {
+            $ptkpCode = trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0'));
+            $taxCalc  = TaxCalculator::calculateComponents($gapokVal, $tunjVal, $ptkpCode, (float) ($this->request->getPost('potongan') ?: 0));
+            $pajakVal = (float) ($taxCalc['pajak'] ?? $pajakVal);
+            $iwpVal   = (float) ($taxCalc['iwp'] ?? $iwpVal);
+        }
 
         $payload = [
             'idskpd'        => $idskpd,
@@ -248,9 +302,13 @@ class PegawaiController extends BaseController
             'no_sk_pensiun' => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($existing['no_sk_pensiun'] ?? null),
             'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
             'tmt_pensiun'   => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($existing['tmt_pensiun'] ?? null),
+            'ref_gaji_id'   => $refGajiId > 0 ? $refGajiId : null,
+            'metode_gaji'   => $metodeGaji,
+            'no_sk_gaji'    => $metodeGaji === 'sk_individu' ? ($noSkGaji ?: null) : null,
+            'catatan_gaji'  => $catatanGaji ?: null,
             'gapok'         => $gapokVal,
             'tunjangan'     => $tunjVal,
-            'pajak'         => (float) ($this->request->getPost('pajak') ?: 0),
+            'pajak'         => $pajakVal,
             'iwp'           => $iwpVal,
             'potongan'      => (float) ($this->request->getPost('potongan') ?: 0),
             'updated_at'    => date('Y-m-d H:i:s'),

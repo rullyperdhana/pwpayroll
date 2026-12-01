@@ -492,14 +492,79 @@
 
     <div id="taxInfoBanner" style="display:none; background:var(--accent-soft); padding:10px 14px; border-radius:var(--radius-sm); font-size:0.81rem; color:var(--accent); font-weight:600; margin-bottom:14px;"></div>
 
+    <?php
+      $curMetodeGaji = old('metode_gaji', $p['metode_gaji'] ?? 'standar');
+      $curRefGajiId  = (int) old('ref_gaji_id', $p['ref_gaji_id'] ?? 0);
+      $curNoSkGaji   = old('no_sk_gaji', $p['no_sk_gaji'] ?? '');
+      $curCatGaji    = old('catatan_gaji', $p['catatan_gaji'] ?? '');
+      $canCustom     = (bool) ($canEditCustomGaji ?? true);
+      $isLockedStd   = ! $canCustom && $curMetodeGaji !== 'sk_individu';
+    ?>
+    <div style="background:var(--field); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="font-weight:700; font-size:0.9rem; color:var(--text); display:flex; align-items:center; gap:6px;">
+          <i class="bi bi-journal-check" style="color:var(--accent);"></i> Penetapan Standar Gaji &amp; Dasar SK Kontrak
+        </div>
+        <?php if (! $canCustom): ?>
+          <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.74rem;">
+            <i class="bi bi-lock-fill"></i> Nominal dikunci ke Referensi Admin BPKAD
+          </span>
+        <?php endif; ?>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Metode Penetapan Gaji</label>
+          <select name="metode_gaji" id="f_metode_gaji" class="form-select" <?= ! $canCustom ? 'data-locked="1"' : '' ?>>
+            <option value="standar" <?= $curMetodeGaji !== 'sk_individu' ? 'selected' : '' ?>>Ikut Tabel Referensi Standar (Admin BPKAD)</option>
+            <?php if ($canCustom || $curMetodeGaji === 'sk_individu'): ?>
+              <option value="sk_individu" <?= $curMetodeGaji === 'sk_individu' ? 'selected' : '' ?> <?= ! $canCustom ? 'disabled' : '' ?>>Override SK Kontrak Individu (Nominal Khusus)</option>
+            <?php endif; ?>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Pilih Referensi Standar Gaji</label>
+          <select name="ref_gaji_id" id="f_ref_gaji_id" class="form-select">
+            <option value="">-- Pilih Standar Gaji (Opsional / Manual) --</option>
+            <?php foreach (($refGajiList ?? []) as $rg): ?>
+              <option value="<?= (int) $rg['id'] ?>"
+                      data-gapok="<?= (float) $rg['gapok_default'] ?>"
+                      data-tunjangan="<?= (float) $rg['tunjangan_default'] ?>"
+                      data-min="<?= (float) ($rg['batas_min'] ?? 0) ?>"
+                      data-max="<?= (float) ($rg['batas_maks'] ?? 0) ?>"
+                      <?= $curRefGajiId === (int) $rg['id'] ? 'selected' : '' ?>>
+                [<?= esc($rg['kode']) ?>] <?= esc($rg['nama_standar']) ?> — Rp <?= number_format((float) $rg['gapok_default'], 0, ',', '.') ?>
+                <?php if ((float) $rg['tunjangan_default'] > 0): ?>
+                  (+Tunj Rp <?= number_format((float) $rg['tunjangan_default'], 0, ',', '.') ?>)
+                <?php endif; ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <div id="refGajiRangeHint" style="font-size:0.72rem; color:var(--text-3); margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <div id="wrap_sk_individu" class="grid-2" style="<?= $curMetodeGaji === 'sk_individu' ? '' : 'display:none;' ?>; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Nomor SK Kontrak Individu <span style="color:var(--error);">*</span></label>
+          <input type="text" name="no_sk_gaji" id="f_no_sk_gaji" class="form-control" value="<?= esc($curNoSkGaji) ?>" placeholder="Contoh: 800/125/SK-PW/2026" <?= ! $canCustom ? 'readonly' : '' ?>>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Catatan / Alasan Perbedaan Nominal</label>
+          <input type="text" name="catatan_gaji" id="f_catatan_gaji" class="form-control" value="<?= esc($curCatGaji) ?>" placeholder="Contoh: Penugasan khusus / SK Kontrak Awal" <?= ! $canCustom ? 'readonly' : '' ?>>
+        </div>
+      </div>
+    </div>
+
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Gaji Pokok / Upah PPPK-PW (Rp)</label>
-        <input type="number" step="1" name="gapok" id="f_gapok" class="form-control calc-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>">
+        <input type="number" step="1" name="gapok" id="f_gapok" class="form-control calc-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
       </div>
       <div class="form-group">
         <label class="form-label">Tunjangan (Rp)</label>
-        <input type="number" step="1" name="tunjangan" id="f_tunjangan" class="form-control calc-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>">
+        <input type="number" step="1" name="tunjangan" id="f_tunjangan" class="form-control calc-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
       </div>
       <div class="form-group">
         <label class="form-label">Potongan Pajak PPh 21 (Rp)</label>
@@ -962,6 +1027,62 @@
         pensiunWrap.style.display = this.value === 'Pensiun/BUP' ? 'block' : 'none';
       });
     }
+
+    // 6. Penetapan Standar Gaji & SK Kontrak Individu
+    var CAN_CUSTOM_GAJI = <?= json_encode((bool) ($canEditCustomGaji ?? true)) ?>;
+    var metodeEl   = document.getElementById('f_metode_gaji');
+    var refGajiEl  = document.getElementById('f_ref_gaji_id');
+    var wrapSkEl   = document.getElementById('wrap_sk_individu');
+    var noSkEl     = document.getElementById('f_no_sk_gaji');
+    var rangeHint  = document.getElementById('refGajiRangeHint');
+
+    function syncGajiMethodUI(applyRefValues) {
+      if (!metodeEl || !refGajiEl) return;
+      var metode = metodeEl.value || 'standar';
+      var opt    = refGajiEl.options[refGajiEl.selectedIndex];
+      var hasRef = opt && opt.value !== '';
+
+      if (wrapSkEl) {
+        wrapSkEl.style.display = metode === 'sk_individu' ? 'grid' : 'none';
+      }
+      if (noSkEl) {
+        noSkEl.required = (metode === 'sk_individu');
+      }
+
+      if (hasRef && rangeHint) {
+        var bMin = parseFloat(opt.getAttribute('data-min')) || 0;
+        var bMax = parseFloat(opt.getAttribute('data-max')) || 0;
+        if (bMin > 0 || bMax > 0) {
+          rangeHint.textContent = 'Plafon SK Individu: Rp ' + bMin.toLocaleString('id-ID') + ' s/d Rp ' + (bMax > 0 ? bMax.toLocaleString('id-ID') : 'Tak Terbatas');
+        } else {
+          rangeHint.textContent = '';
+        }
+      } else if (rangeHint) {
+        rangeHint.textContent = '';
+      }
+
+      if (applyRefValues && hasRef && metode === 'standar') {
+        var gpStd = parseFloat(opt.getAttribute('data-gapok')) || 0;
+        var tjStd = parseFloat(opt.getAttribute('data-tunjangan')) || 0;
+        gapokEl.value = gpStd;
+        tunjEl.value  = tjStd;
+        recalc(true);
+        var btnTax = document.getElementById('btnAutoTax');
+        if (btnTax) btnTax.click();
+      }
+
+      var shouldLock = (!CAN_CUSTOM_GAJI && metode === 'standar');
+      gapokEl.readOnly = shouldLock;
+      tunjEl.readOnly  = shouldLock;
+    }
+
+    if (metodeEl) {
+      metodeEl.addEventListener('change', function () { syncGajiMethodUI(true); });
+    }
+    if (refGajiEl) {
+      refGajiEl.addEventListener('change', function () { syncGajiMethodUI(true); });
+    }
+    syncGajiMethodUI(false);
 
     recalc(false);
   })();

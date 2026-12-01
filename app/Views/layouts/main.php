@@ -586,6 +586,123 @@
       renderPager();
     });
   })();
+
+  // Global Thousand-Separator Formatter (.rupiah-input)
+  (function () {
+    function parseAngkaId(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      var s = String(val === null || val === undefined ? '' : val).trim();
+      if (!s) return 0;
+      s = s.replace(/\./g, '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+      var n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function formatAngkaId(val) {
+      if (val === '' || val === null || val === undefined) return '';
+      var n = (typeof val === 'number') ? val : parseAngkaId(val);
+      if (isNaN(n)) return '';
+      return Math.round(n).toLocaleString('id-ID');
+    }
+
+    function formatLiveDigits(raw) {
+      var s = String(raw || '');
+      var neg = s.trim().charAt(0) === '-' ? '-' : '';
+      var digits = s.replace(/\D/g, '');
+      if (!digits) return neg;
+      return neg + digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function bindRupiahInput(el) {
+      if (!el || el.dataset.rupiahInit === '1') return;
+      el.dataset.rupiahInit = '1';
+      if (el.type === 'number') {
+        el.type = 'text';
+      }
+      el.setAttribute('inputmode', 'numeric');
+      if (!el.style.textAlign) {
+        el.style.textAlign = 'right';
+      }
+      if (el.value !== '') {
+        el.value = formatAngkaId(el.value);
+      }
+
+      el.addEventListener('input', function () {
+        var oldVal = el.value;
+        var selEnd = el.selectionEnd || oldVal.length;
+        var digitsRight = oldVal.slice(selEnd).replace(/\D/g, '').length;
+        var formatted = formatLiveDigits(oldVal);
+        el.value = formatted;
+
+        if (document.activeElement === el && el.setSelectionRange) {
+          var pos = formatted.length;
+          if (digitsRight > 0) {
+            var count = 0;
+            for (var i = formatted.length - 1; i >= 0; i--) {
+              if (/\d/.test(formatted.charAt(i))) {
+                count++;
+                if (count === digitsRight) {
+                  pos = i;
+                  break;
+                }
+              }
+            }
+          }
+          try { el.setSelectionRange(pos, pos); } catch (err) {}
+        }
+      });
+
+      el.addEventListener('blur', function () {
+        if (el.value !== '') {
+          el.value = formatLiveDigits(el.value);
+        }
+      });
+    }
+
+    function initRupiahInputs(root) {
+      var scope = root || document;
+      scope.querySelectorAll('.rupiah-input').forEach(bindRupiahInput);
+    }
+
+    function setRupiahValue(el, val) {
+      if (!el) return;
+      if (val === '' || val === null || val === undefined) {
+        el.value = '';
+        return;
+      }
+      bindRupiahInput(el);
+      el.value = formatAngkaId(val);
+    }
+
+    window.parseAngkaId = parseAngkaId;
+    window.formatAngkaId = formatAngkaId;
+    window.initRupiahInputs = initRupiahInputs;
+    window.setRupiahValue = setRupiahValue;
+
+    document.addEventListener('DOMContentLoaded', function () {
+      initRupiahInputs(document);
+    });
+
+    // Bersihkan pemisah ribuan sebelum form dikirim ke server
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form || !form.querySelectorAll) return;
+      var inputs = form.querySelectorAll('.rupiah-input');
+      if (!inputs.length) return;
+      inputs.forEach(function (el) {
+        if (el.value !== '') {
+          el.value = String(parseAngkaId(el.value));
+        }
+      });
+      setTimeout(function () {
+        inputs.forEach(function (el) {
+          if (el.value !== '') {
+            el.value = formatAngkaId(el.value);
+          }
+        });
+      }, 60);
+    }, true);
+  })();
 </script>
 <?= $this->renderSection('scripts') ?>
 </body>

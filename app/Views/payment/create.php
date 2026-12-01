@@ -202,11 +202,11 @@
     var grand = 0;
     tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
       var cb  = tr.querySelector('.emp-cb');
-      var gp  = parseFloat(tr.querySelector('.in-gapok').value) || 0;
-      var tj  = parseFloat(tr.querySelector('.in-tunj').value) || 0;
-      var pjk = parseFloat(tr.querySelector('.in-pajak').value) || 0;
-      var iwp = parseFloat(tr.querySelector('.in-iwp').value) || 0;
-      var pot = parseFloat(tr.querySelector('.in-pot').value) || 0;
+      var gp  = window.parseAngkaId(tr.querySelector('.in-gapok').value);
+      var tj  = window.parseAngkaId(tr.querySelector('.in-tunj').value);
+      var pjk = window.parseAngkaId(tr.querySelector('.in-pajak').value);
+      var iwp = window.parseAngkaId(tr.querySelector('.in-iwp').value);
+      var pot = window.parseAngkaId(tr.querySelector('.in-pot').value);
       var net = (gp + tj) - (pjk + iwp + pot);
       tr.querySelector('.row-net').textContent = fmtIDR(net);
       if (cb && cb.checked && !cb.disabled) {
@@ -286,17 +286,18 @@
           html += '<tr class="emp-row" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
             '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
             '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + sdBadge + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
-            '<td><input type="number" step="1" name="gapok[' + e.id + ']" class="form-control in-gapok" style="padding:5px 8px; font-size:0.8rem;" value="' + e.gapok + '" ' + disabled + '></td>' +
-            '<td><input type="number" step="1" name="tunjangan[' + e.id + ']" class="form-control in-tunj" style="padding:5px 8px; font-size:0.8rem;" value="' + e.tunjangan + '" ' + disabled + '></td>' +
-            '<td><input type="number" step="1" name="pajak[' + e.id + ']" class="form-control in-pajak" style="padding:5px 8px; font-size:0.8rem;" value="' + e.pajak + '" ' + disabled + '></td>' +
-            '<td><input type="number" step="1" name="iwp[' + e.id + ']" class="form-control in-iwp" style="padding:5px 8px; font-size:0.8rem;" value="' + e.iwp + '" ' + disabled + '></td>' +
-            '<td><input type="number" step="1" name="potongan[' + e.id + ']" class="form-control in-pot" style="padding:5px 8px; font-size:0.8rem;" value="' + e.potongan + '" ' + disabled + '></td>' +
+            '<td><input type="text" inputmode="numeric" name="gapok[' + e.id + ']" class="form-control in-gapok rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.gapok + '" ' + disabled + '></td>' +
+            '<td><input type="text" inputmode="numeric" name="tunjangan[' + e.id + ']" class="form-control in-tunj rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.tunjangan + '" ' + disabled + '></td>' +
+            '<td><input type="text" inputmode="numeric" name="pajak[' + e.id + ']" class="form-control in-pajak rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.pajak + '" ' + disabled + '></td>' +
+            '<td><input type="text" inputmode="numeric" name="iwp[' + e.id + ']" class="form-control in-iwp rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.iwp + '" ' + disabled + '></td>' +
+            '<td><input type="text" inputmode="numeric" name="potongan[' + e.id + ']" class="form-control in-pot rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.potongan + '" ' + disabled + '></td>' +
             '<td class="text-right row-net" style="font-weight:700; color:var(--success);">' + fmtIDR(e.total) + '</td>' +
             '<td>' + statusCell + '</td>' +
           '</tr>';
         });
 
         tbody.innerHTML = html || '<tr><td colspan="9" class="text-center" style="padding:24px;">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
+        if (window.initRupiahInputs) window.initRupiahInputs(tbody);
         tbody.querySelectorAll('input').forEach(function (inp) {
           inp.addEventListener('input', recalcAll);
           inp.addEventListener('change', recalcAll);

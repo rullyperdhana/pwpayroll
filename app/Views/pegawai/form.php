@@ -560,27 +560,27 @@
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Gaji Pokok / Upah PPPK-PW (Rp)</label>
-        <input type="number" step="1" name="gapok" id="f_gapok" class="form-control calc-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+        <input type="text" inputmode="numeric" name="gapok" id="f_gapok" class="form-control calc-input rupiah-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
       </div>
       <div class="form-group">
         <label class="form-label">Tunjangan (Rp)</label>
-        <input type="number" step="1" name="tunjangan" id="f_tunjangan" class="form-control calc-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+        <input type="text" inputmode="numeric" name="tunjangan" id="f_tunjangan" class="form-control calc-input rupiah-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
       </div>
       <div class="form-group">
         <label class="form-label">Potongan Pajak PPh 21 (Rp)</label>
-        <input type="number" step="1" name="pajak" id="f_pajak" class="form-control calc-input" value="<?= (float) old('pajak', $p['pajak'] ?? 0) ?>">
+        <input type="text" inputmode="numeric" name="pajak" id="f_pajak" class="form-control calc-input rupiah-input" value="<?= (float) old('pajak', $p['pajak'] ?? 0) ?>">
       </div>
     </div>
 
     <div class="grid-3">
       <div class="form-group">
         <label class="form-label">Potongan IWP / BPJS 1% (Rp)</label>
-        <input type="number" step="1" name="iwp" id="f_iwp" class="form-control calc-input" value="<?= (float) old('iwp', $p['iwp'] ?? 0) ?>">
+        <input type="text" inputmode="numeric" name="iwp" id="f_iwp" class="form-control calc-input rupiah-input" value="<?= (float) old('iwp', $p['iwp'] ?? 0) ?>">
         <div id="iwpRuleHint" style="font-size:0.72rem; color:var(--primary); font-weight:600; margin-top:3px;"></div>
       </div>
       <div class="form-group">
         <label class="form-label">Potongan Lainnya (Rp)</label>
-        <input type="number" step="1" name="potongan" id="f_potongan" class="form-control calc-input" value="<?= (float) old('potongan', $p['potongan'] ?? 0) ?>">
+        <input type="text" inputmode="numeric" name="potongan" id="f_potongan" class="form-control calc-input rupiah-input" value="<?= (float) old('potongan', $p['potongan'] ?? 0) ?>">
       </div>
       <div class="form-group">
         <label class="form-label">Estimasi Gaji Bersih Diterima</label>
@@ -967,17 +967,17 @@
     }
 
     function recalc(autoUpdateIwp) {
-      var gp    = parseFloat(gapokEl.value) || 0;
-      var tj    = parseFloat(tunjEl.value) || 0;
+      var gp    = window.parseAngkaId(gapokEl.value);
+      var tj    = window.parseAngkaId(tunjEl.value);
       var bruto = gp + tj;
 
       if (autoUpdateIwp && bruto > 0) {
-        iwpEl.value = calcStandardIwp(bruto);
+        window.setRupiahValue(iwpEl, calcStandardIwp(bruto));
       }
 
-      var pjk = parseFloat(pajakEl.value) || 0;
-      var iwp = parseFloat(iwpEl.value) || 0;
-      var pot = parseFloat(potEl.value) || 0;
+      var pjk = window.parseAngkaId(pajakEl.value);
+      var iwp = window.parseAngkaId(iwpEl.value);
+      var pot = window.parseAngkaId(potEl.value);
       var net = bruto - (pjk + iwp + pot);
 
       document.getElementById('f_bersih').textContent = 'Rp ' + Math.round(net).toLocaleString('id-ID');
@@ -991,10 +991,10 @@
     potEl.addEventListener('input', function () { recalc(false); });
 
     document.getElementById('btnAutoTax').addEventListener('click', function () {
-      var gp   = parseFloat(gapokEl.value) || 0;
-      var tj   = parseFloat(tunjEl.value) || 0;
+      var gp   = window.parseAngkaId(gapokEl.value);
+      var tj   = window.parseAngkaId(tunjEl.value);
       var ptkp = document.getElementById('f_ptkp').value || 'TK/0';
-      var pot  = parseFloat(potEl.value) || 0;
+      var pot  = window.parseAngkaId(potEl.value);
 
       var url = '<?= site_url('pegawai/preview-tax') ?>?gapok=' + encodeURIComponent(gp)
               + '&tunjangan=' + encodeURIComponent(tj)
@@ -1006,8 +1006,8 @@
         .then(function (res) {
           if (!res.success) return;
           var d = res.data;
-          pajakEl.value = d.pajak;
-          iwpEl.value   = d.iwp;
+          window.setRupiahValue(pajakEl, d.pajak);
+          window.setRupiahValue(iwpEl, d.iwp);
           var banner    = document.getElementById('taxInfoBanner');
           banner.style.display = 'block';
           var iwpKet = d.is_under_umr
@@ -1064,8 +1064,8 @@
       if (applyRefValues && hasRef && metode === 'standar') {
         var gpStd = parseFloat(opt.getAttribute('data-gapok')) || 0;
         var tjStd = parseFloat(opt.getAttribute('data-tunjangan')) || 0;
-        gapokEl.value = gpStd;
-        tunjEl.value  = tjStd;
+        window.setRupiahValue(gapokEl, gpStd);
+        window.setRupiahValue(tunjEl, tjStd);
         recalc(true);
         var btnTax = document.getElementById('btnAutoTax');
         if (btnTax) btnTax.click();

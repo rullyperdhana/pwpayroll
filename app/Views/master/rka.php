@@ -174,7 +174,7 @@
 
         <div class="form-group">
           <label class="form-label">Pagu Anggaran Sub-Kegiatan (Rp)</label>
-          <input type="number" step="1" name="pagu_anggaran" id="r_pagu" class="form-control" value="0">
+          <input type="text" inputmode="numeric" name="pagu_anggaran" id="r_pagu" class="form-control rupiah-input" value="0">
         </div>
       </div>
       <div class="modal-footer">
@@ -195,7 +195,7 @@ function openRkaModal(row) {
   document.getElementById('r_nama_giat').value = row ? (row.nama_giat || '') : '';
   document.getElementById('r_kode_sub').value = row ? (row.kode_sub_giat || '') : '';
   document.getElementById('r_nama_sub').value = row ? (row.nama_sub_giat || '') : '';
-  document.getElementById('r_pagu').value = row ? (row.pagu_anggaran || 0) : 0;
+  window.setRupiahValue(document.getElementById('r_pagu'), row ? (row.pagu_anggaran || 0) : 0);
   document.getElementById('r_modal_title').textContent = row ? 'Ubah RKA Sub-Kegiatan' : 'Tambah RKA Sub-Kegiatan';
   document.getElementById('rkaModal').classList.add('show');
 }

@@ -208,22 +208,22 @@
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label">Gaji Pokok Acuan (Rp) <span style="color:var(--error);">*</span></label>
-            <input type="number" step="1" name="gapok_referensi" id="rf_gapok" class="form-control" required value="0">
+            <input type="text" inputmode="numeric" name="gapok_referensi" id="rf_gapok" class="form-control rupiah-input" required value="0">
           </div>
           <div class="form-group">
             <label class="form-label">Tunjangan Default (Rp)</label>
-            <input type="number" step="1" name="tunjangan_referensi" id="rf_tunj" class="form-control" value="0">
+            <input type="text" inputmode="numeric" name="tunjangan_referensi" id="rf_tunj" class="form-control rupiah-input" value="0">
           </div>
         </div>
 
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label">Plafon Batas Minimal SK Individu (Rp)</label>
-            <input type="number" step="1" name="batas_min" id="rf_min" class="form-control" placeholder="Kosongkan jika bebas">
+            <input type="text" inputmode="numeric" name="batas_min" id="rf_min" class="form-control rupiah-input" placeholder="Kosongkan jika bebas">
           </div>
           <div class="form-group">
             <label class="form-label">Plafon Batas Maksimal SK Individu (Rp)</label>
-            <input type="number" step="1" name="batas_maks" id="rf_max" class="form-control" placeholder="Kosongkan jika bebas">
+            <input type="text" inputmode="numeric" name="batas_maks" id="rf_max" class="form-control rupiah-input" placeholder="Kosongkan jika bebas">
           </div>
         </div>
 
@@ -259,10 +259,10 @@ function openRefModal(row) {
   document.getElementById('rf_golru').value   = row ? (row.golru || '') : '';
   document.getElementById('rf_jabatan').value = row ? (row.jabatan || '') : '';
   document.getElementById('rf_sd').value      = row ? (row.sumber_dana || 'SEMUA') : 'SEMUA';
-  document.getElementById('rf_gapok').value   = row ? (row.gapok_referensi || 0) : 0;
-  document.getElementById('rf_tunj').value    = row ? (row.tunjangan_referensi || 0) : 0;
-  document.getElementById('rf_min').value     = (row && row.batas_min !== null) ? row.batas_min : '';
-  document.getElementById('rf_max').value     = (row && row.batas_maks !== null) ? row.batas_maks : '';
+  window.setRupiahValue(document.getElementById('rf_gapok'), row ? (row.gapok_referensi || 0) : 0);
+  window.setRupiahValue(document.getElementById('rf_tunj'), row ? (row.tunjangan_referensi || 0) : 0);
+  window.setRupiahValue(document.getElementById('rf_min'), (row && row.batas_min !== null) ? row.batas_min : '');
+  window.setRupiahValue(document.getElementById('rf_max'), (row && row.batas_maks !== null) ? row.batas_maks : '');
   document.getElementById('rf_dasar').value   = row ? (row.dasar_hukum || '') : '';
   document.getElementById('rf_active').value  = row ? (row.is_active ?? 1) : 1;
   document.getElementById('rf_title').textContent = row ? 'Ubah Referensi Standar Gaji' : 'Tambah Referensi Standar Gaji';

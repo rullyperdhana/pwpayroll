@@ -51,7 +51,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Nilai Fix (Rp)</label>
-          <input type="number" step="1" name="nilai_fix" id="g13_fix" class="form-control" value="<?= (float) $fixValue ?>">
+          <input type="text" inputmode="numeric" name="nilai_fix" id="g13_fix" class="form-control rupiah-input" value="<?= (float) $fixValue ?>">
         </div>
         <div class="form-group">
           <label class="form-label">Tanggal Pembayaran <span style="color:var(--error);">*</span></label>
@@ -133,8 +133,8 @@
     var cnt = 0, sum = 0;
     tbody.querySelectorAll('tr.g-row').forEach(function (tr) {
       var cb  = tr.querySelector('.g-cb');
-      var br  = parseFloat(tr.querySelector('.g-bruto').value) || 0;
-      var pjk = parseFloat(tr.querySelector('.g-pajak').value) || 0;
+      var br  = window.parseAngkaId(tr.querySelector('.g-bruto').value);
+      var pjk = window.parseAngkaId(tr.querySelector('.g-pajak').value);
       var net = br - pjk;
       tr.querySelector('.g-net').textContent = fmtIDR(net);
       if (cb && cb.checked && !cb.disabled) { cnt++; sum += net; }
@@ -148,7 +148,7 @@
     card.style.display = 'block';
     tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:20px;">Memuat pegawai...</td></tr>';
     var url = '<?= site_url('gaji13/employees-for-rka') ?>?rka_id=' + encodeURIComponent(rkaEl.value) +
-              '&calc_type=' + encodeURIComponent(typeEl.value) + '&nilai_fix=' + encodeURIComponent(fixEl.value);
+              '&calc_type=' + encodeURIComponent(typeEl.value) + '&nilai_fix=' + encodeURIComponent(window.parseAngkaId(fixEl.value));
     fetch(url).then(function (r) { return r.json(); }).then(function (res) {
       if (!res.success) { alert(res.message || 'Gagal memuat pegawai'); return; }
       var html = '';
@@ -158,21 +158,22 @@
         html += '<tr class="g-row" style="' + (e.alreadyPaid ? 'opacity:0.55;' : '') + '">' +
           '<td class="text-center"><input type="checkbox" class="g-cb" name="emp_ids[]" value="' + e.id + '" ' + dis + ' ' + chk + '></td>' +
           '<td><div style="font-weight:700;">' + e.nama + '</div><div style="font-size:0.75rem; color:var(--text-3);">' + e.nip + (e.alreadyPaid ? ' · <span style="color:var(--warning);font-weight:700;">Sudah Dibayar</span>' : '') + '</div></td>' +
-          '<td><input type="number" step="1" name="gapok[' + e.id + ']" class="form-control g-gapok" value="' + e.gapok + '" ' + dis + '></td>' +
+          '<td><input type="text" inputmode="numeric" name="gapok[' + e.id + ']" class="form-control g-gapok rupiah-input" value="' + e.gapok + '" ' + dis + '></td>' +
           '<td><input type="number" step="0.5" name="bulan_kerja[' + e.id + ']" class="form-control g-bln" value="' + e.bulan_kerja + '" ' + dis + '></td>' +
-          '<td><input type="number" step="1" name="bruto[' + e.id + ']" class="form-control g-bruto" value="' + e.bruto + '" ' + dis + '></td>' +
-          '<td><input type="number" step="1" name="pajak[' + e.id + ']" class="form-control g-pajak" value="' + e.pajak + '" ' + dis + '></td>' +
+          '<td><input type="text" inputmode="numeric" name="bruto[' + e.id + ']" class="form-control g-bruto rupiah-input" value="' + e.bruto + '" ' + dis + '></td>' +
+          '<td><input type="text" inputmode="numeric" name="pajak[' + e.id + ']" class="form-control g-pajak rupiah-input" value="' + e.pajak + '" ' + dis + '></td>' +
           '<td class="text-right g-net" style="font-weight:700; color:var(--success);">' + fmtIDR(e.total) + '</td>' +
         '</tr>';
       });
       tbody.innerHTML = html || '<tr><td colspan="7" class="text-center">Tidak ada data pegawai.</td></tr>';
+      if (window.initRupiahInputs) window.initRupiahInputs(tbody);
       tbody.querySelectorAll('tr.g-row').forEach(function (tr) {
         var gpEl = tr.querySelector('.g-gapok');
         var blEl = tr.querySelector('.g-bln');
         var brEl = tr.querySelector('.g-bruto');
         function autoBruto() {
           if (typeEl.value === 'proporsional') {
-            brEl.value = Math.round((parseFloat(gpEl.value) || 0) * ((parseFloat(blEl.value) || 0) / 12));
+            window.setRupiahValue(brEl, Math.round(window.parseAngkaId(gpEl.value) * ((parseFloat(blEl.value) || 0) / 12)));
           }
           recalc();
         }

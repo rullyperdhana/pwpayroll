@@ -345,7 +345,7 @@
             </div>
             <div class="form-group">
               <label class="form-label">Nominal Fix THR (Rp)</label>
-              <input type="number" step="1" name="thr_fix_value" class="form-control" value="<?= esc($settings['thr_fix_value'] ?? '600000') ?>">
+              <input type="text" inputmode="numeric" name="thr_fix_value" class="form-control rupiah-input" value="<?= esc($settings['thr_fix_value'] ?? '600000') ?>">
             </div>
           </div>
 
@@ -386,7 +386,7 @@
             </div>
             <div class="form-group">
               <label class="form-label">Nominal Fix Gaji-13 (Rp)</label>
-              <input type="number" step="1" name="gaji13_fix_value" class="form-control" value="<?= esc($settings['gaji13_fix_value'] ?? '600000') ?>">
+              <input type="text" inputmode="numeric" name="gaji13_fix_value" class="form-control rupiah-input" value="<?= esc($settings['gaji13_fix_value'] ?? '600000') ?>">
             </div>
           </div>
 

@@ -49,11 +49,19 @@ class PaymentController extends BaseController
         $sumEmployees = (int) ($summary['sum_employees'] ?? 0);
         $totalPayments= (int) ($summary['total_count'] ?? 0);
 
-        $payments = $paymentModel->getPaginatedList($this->activeYear, $month, $skpdId, $search, $perPage, $skpdIds, $wfStatus, $sumberDana);
+        $viewMode = trim((string) $this->request->getGet('view'));
+        if (! in_array($viewMode, ['timeline', 'table'], true)) {
+            $viewMode = ($month || $search !== '') ? 'table' : 'timeline';
+        }
+
+        $timelineMap = $paymentModel->getMonthlyTimelineSummary($this->activeYear, $skpdId, $search, $skpdIds, $wfStatus, $sumberDana);
+        $payments    = $paymentModel->getPaginatedList($this->activeYear, $month, $skpdId, $search, $perPage, $skpdIds, $wfStatus, $sumberDana);
 
         return $this->render('payment/index', [
             'title'            => 'Pembayaran Gaji Bulanan',
             'activeMenu'       => 'payment',
+            'viewMode'         => $viewMode,
+            'timelineMap'      => $timelineMap,
             'payments'         => $payments,
             'pager'            => $paymentModel->pager,
             'totalPayments'    => $totalPayments,

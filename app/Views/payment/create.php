@@ -48,7 +48,10 @@
         <div class="form-group">
           <label class="form-label">Bulan Gaji <span style="color:var(--error);">*</span></label>
           <select name="month" id="f_month" class="form-select" required>
-            <?php $curM = (int) date('n'); ?>
+            <?php
+              $reqM = (int) ($_GET['month'] ?? 0);
+              $curM = ($reqM >= 1 && $reqM <= 12) ? $reqM : (int) date('n');
+            ?>
             <?php for ($m = 1; $m <= 12; $m++): ?>
               <option value="<?= $m ?>" <?= $m === $curM ? 'selected' : '' ?>><?= bulan_indo($m) ?> <?= (int) $activeYear ?></option>
             <?php endfor; ?>

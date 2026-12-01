@@ -155,6 +155,103 @@ class PaymentModel extends Model
         return $builder->get()->getRowArray() ?? ['sum_amount' => 0, 'sum_employees' => 0, 'total_count' => 0];
     }
 
+    /**
+     * Rekapitulasi Timeline Pembayaran 12 Bulan (Januari - Desember) per tahun anggaran.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMonthlyTimelineSummary(
+        int $year,
+        ?int $skpdId = null,
+        ?string $search = null,
+        ?array $skpdIds = null,
+        ?string $workflowStatus = null,
+        ?string $sumberDana = null
+    ): array {
+        $builder = $this->db->table('tb_payment p')
+            ->select("
+                p.month,
+                COUNT(DISTINCT p.rka_id) AS sub_keg_count,
+                COUNT(p.id) AS tx_count,
+                COALESCE(SUM(p.total_amount), 0) AS total_amount,
+                COALESCE(SUM(p.total_employees), 0) AS total_employees,
+                SUM(CASE WHEN p.workflow_status = 'sp2d' THEN 1 ELSE 0 END) AS sp2d_count,
+                SUM(CASE WHEN p.workflow_status IN ('verified','spm') THEN 1 ELSE 0 END) AS verified_count,
+                SUM(CASE WHEN p.workflow_status IS NULL OR p.workflow_status = 'draft' THEN 1 ELSE 0 END) AS draft_count,
+                COALESCE((
+                    SELECT SUM(d.iwp)
+                    FROM tb_payment_detail d
+                    JOIN tb_payment p2 ON p2.id = d.payment_id
+                    JOIN rka_settings r2 ON r2.id = p2.rka_id
+                    JOIN pptk_settings pt2 ON pt2.id = r2.pptk_id
+                    JOIN skpd s2 ON s2.id_skpd = pt2.skpd_id
+                    WHERE p2.year = p.year AND p2.month = p.month
+                " . ($skpdIds ? " AND pt2.skpd_id IN (" . implode(',', array_map('intval', $skpdIds)) . ")" : ($skpdId ? " AND pt2.skpd_id = " . (int) $skpdId : '')) . "
+                " . ($workflowStatus ? " AND p2.workflow_status = " . $this->db->escape($workflowStatus) : '') . "
+                " . ($sumberDana ? " AND s2.sumber_dana = " . $this->db->escape($sumberDana) : '') . "
+                ), 0) AS total_iwp
+            ")
+            ->join('rka_settings r', 'r.id = p.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+            ->where('p.year', $year);
+
+        if (! empty($skpdIds)) {
+            $builder->whereIn('pt.skpd_id', $skpdIds);
+        } elseif ($skpdId) {
+            $builder->where('pt.skpd_id', $skpdId);
+        }
+        if (! empty($workflowStatus)) {
+            $builder->where('p.workflow_status', $workflowStatus);
+        }
+        if (! empty($sumberDana)) {
+            $builder->where('s.sumber_dana', $sumberDana);
+        }
+        if (! empty($search)) {
+            $builder->groupStart()
+                ->like('s.nama_skpd', $search)
+                ->orLike('r.nama_sub_giat', $search)
+                ->orLike('r.kode_sub_giat', $search)
+                ->orLike('p.nama_penerima', $search)
+                ->orLike('p.no_sp2d', $search)
+                ->groupEnd();
+        }
+
+        $rows = $builder->groupBy('p.month')->get()->getResultArray();
+        $map  = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $map[$m] = [
+                'month'           => $m,
+                'sub_keg_count'   => 0,
+                'tx_count'        => 0,
+                'total_amount'    => 0.0,
+                'total_employees' => 0,
+                'total_iwp'       => 0.0,
+                'sp2d_count'      => 0,
+                'verified_count'  => 0,
+                'draft_count'     => 0,
+            ];
+        }
+        foreach ($rows as $r) {
+            $m = (int) ($r['month'] ?? 0);
+            if ($m >= 1 && $m <= 12) {
+                $map[$m] = [
+                    'month'           => $m,
+                    'sub_keg_count'   => (int) ($r['sub_keg_count'] ?? 0),
+                    'tx_count'        => (int) ($r['tx_count'] ?? 0),
+                    'total_amount'    => (float) ($r['total_amount'] ?? 0),
+                    'total_employees' => (int) ($r['total_employees'] ?? 0),
+                    'total_iwp'       => (float) ($r['total_iwp'] ?? 0),
+                    'sp2d_count'      => (int) ($r['sp2d_count'] ?? 0),
+                    'verified_count'  => (int) ($r['verified_count'] ?? 0),
+                    'draft_count'     => (int) ($r['draft_count'] ?? 0),
+                ];
+            }
+        }
+
+        return $map;
+    }
+
     public function getFullHeader(int $id): ?array
     {
         return $this->db->table('tb_payment p')

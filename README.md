@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.8.0-blue.svg?style=flat-square" alt="Version v2.8.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.9.0-696CFF.svg?style=flat-square" alt="Version v2.9.0" /></a>
+  <img src="https://img.shields.io/badge/Theme-Sneat%20UI-696CFF?style=flat-square" alt="Sneat UI" />
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
@@ -39,10 +40,16 @@ Aplikasi ini dibangun menggunakan arsitektur **CodeIgniter 4 (MVC)** performa ti
 - **Custom User Overrides**: Kemampuan menetapkan hak akses per-pengguna secara individual yang menimpa aturan default peran.
 - **Registrasi Operator Mandiri**: Formulir pendaftaran operator SKPD mandiri yang dapat dibuka/tutup dari pengaturan sistem, dilengkapi unggah SK penunjukan dan persetujuan Superadmin.
 
-### 2. 👥 Manajemen Master Pegawai & Impor/Ekspor Massal
-- Pencarian cerdas, filter hierarki SKPD / Unit Kerja / UPTD, dan navigasi data cepat.
-- **Impor Data Excel (`.xlsx`)**: Dilengkapi template resmi, pemetaan otomatis kolom instansi, dan mode *Upsert (Sinkronisasi per NIP)*.
-- **Ekspor Data Excel (`.xls`)**: Laporan data pegawai lengkap dengan status kepegawaian, nomor rekening, dan gaji pokok.
+### 2. 👥 Manajemen Master Pegawai, Koreksi NIP, & Standarisasi BKN
+- Pencarian cerdas (*searchable dropdown* SKPD, Jabatan, UPT, Satker, Pendidikan), filter hierarki SKPD/Unit Kerja, dan pemisahan Sumber Dana **`APBD` vs `BLUD`**.
+- **Otomatisasi NIP & Golongan**: Deteksi otomatis Jenis Kelamin dari digit ke-4 dari belakang NIP (`1` = Laki-Laki, `2` = Perempuan) serta pemetaan dropdown Golongan PPPK (`I` s.d. `XI`) sesuai jenjang ijazah.
+- **Aturan IWP BPJS 1% Berbasis UMR (`Rp 3.725.000`)**: Gaji `<= Rp 3.725.000` otomatis dipotong `Rp 37.250`, dan gaji di atas UMR dihitung `1%` dari penghasilan bruto.
+- **Koreksi NIP Resmi BKN**: Pembaruan NIP khusus Superadmin dengan menjaga integritas seluruh riwayat realisasi belanja, mutasi, dan rekening.
+- **Impor & Ekspor Excel (`.xlsx` / `.xls`)**: Template resmi dengan mode *Upsert (Sinkronisasi per NIP)* dan pewarisan sumber dana SKPD.
+
+### 3. 📅 Timeline Pembayaran 12 Bulan, Kuitansi Resmi, & Dokumen SPJ
+- **Timeline Pembayaran 12 Bulan (`/payment`)**: Tampilan grid 4×3 kartu Januari–Desember (status SP2D, total bersih, IWP, jumlah pegawai & sub-kegiatan) dengan *switcher* ke tampilan tabel daftar.
+- **Dokumen Cetak SPJ Lengkap**: Kuitansi format Pemprov Kalsel (rincian per jabatan & 4 penandatangan), Kulit Gaji (Rekapitulasi), Daftar Nominatif, SPTJM, Lembar Ceklist Berkas, dan Slip Gaji ber-QR Code.
 - **Deteksi Otomatis BUP (Batas Usia Pensiun)**: Peringatan dini (*early warning*) bagi pegawai yang mendekati usia pensiun (58 dan 60 tahun).
 - **Log Riwayat Mutasi**: Pelacakan riwayat perpindahan pegawai antar SKPD secara otomatis.
 

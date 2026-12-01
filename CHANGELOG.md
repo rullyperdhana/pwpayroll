@@ -9,6 +9,31 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.9.0] - 2026-12-01
+
+### 🎨 Transformasi Tema Sneat, Timeline Pembayaran 12 Bulan, & Penyempurnaan Operasional
+
+#### 1. Antarmuka Tema Sneat Admin Dashboard & Halaman Error
+- **Desain Sneat Menyeluruh ([app.css](public/assets/css/app.css), [main.php](app/Views/layouts/main.php))**: Menggunakan tipografi **Public Sans**, palet warna `#696CFF` (*Light Mode* `#F5F5F9` & *Dark Mode* `#232333`), *floating detached topbar* dengan kotak pencarian cepat pegawai, indikator garis aktif pada sidebar, dan **User Profile Dropdown** di pojok kanan atas lengkap dengan titik status *online* serta lencana jumlah antrean approval.
+- **Dashboard Eksekutif Gaya Sneat ([dashboard/index.php](app/Views/dashboard/index.php))**: Dilengkapi *Welcome Hero Card*, 4 kartu KPI berwarna lembut, grafik batang realisasi bulanan & *radial gauge* serapan pagu berbasis **ApexCharts**, *sparkline* akumulasi belanja, serta *donut chart* komposisi `APBD` vs `BLUD`.
+- **Halaman Error & Standalone Konsisten**: Pembaruan [error_404.php](app/Views/errors/html/error_404.php), [error_400.php](app/Views/errors/html/error_400.php), [production.php](app/Views/errors/html/production.php), serta seluruh halaman Portal Pegawai dan Registrasi agar memakai font **Public Sans** dan tema Sneat.
+- **Pagination Otomatis Global**: Setiap tabel data dengan lebih dari 15 baris yang belum memakai pagination *server-side* otomatis dilengkapi kontrol pagination (`15 / 25 / 50 / 100 / Semua`) agar halaman tidak memanjang ke bawah.
+
+#### 2. Timeline Pembayaran 12 Bulan & Kuitansi Format Pemprov Kalsel
+- **Timeline Pembayaran 12 Bulan (`/payment`)**: Grid 4×3 kartu bulan (Januari–Desember) menampilkan jumlah Sub-Kegiatan, Total Bersih, Total IWP 1%, Jumlah Pegawai, ringkasan status SP2D, tombol `Lihat Detail` (membuka tabel rincian bulan terkait), tombol cepat `+` (langsung ke `/payment/create?month=X`), serta *switcher* `Timeline 12 Bulan` ↔ `Daftar Tabel`.
+- **Format Baru Kuitansi Pembayaran ([print_kwitansi.php](app/Views/payment/print_kwitansi.php))**: Disesuaikan dengan standar penatausahaan Pemprov Kalsel (identitas `No. BKU`, `Tanggal`, `Kode Sub`, `Sub Kegiatan`, rincian `Terbilang` & `IWP` per jabatan, garis ganda `Dibayar`, susunan 4 penandatangan 2×2, serta toolbar pratinjau interaktif).
+
+#### 3. Standarisasi Form Pegawai & Aturan IWP BPJS Berbasis UMR
+- **Searchable Dropdown & Dropdown BKN (`/pegawai`)**: Pencarian ketik langsung pada pilihan SKPD, Nama Jabatan, UPT/Bidang, Satker, dan Jurusan Pendidikan; dropdown Golongan/Ruang (Gol. I s.d. XI) sesuai jenjang ijazah; serta deteksi otomatis Jenis Kelamin dari digit ke-4 dari belakang NIP (`1` = Laki-Laki, `2` = Perempuan).
+- **Aturan IWP / BPJS 1% Berbasis UMR (`Rp 3.725.000`)**: Gaji bruto `<= Rp 3.725.000` otomatis dikenakan IWP **`Rp 37.250`**, sedangkan gaji bruto di atas UMR dihitung **1% dari bruto** (maks. dasar Rp 12.000.000).
+
+#### 4. Integrasi Sumber Dana (`APBD` vs `BLUD`), Halaman Login Dual-Tab, & Utilitas Admin
+- **Integrasi Penuh `APBD` vs `BLUD`**: Terhubung di Master SKPD, Master Pegawai (impor/ekspor & ubah massal), Master RKA, Dashboard Utama, Executive BI, Matriks Kepatuhan, Rekon IWP, Gaji Bulanan, THR, Gaji-13, Gaji Susulan, Portal Pegawai, dan seluruh dokumen cetak SPJ (`Kulit Gaji`, `SPTJM`, `Kuitansi`, `Ceklist`, `Slip Gaji`, `SKP`).
+- **Halaman Login Dual-Tab (`/login`)**: Satu pintu untuk `Operator / Admin SKPD` dan `Pegawai PPPK-PW`, dilengkapi jam digital WITA *real-time*, deteksi *Caps Lock*, papan pengumuman BPKAD & 4 kartu *highlights* yang dapat diedit dari `/settings?tab=branding`.
+- **Koreksi NIP Resmi, Buku Manual In-App (`/settings?tab=manual`), & Pembaruan GitHub (`/settings?tab=update`)**: Penggabungan seluruh pengaturan sistem ke dalam 6 tab rapi di `/settings`, fitur hapus data uji coba dengan otorisasi PIN dinamis, serta penarikan pembaruan otomatis dari GitHub (Git CLI & Pure-PHP ZIP + Webhook).
+
+---
+
 ## [v2.8.0] - 2026-11-08
 
 ### 🏦 Modul Mandiri Aktivasi Rekening Bank Kalsel & Nomor WhatsApp (Skema 3: Model Hibrida / Cerdas)

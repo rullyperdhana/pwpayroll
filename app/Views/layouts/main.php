@@ -216,7 +216,11 @@
         <button type="button" class="btn btn-secondary btn-icon" id="sidebarToggleBtn" title="Toggle Menu Sidebar" aria-label="Toggle Menu Sidebar">
           <i class="bi bi-list"></i>
         </button>
-        <div class="topbar-page-title"><?= esc($title ?? 'PW-PAYROLL') ?></div>
+        <form action="<?= site_url('pegawai') ?>" method="get" class="topbar-search" title="Cari cepat pegawai berdasarkan Nama atau NIP">
+          <i class="bi bi-search" style="color:var(--text-3); font-size:0.85rem;"></i>
+          <input type="text" name="q" placeholder="Cari Pegawai (Nama / NIP)..." autocomplete="off">
+        </form>
+        <div class="topbar-page-title" style="display:none;"><?= esc($title ?? 'PW-PAYROLL') ?></div>
       </div>
 
       <div class="topbar-right">
@@ -253,6 +257,11 @@
         <button type="button" id="theme-toggle" class="btn btn-secondary btn-icon" title="Mode Terang / Gelap">
           <i class="bi bi-moon-stars"></i>
         </button>
+
+        <a href="<?= site_url('profile') ?>" class="topbar-avatar-link" title="<?= esc($currentUser['username'] ?? 'Profil') ?> (<?= esc($currentUser['role'] ?? '') ?>)">
+          <?= esc(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1))) ?>
+          <span class="topbar-avatar-dot"></span>
+        </a>
       </div>
     </header>
 

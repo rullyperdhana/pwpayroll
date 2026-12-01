@@ -1,84 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
-    <meta charset="utf-8">
-    <title><?= lang('Errors.badRequest') ?></title>
-
-    <style>
-        div.logo {
-            height: 200px;
-            width: 155px;
-            display: inline-block;
-            opacity: 0.08;
-            position: absolute;
-            top: 2rem;
-            left: 50%;
-            margin-left: -73px;
-        }
-        body {
-            height: 100%;
-            background: #fafafa;
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            color: #777;
-            font-weight: 300;
-        }
-        h1 {
-            font-weight: lighter;
-            letter-spacing: normal;
-            font-size: 3rem;
-            margin-top: 0;
-            margin-bottom: 0;
-            color: #222;
-        }
-        .wrap {
-            max-width: 1024px;
-            margin: 5rem auto;
-            padding: 2rem;
-            background: #fff;
-            text-align: center;
-            border: 1px solid #efefef;
-            border-radius: 0.5rem;
-            position: relative;
-        }
-        pre {
-            white-space: normal;
-            margin-top: 1.5rem;
-        }
-        code {
-            background: #fafafa;
-            border: 1px solid #efefef;
-            padding: 0.5rem 1rem;
-            border-radius: 5px;
-            display: block;
-        }
-        p {
-            margin-top: 1.5rem;
-        }
-        .footer {
-            margin-top: 2rem;
-            border-top: 1px solid #efefef;
-            padding: 1em 2em 0 2em;
-            font-size: 85%;
-            color: #999;
-        }
-        a:active,
-        a:link,
-        a:visited {
-            color: #dd4814;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>400 — Permintaan Tidak Valid | PW-PAYROLL</title>
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#F5F5F9; --surface:#FFFFFF; --text:#32475C; --text-2:#566A7F; --text-3:#8592A3; --accent:#696CFF; --accent-hover:#5F61E6; --border:#D9DEE3; }
+    [data-theme="dark"] { --bg:#232333; --surface:#2B2C40; --text:#CBCBE2; --text-2:#A3A4CC; --text-3:#7071A4; --accent:#696CFF; --accent-hover:#787BFF; --border:#444564; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text); font-family: 'Public Sans', system-ui, sans-serif; padding: 28px 18px; text-align: center; }
+    .misc-wrapper { max-width: 540px; width: 100%; }
+    .misc-code { font-size: clamp(3rem, 7vw, 4.2rem); font-weight: 800; line-height: 1.05; margin-bottom: 10px; }
+    .misc-title { font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; }
+    .misc-desc { font-size: 0.94rem; color: var(--text-2); line-height: 1.6; margin-bottom: 22px; }
+    .misc-debug { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; color: var(--text-3); margin-bottom: 22px; word-break: break-word; }
+    .btn-home { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; padding: 10px 22px; border-radius: 7px; box-shadow: 0 0.125rem 0.25rem 0 rgba(105, 108, 255, 0.4); }
+    .btn-home:hover { background: var(--accent-hover); }
+  </style>
 </head>
 <body>
-<div class="wrap">
-    <h1>400</h1>
-
-    <p>
-        <?php if (ENVIRONMENT !== 'production') : ?>
-            <?= nl2br(esc($message)) ?>
-        <?php else : ?>
-            <?= lang('Errors.sorryBadRequest') ?>
-        <?php endif; ?>
-    </p>
-</div>
+  <div class="misc-wrapper">
+    <div class="misc-code">400</div>
+    <h1 class="misc-title">Permintaan Tidak Valid</h1>
+    <p class="misc-desc">Server tidak dapat memproses permintaan karena format parameter tidak valid.</p>
+    <?php if (ENVIRONMENT !== 'production' && ! empty($message)): ?>
+      <div class="misc-debug"><?= nl2br(esc($message)) ?></div>
+    <?php endif; ?>
+    <a href="<?= function_exists('site_url') ? site_url('dashboard') : '/' ?>" class="btn-home">&larr; Kembali ke Dashboard</a>
+  </div>
 </body>
 </html>

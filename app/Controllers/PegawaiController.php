@@ -257,12 +257,34 @@ class PegawaiController extends BaseController
             ? (float) $iwpPost
             : (($gapokVal + $tunjVal) > 0 ? TaxCalculator::calculateIwp1Percent($gapokVal + $tunjVal) : 0.0);
         $pajakVal  = (float) ($this->request->getPost('pajak') ?: 0);
+        $potVal    = (float) ($this->request->getPost('potongan') ?: 0);
 
         if ($metodeGaji === 'standar' && $refRow && ! $isAdmin) {
             $ptkpCode = trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0'));
-            $taxCalc  = TaxCalculator::calculateComponents($gapokVal, $tunjVal, $ptkpCode, (float) ($this->request->getPost('potongan') ?: 0));
+            $taxCalc  = TaxCalculator::calculateComponents($gapokVal, $tunjVal, $ptkpCode, $potVal);
             $pajakVal = (float) ($taxCalc['pajak'] ?? $pajakVal);
             $iwpVal   = (float) ($taxCalc['iwp'] ?? $iwpVal);
+        }
+
+        $tmtGajiPost = trim((string) $this->request->getPost('tmt_gaji'));
+        $isGajiChanged = false;
+        if ($id > 0 && $existing) {
+            $isGajiChanged = (
+                round((float) ($existing['gapok'] ?? 0), 2) !== round($gapokVal, 2)
+                || round((float) ($existing['tunjangan'] ?? 0), 2) !== round($tunjVal, 2)
+                || round((float) ($existing['pajak'] ?? 0), 2) !== round($pajakVal, 2)
+                || round((float) ($existing['iwp'] ?? 0), 2) !== round($iwpVal, 2)
+                || round((float) ($existing['potongan'] ?? 0), 2) !== round($potVal, 2)
+                || (string) ($existing['metode_gaji'] ?? 'standar') !== $metodeGaji
+                || (int) ($existing['ref_gaji_id'] ?? 0) !== $refGajiId
+                || trim((string) ($existing['no_sk_gaji'] ?? '')) !== $noSkGaji
+            );
+        } elseif ($gapokVal > 0 || $tunjVal > 0) {
+            $isGajiChanged = true;
+        }
+
+        if ($tmtGajiPost === '' && ($isGajiChanged || $gapokVal > 0 || $tunjVal > 0)) {
+            return redirect()->back()->withInput()->with('error', 'TMT Berlaku Gaji wajib diisi setiap kali menetapkan atau mengubah komponen gaji pegawai.');
         }
 
         $payload = [

@@ -559,9 +559,9 @@
 
       <div class="grid-3" style="margin-top:10px;">
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">TMT Berlaku Gaji</label>
-          <input type="date" name="tmt_gaji" id="f_tmt_gaji" class="form-control" value="<?= esc($curTmtGaji) ?>" <?= ! $canCustom && $curMetodeGaji !== 'sk_individu' ? 'readonly' : '' ?>>
-          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">Acuan tanggal mulai berlaku gaji/SK untuk rapel &amp; audit periode</div>
+          <label class="form-label">TMT Berlaku Gaji <span style="color:var(--error);">*</span></label>
+          <input type="date" name="tmt_gaji" id="f_tmt_gaji" class="form-control" value="<?= esc($curTmtGaji) ?>" required>
+          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">Wajib diisi sebagai acuan tanggal mulai berlaku gaji/SK untuk rapel &amp; audit periode</div>
         </div>
         <div id="wrap_sk_individu" class="form-group" style="margin-bottom:0; <?= $curMetodeGaji === 'sk_individu' ? '' : 'display:none;' ?>">
           <label class="form-label">Nomor SK Kontrak Individu <span style="color:var(--error);">*</span></label>

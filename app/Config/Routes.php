@@ -207,4 +207,4 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
 });
 
 // GitHub Webhook Endpoint (Terbuka untuk payload GitHub, divalidasi via HMAC SHA-256 / secret)
-$routes->match(['get', 'post'], 'system-update/webhook', 'SystemUpdateController::webhook');
+$routes->post('system-update/webhook', 'SystemUpdateController::webhook');

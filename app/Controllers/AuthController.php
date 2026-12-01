@@ -91,6 +91,7 @@ class AuthController extends BaseController
             }
         }
 
+        $this->session->regenerate(true);
         $this->session->set([
             'logged_in'     => true,
             'user_id'       => (int) $user['id'],
@@ -158,8 +159,17 @@ class AuthController extends BaseController
         $file             = $this->request->getFile('upload_file');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
             $ext = strtolower($file->getClientExtension());
-            if (! in_array($ext, ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'], true)) {
-                return redirect()->back()->withInput()->with('error', 'Format dokumen SK harus PDF, DOC, DOCX, JPG, atau PNG.');
+            $allowedExts  = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+            $allowedMimes = [
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'image/jpeg',
+                'image/jpg',
+                'image/png',
+            ];
+            if (! in_array($ext, $allowedExts, true) || ! in_array($file->getMimeType(), $allowedMimes, true)) {
+                return redirect()->back()->withInput()->with('error', 'Format dokumen SK tidak valid. Harap unggah berkas asli PDF, DOC, DOCX, JPG, atau PNG.');
             }
             if ($file->getSizeByUnit('mb') > 5) {
                 return redirect()->back()->withInput()->with('error', 'Ukuran file maksimal 5 MB.');

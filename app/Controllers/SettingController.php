@@ -113,9 +113,10 @@ class SettingController extends BaseController
         } else {
             $logoFile = $this->request->getFile('app_logo_file');
             if ($logoFile && $logoFile->isValid() && ! $logoFile->hasMoved()) {
-                $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
-                if (! in_array($logoFile->getMimeType(), $allowedMimes, true)) {
-                    return redirect()->to('/settings?tab=branding')->withInput()->with('error', 'Format logo tidak didukung. Harap unggah berkas PNG, JPG, SVG, atau WebP.');
+                $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+                $ext          = strtolower((string) ($logoFile->getExtension() ?: $logoFile->getClientExtension()));
+                if (! in_array($logoFile->getMimeType(), $allowedMimes, true) || ! in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                    return redirect()->to('/settings?tab=branding')->withInput()->with('error', 'Format logo tidak didukung demi keamanan. Harap unggah berkas PNG, JPG, atau WebP.');
                 }
                 if ($logoFile->getSizeByUnit('mb') > 5) {
                     return redirect()->to('/settings?tab=branding')->withInput()->with('error', 'Ukuran berkas logo melebihi 5 MB.');
@@ -124,7 +125,6 @@ class SettingController extends BaseController
                 if (! is_dir($uploadDir)) {
                     mkdir($uploadDir, 0755, true);
                 }
-                $ext = $logoFile->getExtension() ?: 'png';
                 $filename = 'logo_pemprov_' . time() . '.' . $ext;
                 $logoFile->move($uploadDir, $filename);
 

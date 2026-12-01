@@ -822,6 +822,11 @@ class PegawaiController extends BaseController
         }
 
         $filename = basename($filename);
+        $empOwner = (new PegawaiModel())->where('file_sk_pensiun', $filename)->first();
+        if (! $empOwner || ! $this->canAccessSkpd((int) ($empOwner['idskpd'] ?? 0))) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak berwenang mengakses berkas SK Pensiun pegawai SKPD lain.');
+        }
+
         $filePath = FCPATH . 'uploads/sk_pensiun/' . $filename;
 
         if (! file_exists($filePath) || ! is_file($filePath)) {

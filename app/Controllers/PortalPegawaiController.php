@@ -86,6 +86,7 @@ class PortalPegawaiController extends BaseController
             return $failBack()->withInput()->with('error', 'NIP PPPK-PW atau Tanggal Lahir / NIK KTP tidak sesuai.');
         }
 
+        $this->session->regenerate(true);
         $this->session->set([
             'portal_logged_in' => true,
             'portal_emp_id'    => (int) $emp['id'],

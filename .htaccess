@@ -1,0 +1,28 @@
+# PW-PAYROLL Root Security Protection (apabila Document Root mengarah ke folder induk)
+Options -Indexes
+
+# Blokir akses langsung ke folder sensitif
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(\.git|app|writable|vendor|tests|system)(/|$) - [F,L]
+</IfModule>
+
+# Blokir seluruh dotfile (.env, .env.production, .gitignore, dll.)
+<FilesMatch "^\.">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Blokir berkas konfigurasi, backup database, dokumentasi internal & script CLI
+<FilesMatch "(^spark$|^composer\.(json|lock)$|^package(-lock)?\.json$|^phpunit\.xml.*$|\.(sql|zip|tar|gz|bak|env|md|yml|yaml|log|sh)$)">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Deny from all
+    </IfModule>
+</FilesMatch>

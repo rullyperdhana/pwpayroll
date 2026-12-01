@@ -445,9 +445,10 @@ class MasterController extends BaseController
         // Cek unggahan logo kop surat SKPD
         $logoFile = $this->request->getFile('logo_kop');
         if ($logoFile && $logoFile->isValid() && ! $logoFile->hasMoved()) {
-            $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
-            if (! in_array($logoFile->getMimeType(), $allowedMimes, true)) {
-                return redirect()->back()->withInput()->with('error', 'Format logo SKPD tidak didukung. Harap unggah PNG, JPG, SVG, atau WebP.');
+            $allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+            $ext          = strtolower((string) ($logoFile->getExtension() ?: $logoFile->getClientExtension()));
+            if (! in_array($logoFile->getMimeType(), $allowedMimes, true) || ! in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                return redirect()->back()->withInput()->with('error', 'Format logo SKPD tidak didukung demi keamanan. Harap unggah PNG, JPG, atau WebP.');
             }
             if ($logoFile->getSizeByUnit('mb') > 5) {
                 return redirect()->back()->withInput()->with('error', 'Ukuran berkas logo SKPD melebihi 5 MB.');
@@ -456,7 +457,6 @@ class MasterController extends BaseController
             if (! is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
-            $ext = $logoFile->getExtension() ?: 'png';
             $filename = 'logo_skpd_' . $skpdId . '_' . time() . '.' . $ext;
             $logoFile->move($uploadDir, $filename);
             $payload['logo_kop'] = 'uploads/logo/' . $filename;

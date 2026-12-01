@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.15.0] - 2026-12-01
+
+### 🔐 Security Hardening Audit & Proteksi Deployment Produksi
+- **Proteksi Direktori Root & Uploads (`.htaccess` & `public/uploads/.htaccess`)**: Memblokir akses HTTP langsung ke `.env`, `*.sql`, `*.zip`, `composer.*`, `writable/`, `app/`, serta menonaktifkan eksekusi script/SVG pada folder unggahan publik.
+- **Anti-Session Fixation & Secure Cookie Otomatis**: Menambahkan `session()->regenerate(true)` saat login Operator/Admin & Portal Pegawai, serta mengaktifkan flag cookie `Secure` otomatis pada koneksi HTTPS.
+- **Pengetatan Upload Berkas & Anti-IDOR SK Pensiun**: Memvalidasi MIME type server-side pada registrasi operator, menonaktifkan upload SVG pada logo (anti Stored XSS), mengunci unduhan SK Pensiun sesuai kewenangan SKPD, dan membatasi endpoint Webhook GitHub hanya menerima metode `POST`.
+
+---
+
 ## [v2.14.0] - 2026-12-01
 
 ### 📊 Upgrade Executive BI Dashboard ke Sneat UI & ApexCharts

@@ -1576,11 +1576,23 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.14.0 -->
+      <!-- Versi 2.15.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.14.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.15.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Security Hardening Produksi</strong>: Penambahan root <code>.htaccess</code> &amp; <code>public/uploads/.htaccess</code> (anti-eksposur <code>.env</code>/<code>.sql</code> &amp; anti-RCE/XSS), regenerasi sesi anti-<em>Session Fixation</em>, cookie <code>Secure</code> otomatis di HTTPS, proteksi lintas-SKPD pada berkas SK Pensiun, serta pembatasan Webhook hanya <code>POST</code>.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.14.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.14.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Executive BI</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

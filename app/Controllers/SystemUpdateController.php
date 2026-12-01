@@ -104,6 +104,56 @@ class SystemUpdateController extends BaseController
     }
 
     /**
+     * Rollback kode aplikasi dari snapshot backup lokal sebelum update.
+     */
+    public function rollbackLocal()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
+        }
+
+        $filename = (string) $this->request->getPost('filename');
+        $updater  = new SystemUpdater();
+        $res      = $updater->rollbackFromBackup($filename);
+
+        if ($res['success']) {
+            AuditLogger::log('ROLLBACK_LOCAL', $res['message'], 'system_update');
+            return redirect()->to('/settings?tab=update')
+                ->with('success', $res['message'])
+                ->with('update_logs', $res['logs']);
+        }
+
+        return redirect()->to('/settings?tab=update')
+            ->with('error', $res['message'])
+            ->with('update_logs', $res['logs']);
+    }
+
+    /**
+     * Rollback kode aplikasi ke hash commit GitHub tertentu via Pure-PHP ZIP.
+     */
+    public function rollbackCommit()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/settings?tab=update')->with('error', 'Akses ditolak.');
+        }
+
+        $commitHash = trim((string) $this->request->getPost('commit_hash'));
+        $updater    = new SystemUpdater();
+        $res        = $updater->pullCommitRef($commitHash);
+
+        if ($res['success']) {
+            AuditLogger::log('ROLLBACK_GITHUB', $res['message'], 'system_update');
+            return redirect()->to('/settings?tab=update')
+                ->with('success', $res['message'])
+                ->with('update_logs', $res['logs']);
+        }
+
+        return redirect()->to('/settings?tab=update')
+            ->with('error', $res['message'])
+            ->with('update_logs', $res['logs']);
+    }
+
+    /**
      * Endpoint Webhook Otomatis dari GitHub (Trigger saat `git push origin main`).
      * Tidak memerlukan session login karena divalidasi dengan signature HMAC SHA256 / secret token.
      */

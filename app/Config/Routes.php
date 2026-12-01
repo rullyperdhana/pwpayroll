@@ -197,6 +197,8 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
     $routes->post('system-update/save-config', 'SystemUpdateController::saveConfig');
     $routes->post('system-update/sync-db', 'SystemUpdateController::syncDb');
     $routes->post('system-update/clear-cache', 'SystemUpdateController::clearCache');
+    $routes->post('system-update/rollback-local', 'SystemUpdateController::rollbackLocal');
+    $routes->post('system-update/rollback-commit', 'SystemUpdateController::rollbackCommit');
 });
 
 // GitHub Webhook Endpoint (Terbuka untuk payload GitHub, divalidasi via HMAC SHA-256 / secret)

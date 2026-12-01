@@ -1044,6 +1044,113 @@
       </ol>
     </div>
   </div>
+
+  <!-- PEMULIHAN & ROLLBACK VERSI APLIKASI -->
+  <div class="card" style="border:1px solid #f59e0b; border-left:5px solid #f59e0b; margin-top:20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <h3 style="font-size:1.05rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+          <i class="bi bi-arrow-counterclockwise" style="color:#d97706;"></i> Pemulihan &amp; Rollback ke Versi Sebelumnya
+        </h3>
+        <div style="font-size:0.8rem; color:var(--text-3); margin-top:3px;">
+          Apabila pembaruan terbaru mengalami kendala/bug, pulihkan kode aplikasi ke snapshot lokal sebelum update atau pilih commit GitHub sebelumnya tanpa mengganggu database &amp; <code>.env</code>.
+        </div>
+      </div>
+      <span class="badge badge-warning">Auto-Snapshot Aktif</span>
+    </div>
+
+    <div class="grid-2" style="gap:18px; align-items:start;">
+      <!-- Snapshot Backup Lokal -->
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:8px; padding:14px;">
+        <div style="font-weight:700; font-size:0.88rem; margin-bottom:8px;">
+          <i class="bi bi-archive" style="color:var(--accent);"></i> Snapshot Lokal Otomatis (Maks. 5 Terbaru)
+        </div>
+        <?php if (empty($codeBackups)): ?>
+          <div style="font-size:0.8rem; color:var(--text-3); padding:10px 0;">
+            Belum ada snapshot lokal. Snapshot akan otomatis dibuat setiap kali Anda menjalankan update mulai versi ini.
+          </div>
+        <?php else: ?>
+          <div class="table-wrap">
+            <table class="table" style="font-size:0.78rem; margin:0;">
+              <thead>
+                <tr>
+                  <th>Snapshot</th>
+                  <th>Waktu</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($codeBackups as $bk): ?>
+                  <tr>
+                    <td>
+                      <code style="font-size:0.74rem;"><?= esc($bk['filename']) ?></code>
+                      <div style="font-size:0.7rem; color:var(--text-3);"><?= esc($bk['size_mb']) ?> MB</div>
+                    </td>
+                    <td style="white-space:nowrap;"><?= esc($bk['created_at']) ?></td>
+                    <td class="text-right">
+                      <form action="<?= site_url('system-update/rollback-local') ?>" method="post" style="margin:0;" onsubmit="return confirm('Pulihkan kode aplikasi ke snapshot <?= esc($bk['filename']) ?>?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="filename" value="<?= esc($bk['filename']) ?>">
+                        <button type="submit" class="btn btn-sm btn-warning" style="padding:4px 10px; font-size:0.74rem;">
+                          <i class="bi bi-arrow-counterclockwise"></i> Rollback
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <!-- Rollback ke Commit GitHub Sebelumnya -->
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:8px; padding:14px;">
+        <div style="font-weight:700; font-size:0.88rem; margin-bottom:8px;">
+          <i class="bi bi-github" style="color:var(--text);"></i> Rollback ke Commit GitHub Sebelumnya (Pure-PHP ZIP)
+        </div>
+
+        <form action="<?= site_url('system-update/rollback-commit') ?>" method="post" style="display:flex; gap:6px; margin-bottom:10px;" onsubmit="return confirm('Unduh & terapkan kode dari commit GitHub ini?');">
+          <?= csrf_field() ?>
+          <input type="text" name="commit_hash" class="form-control" placeholder="Tempel hash commit (misal: 7c850d8)..." required style="font-family:monospace; font-size:0.8rem;">
+          <button type="submit" class="btn btn-sm btn-warning" style="white-space:nowrap;">
+            <i class="bi bi-cloud-arrow-down"></i> Terapkan
+          </button>
+        </form>
+
+        <?php if (! empty($recentCommits)): ?>
+          <div style="max-height:220px; overflow-y:auto;">
+            <table class="table" style="font-size:0.76rem; margin:0;">
+              <tbody>
+                <?php foreach ($recentCommits as $cm): ?>
+                  <tr>
+                    <td>
+                      <code><?= esc($cm['short_hash']) ?></code>
+                      <div style="font-weight:600; color:var(--text);"><?= esc($cm['message']) ?></div>
+                      <div style="font-size:0.69rem; color:var(--text-3);"><?= esc($cm['date']) ?></div>
+                    </td>
+                    <td class="text-right" style="vertical-align:middle;">
+                      <form action="<?= site_url('system-update/rollback-commit') ?>" method="post" style="margin:0;" onsubmit="return confirm('Rollback ke commit <?= esc($cm['short_hash']) ?> (<?= esc(addslashes($cm['message'])) ?>)?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="commit_hash" value="<?= esc($cm['hash']) ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-warning" style="padding:3px 8px; font-size:0.72rem;">
+                          Pilih
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php else: ?>
+          <div style="font-size:0.76rem; color:var(--text-3);">
+            Daftar commit tidak termuat (periksa koneksi/token GitHub), namun Anda tetap dapat menempelkan hash commit secara manual di atas.
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
 </div>
 <?php endif; ?>
 

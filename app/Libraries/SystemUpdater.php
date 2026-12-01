@@ -286,6 +286,10 @@ class SystemUpdater
         }
 
         $logs = [];
+        $snap = $this->createPreUpdateBackup();
+        if ($snap['success']) {
+            $logs[] = '[BACKUP] ' . $snap['message'];
+        }
         $cmdCd = 'cd ' . escapeshellarg($this->rootPath) . ' && ';
 
         // 1. Git fetch
@@ -356,6 +360,12 @@ class SystemUpdater
         }
 
         $logs     = [];
+        $snap     = $this->createPreUpdateBackup();
+        if ($snap['success']) {
+            $logs[] = '[BACKUP] ' . $snap['message'];
+        } elseif (! empty($snap['message'])) {
+            $logs[] = '[BACKUP-WARN] ' . $snap['message'];
+        }
         $updateDir = $this->writePath . 'updates' . DIRECTORY_SEPARATOR;
         if (! is_dir($updateDir)) {
             @mkdir($updateDir, 0755, true);
@@ -809,6 +819,265 @@ class SystemUpdater
             is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);
         }
         return @rmdir($dir);
+    }
+
+    /**
+     * Buat arsip ZIP snapshot kode saat ini sebelum melakukan update (Auto-Backup).
+     */
+    public function createPreUpdateBackup(): array
+    {
+        if (! class_exists('ZipArchive')) {
+            return ['success' => false, 'message' => 'ZipArchive tidak tersedia untuk auto-backup.'];
+        }
+
+        $backupDir = $this->writePath . 'updates' . DIRECTORY_SEPARATOR . 'backups' . DIRECTORY_SEPARATOR;
+        if (! is_dir($backupDir)) {
+            @mkdir($backupDir, 0755, true);
+        }
+
+        $localInfo = $this->getLocalCommitInfo();
+        $tag       = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($localInfo['short_hash'] ?? 'app'));
+        $filename  = 'snapshot_' . date('Ymd_His') . '_' . ($tag ?: 'app') . '.zip';
+        $zipPath   = $backupDir . $filename;
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return ['success' => false, 'message' => 'Gagal membuat file snapshot backup di ' . $backupDir];
+        }
+
+        $excludePrefixes = ['.env', 'writable/', 'public/uploads/', '.git/', 'node_modules/', 'vendor/'];
+        $dirIterator     = new \RecursiveDirectoryIterator($this->rootPath, \RecursiveDirectoryIterator::SKIP_DOTS);
+        $iterator        = new \RecursiveIteratorIterator($dirIterator, \RecursiveIteratorIterator::LEAVES_ONLY);
+
+        foreach ($iterator as $file) {
+            if (! $file->isFile()) {
+                continue;
+            }
+            $relPath = str_replace('\\', '/', substr($file->getPathname(), strlen($this->rootPath)));
+            $skip    = false;
+            foreach ($excludePrefixes as $pref) {
+                if ($relPath === rtrim($pref, '/') || str_starts_with($relPath, $pref)) {
+                    $skip = true;
+                    break;
+                }
+            }
+            if ($skip) {
+                continue;
+            }
+            $zip->addFile($file->getPathname(), $relPath);
+        }
+
+        $zip->close();
+
+        // Pertahankan maksimal 5 snapshot terbaru agar disk VPS tetap hemat
+        $allZips = glob($backupDir . 'snapshot_*.zip') ?: [];
+        rsort($allZips);
+        if (count($allZips) > 5) {
+            foreach (array_slice($allZips, 5) as $oldZip) {
+                @unlink($oldZip);
+            }
+        }
+
+        $sizeMb = number_format((@filesize($zipPath) ?: 0) / 1024 / 1024, 2);
+        return [
+            'success'  => true,
+            'filename' => $filename,
+            'message'  => "Snapshot kode sebelum update disimpan: {$filename} ({$sizeMb} MB).",
+        ];
+    }
+
+    /**
+     * Daftar snapshot backup lokal yang tersedia untuk rollback.
+     */
+    public function getLocalBackups(): array
+    {
+        $backupDir = $this->writePath . 'updates' . DIRECTORY_SEPARATOR . 'backups' . DIRECTORY_SEPARATOR;
+        if (! is_dir($backupDir)) {
+            return [];
+        }
+
+        $files = glob($backupDir . 'snapshot_*.zip') ?: [];
+        rsort($files);
+
+        $list = [];
+        foreach ($files as $f) {
+            $list[] = [
+                'filename'   => basename($f),
+                'size_mb'    => number_format((@filesize($f) ?: 0) / 1024 / 1024, 2),
+                'created_at' => date('Y-m-d H:i:s', @filemtime($f) ?: time()),
+            ];
+        }
+        return $list;
+    }
+
+    /**
+     * Pulihkan kode aplikasi dari snapshot backup lokal tertentu.
+     */
+    public function rollbackFromBackup(string $filename): array
+    {
+        $cleanName = basename(trim($filename));
+        if ($cleanName === '' || ! str_ends_with($cleanName, '.zip')) {
+            return ['success' => false, 'message' => 'Nama berkas snapshot tidak valid.', 'logs' => []];
+        }
+
+        $backupDir = $this->writePath . 'updates' . DIRECTORY_SEPARATOR . 'backups' . DIRECTORY_SEPARATOR;
+        $zipPath   = $backupDir . $cleanName;
+        if (! is_file($zipPath)) {
+            return ['success' => false, 'message' => 'Berkas snapshot tidak ditemukan di server.', 'logs' => []];
+        }
+
+        $diag = $this->getSystemDiagnostics();
+        if (! $diag['has_zip_archive'] || ! $diag['is_root_writable']) {
+            return ['success' => false, 'message' => 'Server tidak memiliki ZipArchive atau izin tulis direktori root.', 'logs' => []];
+        }
+
+        $extractDir = $this->writePath . 'updates' . DIRECTORY_SEPARATOR . 'rollback_' . time() . DIRECTORY_SEPARATOR;
+        $logs       = ["[ROLLBACK] Memulihkan snapshot lokal: {$cleanName}"];
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            return ['success' => false, 'message' => 'Gagal membuka berkas snapshot ZIP.', 'logs' => $logs];
+        }
+
+        @mkdir($extractDir, 0755, true);
+        $zip->extractTo($extractDir);
+        $zip->close();
+
+        $copyResult = $this->syncExtractedFiles($extractDir, $this->rootPath);
+        $logs[]     = "[RESTORE] {$copyResult['updated']} berkas dipulihkan, {$copyResult['created']} dibuat, {$copyResult['skipped']} diproteksi.";
+        $this->deleteDirectory($extractDir);
+
+        $this->settingModel->setVal('last_update_at', date('Y-m-d H:i:s'));
+        $this->settingModel->setVal('last_update_engine', 'rollback_snapshot');
+        $this->settingModel->setVal('last_update_message', 'Rollback dari snapshot ' . $cleanName);
+
+        $postRes = $this->runPostUpdateTasks();
+        $logs    = array_merge($logs, $postRes['logs']);
+
+        return [
+            'success' => true,
+            'message' => "Rollback berhasil! Aplikasi dipulihkan ke snapshot {$cleanName} tanpa menyentuh database maupun .env.",
+            'logs'    => $logs,
+        ];
+    }
+
+    /**
+     * Ambil daftar commit terbaru dari GitHub untuk opsi rollback ke versi sebelumnya.
+     */
+    public function getRecentRemoteCommits(int $limit = 8): array
+    {
+        $url     = "https://api.github.com/repos/{$this->repo}/commits?sha={$this->branch}&per_page=" . max(1, min(20, $limit));
+        $headers = [
+            'User-Agent: PWPayroll-SystemUpdater',
+            'Accept: application/vnd.github.v3+json',
+        ];
+        if (! empty($this->token)) {
+            $headers[] = 'Authorization: Bearer ' . $this->token;
+        }
+
+        $res = $this->httpGet($url, $headers);
+        if (! $res['success']) {
+            return [];
+        }
+
+        $data = json_decode((string) $res['body'], true);
+        if (! is_array($data)) {
+            return [];
+        }
+
+        $commits = [];
+        foreach ($data as $item) {
+            if (! is_array($item) || empty($item['sha'])) {
+                continue;
+            }
+            $commits[] = [
+                'hash'       => $item['sha'],
+                'short_hash' => substr($item['sha'], 0, 7),
+                'message'    => strtok((string) ($item['commit']['message'] ?? ''), "\n") ?: '-',
+                'author'     => (string) ($item['commit']['author']['name'] ?? 'GitHub'),
+                'date'       => ! empty($item['commit']['author']['date']) ? date('Y-m-d H:i:s', strtotime($item['commit']['author']['date'])) : '',
+            ];
+        }
+        return $commits;
+    }
+
+    /**
+     * Unduh dan terapkan commit hash tertentu dari GitHub via Pure-PHP ZIP (Rollback ke versi commit).
+     */
+    public function pullCommitRef(string $commitHash): array
+    {
+        $commitHash = trim($commitHash);
+        if (! preg_match('/^[a-f0-9]{7,40}$/i', $commitHash)) {
+            return ['success' => false, 'message' => 'Format hash commit GitHub tidak valid (harus 7-40 karakter hex).', 'logs' => []];
+        }
+
+        $diag = $this->getSystemDiagnostics();
+        if (! $diag['has_zip_archive'] || ! $diag['is_root_writable']) {
+            return ['success' => false, 'message' => 'Server tidak mendukung Pure-PHP ZIP atau folder root tidak dapat ditulisi.', 'logs' => []];
+        }
+
+        $logs = [];
+        $snap = $this->createPreUpdateBackup();
+        if ($snap['success']) {
+            $logs[] = '[BACKUP] ' . $snap['message'];
+        }
+
+        $updateDir  = $this->writePath . 'updates' . DIRECTORY_SEPARATOR;
+        if (! is_dir($updateDir)) {
+            @mkdir($updateDir, 0755, true);
+        }
+        $zipPath    = $updateDir . 'rollback_gh_' . time() . '.zip';
+        $extractDir = $updateDir . 'extracted_rb_' . time() . DIRECTORY_SEPARATOR;
+
+        $zipUrl  = "https://github.com/{$this->repo}/archive/{$commitHash}.zip";
+        $headers = ['User-Agent: PWPayroll-SystemUpdater'];
+        if (! empty($this->token)) {
+            $headers[] = 'Authorization: Bearer ' . $this->token;
+        }
+        $logs[]      = "[ROLLBACK-GH] Mengunduh commit {$commitHash} dari {$zipUrl}";
+        $downloadRes = $this->downloadFile($zipUrl, $zipPath, $headers);
+
+        if (! $downloadRes['success']) {
+            $altUrl      = "https://api.github.com/repos/{$this->repo}/zipball/{$commitHash}";
+            $headers[]   = 'Accept: application/vnd.github.v3+json';
+            $logs[]      = "[ROLLBACK-GH] Mencoba API zipball: {$altUrl}";
+            $downloadRes = $this->downloadFile($altUrl, $zipPath, $headers);
+            if (! $downloadRes['success']) {
+                return ['success' => false, 'message' => 'Gagal mengunduh commit dari GitHub: ' . $downloadRes['message'], 'logs' => $logs];
+            }
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            @unlink($zipPath);
+            return ['success' => false, 'message' => 'Berkas ZIP commit dari GitHub rusak atau tidak dapat dibuka.', 'logs' => $logs];
+        }
+
+        @mkdir($extractDir, 0755, true);
+        $zip->extractTo($extractDir);
+        $zip->close();
+        @unlink($zipPath);
+
+        $subdirs    = glob($extractDir . '*', GLOB_ONLYDIR);
+        $sourceDir  = (! empty($subdirs)) ? $subdirs[0] . DIRECTORY_SEPARATOR : $extractDir;
+        $copyResult = $this->syncExtractedFiles($sourceDir, $this->rootPath);
+        $logs[]     = "[RESTORE] {$copyResult['updated']} berkas diperbarui, {$copyResult['created']} dibuat, {$copyResult['skipped']} diproteksi.";
+        $this->deleteDirectory($extractDir);
+
+        $short = substr($commitHash, 0, 7);
+        $this->settingModel->setVal('last_commit_hash', $commitHash);
+        $this->settingModel->setVal('last_update_message', 'Rollback ke commit ' . $short);
+        $this->settingModel->setVal('last_update_at', date('Y-m-d H:i:s'));
+        $this->settingModel->setVal('last_update_engine', 'rollback_github');
+
+        $postRes = $this->runPostUpdateTasks();
+        $logs    = array_merge($logs, $postRes['logs']);
+
+        return [
+            'success' => true,
+            'message' => "Rollback ke commit {$short} berhasil diterapkan tanpa mengganggu database maupun .env.",
+            'logs'    => $logs,
+        ];
     }
 }
 

@@ -175,7 +175,7 @@ class MasterController extends BaseController
             return redirect()->to('/skpd')->with('error', 'Unit ini sudah merupakan SKPD Induk.');
         }
 
-        $prefix     = SkpdModel::extractPrefixCode((string) $sub['kode_skpd']);
+        $prefix     = SkpdModel::extractParentPrefix((string) $sub['kode_skpd']);
         $parentRows = $skpdModel->like('kode_skpd', $prefix . '.', 'after')->findAll();
         $parent     = null;
         foreach ($parentRows as $pr) {
@@ -190,31 +190,44 @@ class MasterController extends BaseController
         }
 
         $parentId  = (int) $parent['id_skpd'];
-        $targetKey = SkpdModel::normalizeUptKey((string) $sub['nama_skpd']);
-        if ($targetKey === '') {
-            return redirect()->to('/skpd')->with('error', 'Nama Sub-Unit tidak valid untuk pencocokan otomatis.');
-        }
+        $selectedIds = $this->request->getPost('pegawai_ids');
+        $matchedIds  = [];
 
-        $db   = \Config\Database::connect();
-        $rows = $db->table('pegawai_pw')
-            ->select('id, nip, nama, upt, sumber_dana')
-            ->where('idskpd', $parentId)
-            ->where('upt IS NOT NULL', null, false)
-            ->where("TRIM(upt) != ''", null, false)
-            ->get()
-            ->getResultArray();
+        if (is_array($selectedIds) && ! empty($selectedIds)) {
+            $cleanIds = array_values(array_filter(array_map('intval', $selectedIds), static fn ($v) => $v > 0));
+            if (! empty($cleanIds)) {
+                $dbRows = \Config\Database::connect()->table('pegawai_pw')
+                    ->select('id')
+                    ->where('idskpd', $parentId)
+                    ->whereIn('id', $cleanIds)
+                    ->get()
+                    ->getResultArray();
+                $matchedIds = array_map(static fn ($r) => (int) $r['id'], $dbRows);
+            }
+        } else {
+            $targetKey = SkpdModel::normalizeUptKey((string) $sub['nama_skpd']);
+            if ($targetKey !== '') {
+                $rows = \Config\Database::connect()->table('pegawai_pw')
+                    ->select('id, nip, nama, upt, sumber_dana')
+                    ->where('idskpd', $parentId)
+                    ->where('upt IS NOT NULL', null, false)
+                    ->where("TRIM(upt) != ''", null, false)
+                    ->get()
+                    ->getResultArray();
 
-        $matchedIds = [];
-        foreach ($rows as $r) {
-            if (SkpdModel::normalizeUptKey((string) ($r['upt'] ?? '')) === $targetKey) {
-                $matchedIds[] = (int) $r['id'];
+                foreach ($rows as $r) {
+                    if (SkpdModel::normalizeUptKey((string) ($r['upt'] ?? '')) === $targetKey) {
+                        $matchedIds[] = (int) $r['id'];
+                    }
+                }
             }
         }
 
         if (empty($matchedIds)) {
-            return redirect()->to('/skpd')->with('error', 'Tidak ditemukan pegawai di SKPD Induk dengan UPT/Bidang yang cocok dengan Sub-Unit ini.');
+            return redirect()->to('/skpd')->with('error', 'Tidak ada pegawai yang dipilih atau cocok otomatis pada SKPD Induk. Silakan pilih pegawai dari daftar Induk.');
         }
 
+        $db            = \Config\Database::connect();
         $subSumberDana = (($sub['sumber_dana'] ?? 'APBD') === 'BLUD') ? 'BLUD' : 'APBD';
         $db->transStart();
         $db->table('pegawai_pw')
@@ -239,6 +252,26 @@ class MasterController extends BaseController
             'success',
             "Berhasil memindahkan <strong>{$countMoved} pegawai</strong> dari <strong>{$parent['nama_skpd']}</strong> ke <strong>{$sub['nama_skpd']}</strong>. Sub-Unit ini kini siap mengelola penggajian mandiri (pastikan PPTK, RKA, &amp; Operator Sub-Unit telah disiapkan)."
         );
+    }
+
+    /**
+     * JSON daftar pegawai pada SKPD Induk untuk modal pilih pegawai Sub-Unit Mandiri.
+     */
+    public function parentEmployeesJson(int $parentSkpdId)
+    {
+        if (! ($this->isSuper || (($this->currentUser['role'] ?? '') === 'admin'))) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
+
+        $rows = \Config\Database::connect()->table('pegawai_pw')
+            ->select('id, nip, nama, jabatan, upt, satker')
+            ->where('idskpd', $parentSkpdId)
+            ->orderBy('upt', 'ASC')
+            ->orderBy('nama', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return $this->response->setJSON(['success' => true, 'employees' => $rows]);
     }
 
     // ==================== MASTER KEGIATAN & SUB-KEGIATAN ====================

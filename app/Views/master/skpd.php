@@ -457,14 +457,26 @@
 
               <td class="text-center">
                 <div style="display:inline-flex; gap:5px; align-items:center;">
-                  <?php if ($cPeg === 0 && $cCentPeg > 0 && ! empty($isSuper)): ?>
-                    <form action="<?= site_url('skpd/make-mandiri/' . $childId) ?>" method="post" style="margin:0;"
-                      onsubmit="return confirm('Pindahkan <?= $cCentPeg ?> pegawai dari <?= esc(addslashes($parent['nama_skpd'])) ?> ke Sub-Unit <?= esc(addslashes($child['nama_skpd'])) ?> agar Sub-Unit mengelola daftar gaji sendiri?');">
-                      <?= csrf_field() ?>
-                      <button type="submit" class="btn btn-sm btn-warning" title="Pindahkan <?= $cCentPeg ?> pegawai dari Induk ke Sub-Unit ini agar membuat daftar gaji mandiri" style="font-weight:700; white-space:nowrap;">
+                  <?php if ($cPeg === 0 && ! empty($isSuper)): ?>
+                    <?php if ($cCentPeg > 0): ?>
+                      <form action="<?= site_url('skpd/make-mandiri/' . $childId) ?>" method="post" style="margin:0;"
+                        onsubmit="return confirm('Pindahkan <?= $cCentPeg ?> pegawai dari <?= esc(addslashes($parent['nama_skpd'])) ?> ke Sub-Unit <?= esc(addslashes($child['nama_skpd'])) ?> agar Sub-Unit mengelola daftar gaji sendiri?');">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-sm btn-warning" title="Pindahkan <?= $cCentPeg ?> pegawai dari Induk ke Sub-Unit ini agar membuat daftar gaji mandiri" style="font-weight:700; white-space:nowrap;">
+                          <i class="bi bi-box-arrow-in-right"></i> Jadikan Mandiri
+                        </button>
+                      </form>
+                    <?php else: ?>
+                      <button type="button" class="btn btn-sm btn-outline-primary" title="Pilih pegawai dari SKPD Induk untuk dipindahkan ke Sub-Unit ini agar mandiri" style="font-weight:700; white-space:nowrap;"
+                        onclick='openMandiriPickerModal(<?= json_encode([
+                            'sub_id'      => $childId,
+                            'sub_nama'    => $child['nama_skpd'],
+                            'parent_id'   => $parentId,
+                            'parent_nama' => $parent['nama_skpd'],
+                        ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                         <i class="bi bi-box-arrow-in-right"></i> Jadikan Mandiri
                       </button>
-                    </form>
+                    <?php endif; ?>
                   <?php endif; ?>
                   <button type="button" class="btn btn-sm btn-secondary" title="Ubah Sub-Unit"
                     onclick='openSkpdModal(<?= json_encode($childEditPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
@@ -560,6 +572,50 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeSkpdModal()">Batal</button>
         <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Data</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Pilih Pegawai dari Induk untuk Sub-Unit Mandiri -->
+<div class="modal-backdrop" id="mandiriPickerModal" style="z-index:1060;">
+  <div class="modal-box" style="max-width:780px; width:95%;">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="bi bi-box-arrow-in-right" style="color:var(--accent);"></i> Jadikan Sub-Unit Mandiri: <span id="mpSubNama"></span></div>
+        <div style="font-size:0.76rem; color:var(--text-3);">Pilih pegawai dari <strong id="mpParentNama"></strong> untuk dipindahkan ke Sub-Unit ini</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="closeMandiriPickerModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="mandiriPickerForm" method="post">
+      <?= csrf_field() ?>
+      <div class="modal-body" style="padding:16px 20px;">
+        <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
+          <input type="text" id="mpSearch" class="form-control" placeholder="Cari NIP, nama pegawai, UPT, atau satker..." style="flex:1;">
+          <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllMandiriVisible(true)">Pilih Tampil</button>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllMandiriVisible(false)">Batal</button>
+        </div>
+        <div class="table-wrap" style="max-height:360px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table class="table" style="font-size:0.8rem; margin:0;">
+            <thead style="position:sticky; top:0; background:var(--surface); z-index:2;">
+              <tr>
+                <th style="width:36px;" class="text-center">#</th>
+                <th>Pegawai / NIP</th>
+                <th>UPT / Satker Saat Ini</th>
+              </tr>
+            </thead>
+            <tbody id="mpTbody">
+              <tr><td colspan="3" class="text-center" style="padding:20px;">Memuat data pegawai...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <span id="mpSelectedInfo" style="font-size:0.8rem; color:var(--text-2);">0 pegawai dipilih</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" onclick="closeMandiriPickerModal()">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Pindahkan &amp; Jadikan Mandiri</button>
+        </div>
       </div>
     </form>
   </div>
@@ -666,5 +722,64 @@ function openSkpdModal(row, defaultIsSkpd, defaultParentPrefix) {
 function closeSkpdModal() {
   document.getElementById('skpdModal').classList.remove('show');
 }
+
+function openMandiriPickerModal(info) {
+  var modal = document.getElementById('mandiriPickerModal');
+  var form  = document.getElementById('mandiriPickerForm');
+  var tbody = document.getElementById('mpTbody');
+  if (!modal || !form || !tbody) return;
+
+  form.action = '<?= site_url('skpd/make-mandiri/') ?>' + info.sub_id;
+  document.getElementById('mpSubNama').textContent = info.sub_nama || '';
+  document.getElementById('mpParentNama').textContent = info.parent_nama || '';
+  document.getElementById('mpSearch').value = '';
+  document.getElementById('mpSelectedInfo').textContent = '0 pegawai dipilih';
+  tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding:20px;">Memuat pegawai dari SKPD Induk...</td></tr>';
+  modal.classList.add('show');
+
+  fetch('<?= site_url('skpd/parent-employees/') ?>' + info.parent_id, { headers: { 'Accept': 'application/json' } })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.success || !res.employees || !res.employees.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding:20px; color:var(--text-3);">Tidak ada pegawai terdaftar di SKPD Induk ini.</td></tr>';
+        return;
+      }
+      var html = '';
+      res.employees.forEach(function (e) {
+        var s = ((e.nama || '') + ' ' + (e.nip || '') + ' ' + (e.upt || '') + ' ' + (e.satker || '')).toLowerCase().replace(/"/g, '');
+        html += '<tr class="mp-row" data-search="' + s + '">' +
+          '<td class="text-center"><input type="checkbox" class="mp-cb" name="pegawai_ids[]" value="' + e.id + '" onchange="updateMpCount()"></td>' +
+          '<td><div style="font-weight:700;">' + (e.nama || '') + '</div><div style="font-size:0.73rem; color:var(--text-3);">' + (e.nip || '') + '</div></td>' +
+          '<td><div style="font-size:0.78rem;">' + (e.upt || '-') + '</div><div style="font-size:0.72rem; color:var(--text-3);">' + (e.satker || '') + '</div></td>' +
+        '</tr>';
+      });
+      tbody.innerHTML = html;
+    });
+}
+
+function closeMandiriPickerModal() {
+  document.getElementById('mandiriPickerModal').classList.remove('show');
+}
+
+function updateMpCount() {
+  var cnt = document.querySelectorAll('#mpTbody .mp-cb:checked').length;
+  document.getElementById('mpSelectedInfo').textContent = cnt + ' pegawai dipilih';
+}
+
+function toggleAllMandiriVisible(checked) {
+  document.querySelectorAll('#mpTbody tr.mp-row').forEach(function (tr) {
+    if (tr.style.display === 'none') return;
+    var cb = tr.querySelector('.mp-cb');
+    if (cb) cb.checked = checked;
+  });
+  updateMpCount();
+}
+
+document.getElementById('mpSearch')?.addEventListener('input', function () {
+  var q = (this.value || '').trim().toLowerCase();
+  document.querySelectorAll('#mpTbody tr.mp-row').forEach(function (tr) {
+    tr.style.display = (!q || (tr.getAttribute('data-search') || '').indexOf(q) !== -1) ? '' : 'none';
+  });
+});
 </script>
 <?= $this->endSection() ?>

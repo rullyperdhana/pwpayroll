@@ -34,78 +34,86 @@
 <div class="sneat-row">
   <!-- Card 1: Pagu APBD -->
   <div class="sneat-col-3">
-    <div class="sneat-card" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-        <div style="width:42px; height:42px; border-radius:10px; background:rgba(105,108,255,.14); color:#696CFF; display:grid; place-items:center; font-size:1.2rem;">
+    <div class="sneat-kpi-card" style="height:100%;">
+      <div class="sneat-kpi-top">
+        <div class="sneat-avatar-box" style="background:rgba(105,108,255,.14); color:#696CFF;">
           <i class="bi bi-wallet2"></i>
         </div>
         <span class="badge badge-info" style="font-size:0.7rem;">TA <?= $year ?></span>
       </div>
-      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Total Pagu Belanja Pegawai</div>
-      <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;" title="<?= rupiah($totalPagu) ?>">
-        <?= rupiah($totalPagu) ?>
-      </div>
-      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Alokasi RKA Sub-Kegiatan PPPK-PW">
-        Alokasi RKA Sub-Kegiatan PPPK-PW
+      <div>
+        <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Total Pagu Belanja Pegawai</div>
+        <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;" title="<?= rupiah($totalPagu) ?>">
+          <?= rupiah($totalPagu) ?>
+        </div>
+        <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Alokasi RKA Sub-Kegiatan PPPK-PW">
+          Alokasi RKA Sub-Kegiatan PPPK-PW
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Card 2: Realisasi Total SP2D -->
   <div class="sneat-col-3">
-    <div class="sneat-card" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-        <div style="width:42px; height:42px; border-radius:10px; background:rgba(113,221,55,.16); color:#56CA00; display:grid; place-items:center; font-size:1.2rem;">
+    <div class="sneat-kpi-card" style="height:100%;">
+      <div class="sneat-kpi-top">
+        <div class="sneat-avatar-box" style="background:rgba(113,221,55,.16); color:#56CA00;">
           <i class="bi bi-cash-stack"></i>
         </div>
         <span class="badge badge-success" style="font-size:0.7rem;">SP2D Cair</span>
       </div>
-      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Realisasi Terbit SP2D</div>
-      <div class="kpi-nominal" style="color:var(--success); font-size:1.25rem;" title="<?= rupiah($totalRealisasi) ?>">
-        <?= rupiah($totalRealisasi) ?>
-      </div>
-      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>">
-        Gaji: <?= rupiah($gajiCair) ?> &middot; THR/G13: <?= rupiah($thrCair + $gaji13Cair) ?>
+      <div>
+        <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Realisasi Terbit SP2D</div>
+        <div class="kpi-nominal" style="color:var(--success); font-size:1.25rem;" title="<?= rupiah($totalRealisasi) ?>">
+          <?= rupiah($totalRealisasi) ?>
+        </div>
+        <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="Gaji: <?= rupiah($gajiCair) ?> | THR &amp; G13: <?= rupiah($thrCair + $gaji13Cair) ?>">
+          Gaji: <?= rupiah($gajiCair) ?> &middot; THR/G13: <?= rupiah($thrCair + $gaji13Cair) ?>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Card 3: Sisa Pagu & Serapan -->
   <div class="sneat-col-3">
-    <div class="sneat-card" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-        <div style="width:42px; height:42px; border-radius:10px; background:rgba(255,171,0,.16); color:#FFAB00; display:grid; place-items:center; font-size:1.2rem;">
+    <div class="sneat-kpi-card" style="height:100%;">
+      <div class="sneat-kpi-top">
+        <div class="sneat-avatar-box" style="background:rgba(255,171,0,.16); color:#FFAB00;">
           <i class="bi bi-pie-chart-fill"></i>
         </div>
         <span class="badge <?= $persenSerapan >= 80 ? 'badge-success' : ($persenSerapan >= 50 ? 'badge-info' : 'badge-warning') ?>" style="font-size:0.7rem;">
           <?= $persenSerapan ?>% Serap
         </span>
       </div>
-      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Sisa Pagu APBD</div>
-      <div class="kpi-nominal" style="color:#FFAB00; font-size:1.25rem;" title="<?= rupiah($sisaPagu) ?>">
-        <?= rupiah($sisaPagu) ?>
-      </div>
-      <div style="height:6px; background:var(--field); border-radius:4px; overflow:hidden; margin-top:10px;">
-        <div style="width:<?= min(100, $persenSerapan) ?>%; height:100%; background:#FFAB00; border-radius:4px; transition:width .8s ease;"></div>
+      <div>
+        <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Sisa Pagu APBD</div>
+        <div class="kpi-nominal" style="color:#FFAB00; font-size:1.25rem;" title="<?= rupiah($sisaPagu) ?>">
+          <?= rupiah($sisaPagu) ?>
+        </div>
+        <div style="height:6px; background:var(--field); border-radius:4px; overflow:hidden; margin-top:10px;">
+          <div style="width:<?= min(100, $persenSerapan) ?>%; height:100%; background:#FFAB00; border-radius:4px; transition:width .8s ease;"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Card 4: Demografi Pegawai & Rata-rata Take Home Pay -->
   <div class="sneat-col-3">
-    <div class="sneat-card" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-        <div style="width:42px; height:42px; border-radius:10px; background:rgba(3,195,236,.15); color:#03C3EC; display:grid; place-items:center; font-size:1.2rem;">
+    <div class="sneat-kpi-card" style="height:100%;">
+      <div class="sneat-kpi-top">
+        <div class="sneat-avatar-box" style="background:rgba(3,195,236,.15); color:#03C3EC;">
           <i class="bi bi-people-fill"></i>
         </div>
         <span class="badge badge-info" style="font-size:0.7rem;">SDM Aktif</span>
       </div>
-      <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Pegawai Aktif &amp; Rata-rata Netto</div>
-      <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;">
-        <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
-      </div>
-      <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?> | Avg. Netto: <?= rupiah($avgNetto) ?>">
-        APBD: <strong><?= number_format((int) ($pegApbd ?? 0)) ?></strong> &middot; BLUD: <strong><?= number_format((int) ($pegBlud ?? 0)) ?></strong> &bull; Avg: <?= rupiah($avgNetto) ?>
+      <div>
+        <div style="font-size:0.78rem; color:var(--text-3); font-weight:600; margin-bottom:4px;">Pegawai Aktif &amp; Rata-rata Netto</div>
+        <div class="kpi-nominal" style="color:var(--text); font-size:1.25rem;">
+          <?= number_format($totalPegawaiAktif) ?> <span style="font-size:0.85rem; font-weight:600; color:var(--text-3);">Orang</span>
+        </div>
+        <div class="kpi-sub-ellipsis" style="margin-top:6px;" title="APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> | BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?> | Avg. Netto: <?= rupiah($avgNetto) ?>">
+          APBD: <strong><?= number_format((int) ($pegApbd ?? 0)) ?></strong> &middot; BLUD: <strong><?= number_format((int) ($pegBlud ?? 0)) ?></strong> &bull; Avg: <?= rupiah($avgNetto) ?>
+        </div>
       </div>
     </div>
   </div>

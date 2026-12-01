@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.17.0] - 2026-12-02
+
+### 🔄 Pengelolaan Penggajian Dua Arah Sub-Unit ↔ SKPD Induk (`/skpd`)
+- **Tombol `Pusatkan ke Induk` ([skpd.php](app/Views/master/skpd.php), [MasterController.php](app/Controllers/MasterController.php))**: Kebalikan dari *Jadikan Mandiri*, memungkinkan Admin memindahkan seluruh pegawai Sub-Unit ke SKPD Induk dalam 1 klik (sambil menjaga nama Sub-Unit pada kolom `upt`).
+- **Tombol `Jadikan Mandiri` Universal**: Mendukung 1-klik otomatis untuk Sub-Unit yang terdeteksi via `upt` maupun Modal Pemilih Pegawai dari Induk untuk Sub-Unit lainnya.
+
+---
+
 ## [v2.16.0] - 2026-12-02
 
 ### 🏢 Pengalihan Sub-Unit ke Penggajian Mandiri 1-Klik (`/skpd`)

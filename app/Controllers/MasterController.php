@@ -274,6 +274,78 @@ class MasterController extends BaseController
         return $this->response->setJSON(['success' => true, 'employees' => $rows]);
     }
 
+    /**
+     * Kebalikan dari Jadikan Mandiri: Pusatkan seluruh pegawai Sub-Unit kembali ke SKPD Induk (1-klik).
+     */
+    public function centralizeSubUnitToParent(int $subSkpdId)
+    {
+        if (! ($this->isSuper || (($this->currentUser['role'] ?? '') === 'admin'))) {
+            return redirect()->to('/skpd')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat memusatkan pegawai Sub-Unit ke SKPD Induk.');
+        }
+
+        $skpdModel = new SkpdModel();
+        $sub       = $skpdModel->find($subSkpdId);
+        if (! $sub) {
+            return redirect()->to('/skpd')->with('error', 'Sub-Unit tidak ditemukan.');
+        }
+
+        if (SkpdModel::extractUnitSuffix((string) ($sub['kode_skpd'] ?? '')) === '0000') {
+            return redirect()->to('/skpd')->with('error', 'Unit ini sudah merupakan SKPD Induk.');
+        }
+
+        $prefix     = SkpdModel::extractParentPrefix((string) $sub['kode_skpd']);
+        $parentRows = $skpdModel->like('kode_skpd', $prefix . '.', 'after')->findAll();
+        $parent     = null;
+        foreach ($parentRows as $pr) {
+            if (SkpdModel::extractUnitSuffix((string) $pr['kode_skpd']) === '0000') {
+                $parent = $pr;
+                break;
+            }
+        }
+
+        if (! $parent) {
+            return redirect()->to('/skpd')->with('error', 'SKPD Induk untuk Sub-Unit ini tidak ditemukan.');
+        }
+
+        $parentId = (int) $parent['id_skpd'];
+        $db       = \Config\Database::connect();
+        $emps     = $db->table('pegawai_pw')
+            ->select('id, upt')
+            ->where('idskpd', $subSkpdId)
+            ->get()
+            ->getResultArray();
+
+        if (empty($emps)) {
+            return redirect()->to('/skpd')->with('error', 'Tidak ada pegawai langsung pada Sub-Unit ini untuk dipindahkan ke Induk.');
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $db->transStart();
+        foreach ($emps as $e) {
+            $uptVal = trim((string) ($e['upt'] ?? ''));
+            $db->table('pegawai_pw')->where('id', (int) $e['id'])->update([
+                'idskpd'     => $parentId,
+                'skpd'       => $parent['nama_skpd'],
+                'upt'        => $uptVal !== '' ? $uptVal : $sub['nama_skpd'],
+                'updated_at' => $now,
+            ]);
+        }
+        $db->transComplete();
+
+        $cnt = count($emps);
+        AuditLogger::log(
+            'SKPD_PUSATKAN_INDUK',
+            "Memusatkan {$cnt} pegawai dari Sub-Unit {$sub['nama_skpd']} ke SKPD Induk {$parent['nama_skpd']}",
+            'skpd',
+            $subSkpdId
+        );
+
+        return redirect()->to('/skpd')->with(
+            'success',
+            "Berhasil memusatkan <strong>{$cnt} pegawai</strong> dari <strong>{$sub['nama_skpd']}</strong> ke SKPD Induk <strong>{$parent['nama_skpd']}</strong>."
+        );
+    }
+
     // ==================== MASTER KEGIATAN & SUB-KEGIATAN ====================
     public function kegiatan()
     {

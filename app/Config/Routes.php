@@ -171,6 +171,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('skpd/save', 'MasterController::saveSkpd');
     $routes->post('skpd/delete/(:num)', 'MasterController::deleteSkpd/$1');
     $routes->post('skpd/make-mandiri/(:num)', 'MasterController::makeSubUnitMandiri/$1');
+    $routes->post('skpd/pusatkan-induk/(:num)', 'MasterController::centralizeSubUnitToParent/$1');
     $routes->get('skpd/parent-employees/(:num)', 'MasterController::parentEmployeesJson/$1');
     $routes->get('kegiatan', 'MasterController::kegiatan');
 });

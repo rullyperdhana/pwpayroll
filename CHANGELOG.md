@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.13.0] - 2026-12-01
+
+### 🏦 Batch Update Rekening Pegawai via Excel (.xlsx) untuk Operator SKPD
+- **Template Excel Rekening Pre-Filled (`/pegawai/rekening-template`)**: Operator SKPD maupun Admin dapat mengunduh template `.xlsx` yang otomatis sudah terisi daftar pegawai aktif pada SKPD masing-masing (`NIP`, `NAMA`, `NAMA_BANK`, `NO_REKENING`, `NAMA_REKENING`, `NO_HP`, `ALASAN_PERUBAHAN`).
+- **Import Batch Update Rekening (`/pegawai/rekening-import`)**: Memperbarui rekening & kontak secara massal dengan penguncian kewenangan SKPD serta pencatatan otomatis ke `BankAccountLogModel` (Audit Rekening Bank).
+
+---
+
 ## [v2.12.0] - 2026-12-01
 
 ### 🔒 Penonaktifan Update Rekening Mandiri oleh Pribadi Pegawai

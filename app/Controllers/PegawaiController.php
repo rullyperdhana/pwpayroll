@@ -1030,6 +1030,259 @@ class PegawaiController extends BaseController
     }
 
     /**
+     * Unduh Template Excel (.xlsx) Update Rekening Bank Massal (Pre-filled Pegawai Sesuai Kewenangan SKPD).
+     */
+    public function downloadRekeningTemplate()
+    {
+        if (! $this->can('edit', 'pegawai') && ! $this->can('view', 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengunduh template rekening.');
+        }
+
+        $db      = \Config\Database::connect();
+        $builder = $db->table('pegawai_pw p')
+            ->select('p.nip, p.nama, COALESCE(s.nama_skpd, p.skpd) AS nama_skpd, p.nama_bank, p.no_rekening, p.nama_rekening, p.no_hp')
+            ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
+            ->where('p.status_aktif', 'Aktif')
+            ->orderBy('nama_skpd', 'ASC')
+            ->orderBy('p.nama', 'ASC');
+
+        $reqSkpd = (int) ($this->request->getGet('skpd_id') ?: 0);
+        if ($this->isSuper) {
+            if ($reqSkpd > 0) {
+                $builder->where('p.idskpd', $reqSkpd);
+            }
+        } elseif ($this->isKoordinator) {
+            if ($reqSkpd > 0 && $this->canAccessSkpd($reqSkpd)) {
+                $builder->where('p.idskpd', $reqSkpd);
+            } elseif (! empty($this->allowedSkpdIds)) {
+                $builder->whereIn('p.idskpd', $this->allowedSkpdIds);
+            } else {
+                $builder->where('p.idskpd', $this->userSkpdId);
+            }
+        } else {
+            $builder->where('p.idskpd', $this->userSkpdId);
+        }
+
+        $rows    = $builder->get()->getResultArray();
+        $headers = ['NO', 'NIP', 'NAMA', 'SKPD', 'NAMA_BANK', 'NO_REKENING', 'NAMA_REKENING', 'NO_HP', 'ALASAN_PERUBAHAN'];
+
+        $colName = static function (int $idx): string {
+            $s = '';
+            $n = $idx + 1;
+            while ($n > 0) {
+                $m = ($n - 1) % 26;
+                $s = chr(65 + $m) . $s;
+                $n = intdiv($n - $m, 26);
+            }
+            return $s;
+        };
+
+        $buildRowXml = static function (int $rNum, array $vals) use ($colName): string {
+            $xml = '<row r="' . $rNum . '">';
+            foreach ($vals as $i => $v) {
+                $ref = $colName($i) . $rNum;
+                $xml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></is></c>';
+            }
+            return $xml . '</row>';
+        };
+
+        $rowsXml = $buildRowXml(1, $headers);
+        if (empty($rows)) {
+            $rowsXml .= $buildRowXml(2, ['1', '199001012025211001', 'CONTOH NAMA PEGAWAI', 'SKPD CONTOH', 'BANK KALSEL', '0010001234567', 'CONTOH NAMA PEGAWAI', '081234567890', 'Aktivasi rekening baru']);
+        } else {
+            $no = 1;
+            foreach ($rows as $r) {
+                $rowsXml .= $buildRowXml($no + 1, [
+                    (string) $no,
+                    (string) ($r['nip'] ?? ''),
+                    (string) ($r['nama'] ?? ''),
+                    (string) ($r['nama_skpd'] ?? ''),
+                    (string) (($r['nama_bank'] ?? '') ?: 'BANK KALSEL'),
+                    (string) ($r['no_rekening'] ?? ''),
+                    (string) (($r['nama_rekening'] ?? '') ?: ($r['nama'] ?? '')),
+                    (string) ($r['no_hp'] ?? ''),
+                    '',
+                ]);
+                $no++;
+            }
+        }
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetData>' . $rowsXml . '</sheetData>'
+            . '</worksheet>';
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'tpl_rek_') . '.xlsx';
+        $zip     = new \ZipArchive();
+        $zip->open($tmpFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Update_Rekening" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        $bytes = (string) file_get_contents($tmpFile);
+        @unlink($tmpFile);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="Template_Update_Rekening_PW_' . date('Ymd') . '.xlsx"')
+            ->setBody($bytes);
+    }
+
+    /**
+     * Proses Batch Update Rekening Bank Pegawai via Excel (.xlsx) oleh Operator SKPD / Admin.
+     */
+    public function importRekeningExcel()
+    {
+        if (! $this->can('edit', 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin memperbarui data rekening pegawai.');
+        }
+
+        $file = $this->request->getFile('rekening_excel_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return redirect()->to('/pegawai')->with('error', 'Harap pilih berkas Excel (.xlsx) yang valid.');
+        }
+
+        if (strtolower((string) $file->getClientExtension()) !== 'xlsx') {
+            return redirect()->to('/pegawai')->with('error', 'Format berkas harus Microsoft Excel (.xlsx) sesuai template resmi.');
+        }
+
+        $defaultAlasan = trim((string) $this->request->getPost('default_alasan')) ?: 'Update batch rekening via Excel oleh Operator/Admin';
+
+        $tmpDir = WRITEPATH . 'uploads';
+        if (! is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0775, true);
+        }
+        $tmpName = $file->getRandomName();
+        $file->move($tmpDir, $tmpName);
+        $fullPath = $tmpDir . DIRECTORY_SEPARATOR . $tmpName;
+
+        try {
+            @set_time_limit(180);
+            $importer = new PegawaiExcelImporter();
+            $rows     = $importer->parseXlsx($fullPath);
+            @unlink($fullPath);
+
+            if (empty($rows)) {
+                return redirect()->to('/pegawai')->with('error', 'Berkas Excel kosong atau tidak memiliki baris data.');
+            }
+
+            $pegawaiModel = new PegawaiModel();
+            $logModel     = new \App\Models\BankAccountLogModel();
+            $skpdModel    = new SkpdModel();
+            $skpdNames    = [];
+            foreach ($skpdModel->findAll() as $sr) {
+                $skpdNames[(int) $sr['id_skpd']] = (string) $sr['nama_skpd'];
+            }
+
+            $updated   = 0;
+            $unchanged = 0;
+            $notFound  = 0;
+            $denied    = 0;
+
+            foreach ($rows as $row) {
+                $nip = preg_replace('/\D/', '', (string) ($row['NIP'] ?? ($row['NIP_PPPK'] ?? '')));
+                if ($nip === '' || strlen($nip) < 10) {
+                    continue;
+                }
+
+                $emp = $pegawaiModel->where('nip', $nip)->first();
+                if (! $emp) {
+                    $notFound++;
+                    continue;
+                }
+
+                $empSkpdId = (int) ($emp['idskpd'] ?? 0);
+                if (! $this->canAccessSkpd($empSkpdId)) {
+                    $denied++;
+                    continue;
+                }
+
+                $rawRek = trim((string) ($row['NO_REKENING'] ?? ($row['NO_REK'] ?? '')));
+                $newRek = preg_replace('/[^0-9A-Za-z]/', '', $rawRek);
+                if ($newRek === '') {
+                    $unchanged++;
+                    continue;
+                }
+
+                $newBank = strtoupper(trim((string) ($row['NAMA_BANK'] ?? ''))) ?: ((string) ($emp['nama_bank'] ?: 'BANK KALSEL'));
+                $newNama = trim((string) ($row['NAMA_REKENING'] ?? '')) ?: ((string) ($emp['nama_rekening'] ?: $emp['nama']));
+                $newHp   = trim((string) ($row['NO_HP'] ?? ($row['NO_WA'] ?? '')));
+                $alasan  = trim((string) ($row['ALASAN_PERUBAHAN'] ?? '')) ?: $defaultAlasan;
+
+                $oldRek  = trim((string) ($emp['no_rekening'] ?? ''));
+                $oldBank = trim((string) ($emp['nama_bank'] ?? ''));
+                $oldNama = trim((string) ($emp['nama_rekening'] ?? ''));
+                $oldHp   = trim((string) ($emp['no_hp'] ?? ''));
+
+                $updPayload = [];
+                if ($newRek !== $oldRek) {
+                    $updPayload['no_rekening'] = $newRek;
+                }
+                if ($newBank !== $oldBank) {
+                    $updPayload['nama_bank'] = $newBank;
+                }
+                if ($newNama !== $oldNama) {
+                    $updPayload['nama_rekening'] = $newNama;
+                }
+                if ($newHp !== '' && $newHp !== $oldHp) {
+                    $updPayload['no_hp'] = $newHp;
+                }
+
+                if (empty($updPayload)) {
+                    $unchanged++;
+                    continue;
+                }
+
+                $updPayload['updated_at'] = date('Y-m-d H:i:s');
+                $pegawaiModel->update((int) $emp['id'], $updPayload);
+
+                if ($oldRek !== '' && $newRek !== $oldRek) {
+                    $logModel->insert([
+                        'employee_id'         => (int) $emp['id'],
+                        'nip'                 => (string) $emp['nip'],
+                        'nama'                => (string) $emp['nama'],
+                        'skpd_id'             => $empSkpdId,
+                        'nama_skpd'           => $skpdNames[$empSkpdId] ?? (string) ($emp['skpd'] ?? ''),
+                        'bank_lama'           => $oldBank ?: 'BANK KALSEL',
+                        'no_rek_lama'         => $oldRek,
+                        'nama_rek_lama'       => $oldNama ?: (string) $emp['nama'],
+                        'bank_baru'           => $newBank,
+                        'no_rek_baru'         => $newRek,
+                        'nama_rek_baru'       => $newNama,
+                        'alasan'              => $alasan,
+                        'file_buku_tabungan'  => null,
+                        'changed_by_user_id'  => (int) ($this->session->get('user_id') ?? 0),
+                        'changed_by_username' => (string) ($this->session->get('username') ?? 'system'),
+                        'ip_address'          => (string) $this->request->getIPAddress(),
+                        'created_at'          => date('Y-m-d H:i:s'),
+                    ]);
+                }
+
+                $updated++;
+            }
+
+            AuditLogger::log(
+                'IMPORT_REKENING_EXCEL',
+                "Batch update rekening Excel: diperbarui={$updated}, tidak berubah={$unchanged}, tidak ditemukan={$notFound}, ditolak_skpd={$denied}",
+                'pegawai_pw'
+            );
+
+            $msg = "Update Rekening Excel selesai! <strong>{$updated} pegawai diperbarui</strong>"
+                . ($unchanged > 0 ? ", {$unchanged} dilewati (tidak berubah/kosong)" : '')
+                . ($notFound > 0 ? ", {$notFound} NIP tidak ditemukan" : '')
+                . ($denied > 0 ? ", {$denied} ditolak (di luar SKPD Anda)" : '') . '.';
+
+            return redirect()->to('/pegawai')->with('success', $msg);
+        } catch (\Throwable $e) {
+            @unlink($fullPath);
+            return redirect()->to('/pegawai')->with('error', 'Gagal memproses Excel rekening: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW).
      */
     public function laporan()

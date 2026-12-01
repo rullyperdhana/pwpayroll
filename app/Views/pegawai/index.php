@@ -30,6 +30,9 @@
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.add('show')">
       <i class="bi bi-calculator"></i> Hitung Pajak TER Massal
     </button>
+    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('rekeningExcelModal').classList.add('show')">
+      <i class="bi bi-bank2"></i> Update Rekening (Excel)
+    </button>
     <?php if ($isSuper || $isKoordinator): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.add('show')">
       <i class="bi bi-wallet2"></i> Ubah Sumber Dana Massal
@@ -482,6 +485,43 @@
         <button type="submit" class="btn btn-primary" onclick="return confirm('Apakah Anda yakin ingin mengubah sumber dana seluruh pegawai di SKPD tersebut secara massal?');">
           <i class="bi bi-check2-circle"></i> Terapkan Perubahan Massal
         </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Update Rekening Bank Massal via Excel (.xlsx) (Operator SKPD & Admin) -->
+<div class="modal-backdrop" id="rekeningExcelModal">
+  <div class="modal-box" style="max-width:580px;">
+    <form action="<?= site_url('pegawai/rekening-import') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span><i class="bi bi-bank2" style="color:var(--accent);"></i> Update Data Rekening Massal via Excel (.xlsx)</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('rekeningExcelModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--accent-soft); padding:12px 14px; border-radius:var(--radius-sm); margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div style="font-size:0.81rem; color:var(--text-2); flex:1; min-width:220px;">
+            Template otomatis berisi daftar pegawai aktif pada SKPD Anda (<code>NIP</code>, <code>NAMA</code>, <code>NAMA_BANK</code>, <code>NO_REKENING</code>, <code>NAMA_REKENING</code>, <code>NO_HP</code>). Tinggal isi/ubah nomor rekening lalu unggah kembali.
+          </div>
+          <a href="<?= site_url('pegawai/rekening-template') . (! empty($filterSkpd) ? '?skpd_id=' . (int) $filterSkpd : '') ?>" class="btn btn-sm btn-primary" style="white-space:nowrap;">
+            <i class="bi bi-download"></i> Unduh Template Rekening
+          </a>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Pilih Berkas Excel (.xlsx) <span style="color:var(--error);">*</span></label>
+          <input type="file" name="rekening_excel_file" class="form-control" accept=".xlsx" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Catatan / Alasan Perubahan Default (Untuk Audit Trail Rekening)</label>
+          <input type="text" name="default_alasan" class="form-control" value="Update batch rekening Bank Kalsel via Excel" placeholder="Contoh: Pemutakhiran rekening Bank Kalsel SKPD">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('rekeningExcelModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Proses Update Rekening</button>
       </div>
     </form>
   </div>

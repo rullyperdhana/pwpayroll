@@ -1030,3 +1030,70 @@ nav ul.pagination li a:hover { background: var(--field); }
   .sneat-subgrid-2 { grid-template-columns: 1fr; }
   .topbar-search { display: none; }
 }
+
+/* Sneat Client-Side Auto Table Pagination Bar */
+.auto-pager-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.auto-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.auto-pager-size {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auto-pager-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.auto-pager-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .14s ease;
+}
+.auto-pager-btn:hover:not(:disabled) {
+  background: var(--field);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.auto-pager-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: var(--btn-shadow);
+}
+.auto-pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

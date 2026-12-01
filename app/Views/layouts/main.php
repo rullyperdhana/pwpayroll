@@ -484,6 +484,101 @@
         }
       });
     }
+
+    // Sneat Auto Table Pagination (untuk semua tabel data > 15 baris yang belum punya pagination server-side)
+    document.querySelectorAll('.table-responsive').forEach(function (wrap) {
+      if (wrap.getAttribute('data-no-paginate') === '1') return;
+      if (wrap.closest('.modal-box')) return;
+      if (wrap.style && wrap.style.maxHeight) return;
+
+      var parentCard = wrap.closest('.card') || wrap.parentElement;
+      if (parentCard && (parentCard.querySelector('.pagination-wrapper') || parentCard.querySelector('nav ul.pagination'))) return;
+
+      var table = wrap.querySelector('table.table');
+      if (!table || !table.tBodies || !table.tBodies[0]) return;
+
+      var rows = Array.from(table.tBodies[0].rows);
+      if (rows.length <= 15) return;
+
+      // Skip tabel terkelompok (memiliki colspan/rowspan atau checkbox pilihan pegawai)
+      var hasComplex = rows.some(function (r) {
+        if (r.querySelector('input[type="checkbox"]')) return true;
+        return Array.from(r.cells).some(function (c) {
+          return c.colSpan > 1 || c.rowSpan > 1;
+        });
+      });
+      if (hasComplex) return;
+
+      var perPage = 15;
+      var curPage = 1;
+
+      var bar = document.createElement('div');
+      bar.className = 'auto-pager-bar';
+      wrap.parentNode.insertBefore(bar, wrap.nextSibling);
+
+      function renderPager() {
+        var total = rows.length;
+        var limit = perPage === 0 ? total : perPage;
+        var totalPages = Math.max(1, Math.ceil(total / limit));
+        if (curPage > totalPages) curPage = totalPages;
+
+        var startIdx = (curPage - 1) * limit;
+        var endIdx   = Math.min(startIdx + limit, total);
+
+        rows.forEach(function (r, idx) {
+          r.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+        });
+
+        var infoHtml = '<span>Menampilkan <strong>' + (startIdx + 1) + '–' + endIdx + '</strong> dari <strong>' + total.toLocaleString('id-ID') + '</strong> data</span>';
+
+        var sizeOpts = [15, 25, 50, 100, 0].map(function (sz) {
+          var lbl = sz === 0 ? 'Semua' : (sz + ' / hal');
+          return '<option value="' + sz + '"' + (perPage === sz ? ' selected' : '') + '>' + lbl + '</option>';
+        }).join('');
+
+        var btnsHtml = '';
+        if (totalPages > 1) {
+          btnsHtml += '<button type="button" class="auto-pager-btn" data-p="' + (curPage - 1) + '"' + (curPage <= 1 ? ' disabled' : '') + '>&lsaquo;</button>';
+          var startP = Math.max(1, curPage - 2);
+          var endP   = Math.min(totalPages, curPage + 2);
+          if (startP > 1) {
+            btnsHtml += '<button type="button" class="auto-pager-btn" data-p="1">1</button>';
+            if (startP > 2) btnsHtml += '<span style="padding:0 4px;">…</span>';
+          }
+          for (var p = startP; p <= endP; p++) {
+            btnsHtml += '<button type="button" class="auto-pager-btn' + (p === curPage ? ' active' : '') + '" data-p="' + p + '">' + p + '</button>';
+          }
+          if (endP < totalPages) {
+            if (endP < totalPages - 1) btnsHtml += '<span style="padding:0 4px;">…</span>';
+            btnsHtml += '<button type="button" class="auto-pager-btn" data-p="' + totalPages + '">' + totalPages + '</button>';
+          }
+          btnsHtml += '<button type="button" class="auto-pager-btn" data-p="' + (curPage + 1) + '"' + (curPage >= totalPages ? ' disabled' : '') + '>&rsaquo;</button>';
+        }
+
+        bar.innerHTML = infoHtml +
+          '<div class="auto-pager-controls">' +
+            '<select class="auto-pager-size" title="Jumlah baris per halaman">' + sizeOpts + '</select>' +
+            '<div class="auto-pager-btns">' + btnsHtml + '</div>' +
+          '</div>';
+
+        bar.querySelector('.auto-pager-size').addEventListener('change', function () {
+          perPage = parseInt(this.value, 10);
+          curPage = 1;
+          renderPager();
+        });
+        bar.querySelectorAll('.auto-pager-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var np = parseInt(this.getAttribute('data-p'), 10);
+            if (!isNaN(np) && np >= 1 && np <= totalPages) {
+              curPage = np;
+              renderPager();
+            }
+          });
+        });
+      }
+
+      renderPager();
+    });
   })();
 </script>
 <?= $this->renderSection('scripts') ?>

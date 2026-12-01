@@ -2210,8 +2210,7 @@ $curTab = $activeTab ?? 'policy';
 
 <?= $this->section('scripts') ?>
 <script>
-    function switchSettingsTab(tabKe        
-        y) {
+    function switchSettingsTab(tabKey) {
         var panes = document.querySelectorAll('.settings-tab-pane');
         var btns = document.querySelectorAll('.settings-tab-btn');
 

@@ -6,9 +6,17 @@
     <h1 class="page-title">Referensi Standar Gaji PPPK-PW (Kontrol Terpusat)</h1>
     <p class="page-desc">Tabel acuan nominal gaji pokok, tunjangan, dan batas plafon yang dikelola khusus oleh Admin BPKAD / Superadmin</p>
   </div>
-  <button type="button" class="btn btn-primary" onclick="openRefModal()">
-    <i class="bi bi-plus-circle"></i> Tambah Standar Referensi
-  </button>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <form action="<?= site_url('referensi-gaji/generate-existing') ?>" method="post" style="margin:0;" onsubmit="return confirm('Pindai daftar gaji pegawai eksisting dan tambahkan nominal yang belum terdaftar sebagai referensi?');">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn btn-secondary">
+        <i class="bi bi-database-down"></i> Muat dari Daftar Gaji Eksisting
+      </button>
+    </form>
+    <button type="button" class="btn btn-primary" onclick="openRefModal()">
+      <i class="bi bi-plus-circle"></i> Tambah Standar Referensi
+    </button>
+  </div>
 </div>
 
 <!-- Statistik Ringkas -->

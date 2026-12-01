@@ -68,98 +68,114 @@ class ReferensiGajiModel extends Model
             $this->db->query("ALTER TABLE `pegawai_pw` ADD COLUMN `catatan_gaji` VARCHAR(255) NULL DEFAULT NULL AFTER `no_sk_gaji`");
         }
 
-        // Seed data awal otomatis jika tabel referensi masih kosong
+        // Hapus otomatis seed dummy lama (STD-GOL-*) jika belum ada pegawai yang terhubung
         $cnt = (int) $this->db->table('ref_standar_gaji')->countAllResults();
-        if ($cnt === 0) {
-            $now = date('Y-m-d H:i:s');
-            $defaults = [
-                [
-                    'kode_referensi'      => 'STD-GOL-I',
-                    'nama_referensi'      => 'Standar Golongan I (SD / Sederajat)',
-                    'golru'               => 'I',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 2100000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 1500000,
-                    'batas_maks'          => 3500000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-                [
-                    'kode_referensi'      => 'STD-GOL-IV',
-                    'nama_referensi'      => 'Standar Golongan IV (SMP / Sederajat)',
-                    'golru'               => 'IV',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 2300000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 1500000,
-                    'batas_maks'          => 3725000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-                [
-                    'kode_referensi'      => 'STD-GOL-V',
-                    'nama_referensi'      => 'Standar Golongan V (SMA/SMK / D-I — Operator/Teknis)',
-                    'golru'               => 'V',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 2500000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 1800000,
-                    'batas_maks'          => 4500000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-                [
-                    'kode_referensi'      => 'STD-GOL-VII',
-                    'nama_referensi'      => 'Standar Golongan VI & VII (D-II / D-III — Tenaga Terampil)',
-                    'golru'               => 'VII',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 2800000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 2000000,
-                    'batas_maks'          => 5000000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-                [
-                    'kode_referensi'      => 'STD-GOL-IX',
-                    'nama_referensi'      => 'Standar Golongan IX (S-1 / D-IV — Penata/Ahli Pertama)',
-                    'golru'               => 'IX',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 3200000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 2200000,
-                    'batas_maks'          => 6000000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-                [
-                    'kode_referensi'      => 'STD-GOL-X',
-                    'nama_referensi'      => 'Standar Golongan X & XI (Magister S-2 / Doktor S-3)',
-                    'golru'               => 'X',
-                    'jabatan'             => null,
-                    'sumber_dana'         => 'SEMUA',
-                    'gapok_referensi'     => 3725000,
-                    'tunjangan_referensi' => 0,
-                    'batas_min'           => 2500000,
-                    'batas_maks'          => 7500000,
-                    'dasar_hukum'         => 'Standar Acuan Upah PPPK-PW Pemprov Kalsel',
-                    'is_active'           => 1,
-                    'created_at'          => $now,
-                ],
-            ];
-            $this->db->table('ref_standar_gaji')->insertBatch($defaults);
+        if ($cnt > 0) {
+            $nonDummy = (int) $this->db->query("SELECT COUNT(*) AS c FROM ref_standar_gaji WHERE kode_referensi NOT LIKE 'STD-GOL-%'")->getRow()->c;
+            $usedRef  = (int) $this->db->query("SELECT COUNT(*) AS c FROM pegawai_pw WHERE ref_gaji_id IS NOT NULL AND ref_gaji_id > 0")->getRow()->c;
+            if ($nonDummy === 0 && $usedRef === 0) {
+                $this->db->table('ref_standar_gaji')->truncate();
+                $cnt = 0;
+            }
         }
+
+        // Bangun referensi otomatis dari daftar gaji pegawai_pw yang sudah ada (tidak membuat nominal fiktif baru)
+        if ($cnt === 0) {
+            $this->seedFromExistingPegawai();
+        }
+    }
+
+    /**
+     * Hasilkan daftar Referensi Standar Gaji berdasarkan kombinasi gaji eksisting di pegawai_pw
+     * dan hubungkan pegawai aktif yang cocok ke referensi tersebut.
+     */
+    public function seedFromExistingPegawai(): array
+    {
+        $rows = $this->db->query("
+            SELECT
+                UPPER(TRIM(COALESCE(golru, ''))) AS golru_norm,
+                ROUND(COALESCE(gapok, 0), 2) AS gapok_val,
+                ROUND(COALESCE(tunjangan, 0), 2) AS tunj_val,
+                COUNT(*) AS jml_pegawai,
+                COUNT(DISTINCT NULLIF(TRIM(jabatan), '')) AS cnt_jabatan,
+                MAX(NULLIF(TRIM(jabatan), '')) AS sample_jabatan,
+                COUNT(DISTINCT COALESCE(sumber_dana, 'APBD')) AS cnt_sd,
+                MAX(COALESCE(sumber_dana, 'APBD')) AS sample_sd
+            FROM pegawai_pw
+            WHERE COALESCE(gapok, 0) > 0
+            GROUP BY golru_norm, gapok_val, tunj_val
+            ORDER BY jml_pegawai DESC, gapok_val ASC
+        ")->getResultArray();
+
+        $now     = date('Y-m-d H:i:s');
+        $created = 0;
+        $linked  = 0;
+        $seq     = 1;
+
+        foreach ($rows as $r) {
+            $golruNorm = trim((string) ($r['golru_norm'] ?? ''));
+            $gapokVal  = (float) ($r['gapok_val'] ?? 0);
+            $tunjVal   = (float) ($r['tunj_val'] ?? 0);
+            $jml       = (int) ($r['jml_pegawai'] ?? 0);
+            $cntJab    = (int) ($r['cnt_jabatan'] ?? 0);
+            $sampleJab = trim((string) ($r['sample_jabatan'] ?? ''));
+            $cntSd     = (int) ($r['cnt_sd'] ?? 0);
+            $sampleSd  = strtoupper(trim((string) ($r['sample_sd'] ?? 'APBD')));
+
+            $existingRef = $this->db->query("
+                SELECT id FROM ref_standar_gaji
+                WHERE COALESCE(UPPER(TRIM(golru)), '') = ?
+                  AND ROUND(gapok_referensi, 2) = ?
+                  AND ROUND(tunjangan_referensi, 2) = ?
+                LIMIT 1
+            ", [$golruNorm, $gapokVal, $tunjVal])->getRowArray();
+
+            if ($existingRef) {
+                $refId = (int) $existingRef['id'];
+            } else {
+                do {
+                    $kode = 'REF-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+                    $seq++;
+                    $kodeExists = (int) $this->db->table('ref_standar_gaji')->where('kode_referensi', $kode)->countAllResults() > 0;
+                } while ($kodeExists);
+
+                $nama = 'Standar ' . ($golruNorm !== '' ? 'Gol. ' . $golruNorm . ' — ' : '') . 'Rp ' . number_format($gapokVal, 0, ',', '.');
+                if ($cntJab === 1 && $sampleJab !== '') {
+                    $nama .= ' (' . mb_substr($sampleJab, 0, 55) . ')';
+                }
+
+                $this->db->table('ref_standar_gaji')->insert([
+                    'kode_referensi'      => $kode,
+                    'nama_referensi'      => $nama,
+                    'golru'               => $golruNorm !== '' ? $golruNorm : null,
+                    'jabatan'             => ($cntJab === 1 && $sampleJab !== '') ? $sampleJab : null,
+                    'sumber_dana'         => ($cntSd === 1 && in_array($sampleSd, ['APBD', 'BLUD'], true)) ? $sampleSd : 'SEMUA',
+                    'gapok_referensi'     => $gapokVal,
+                    'tunjangan_referensi' => $tunjVal,
+                    'batas_min'           => null,
+                    'batas_maks'          => null,
+                    'dasar_hukum'         => 'Daftar gaji pegawai eksisting (' . $jml . ' pegawai)',
+                    'is_active'           => 1,
+                    'created_at'          => $now,
+                ]);
+                $refId = (int) $this->db->insertID();
+                $created++;
+            }
+
+            if ($refId > 0) {
+                $this->db->query("
+                    UPDATE pegawai_pw
+                    SET ref_gaji_id = ?, metode_gaji = 'standar'
+                    WHERE COALESCE(UPPER(TRIM(golru)), '') = ?
+                      AND ROUND(COALESCE(gapok, 0), 2) = ?
+                      AND ROUND(COALESCE(tunjangan, 0), 2) = ?
+                      AND (ref_gaji_id IS NULL OR ref_gaji_id = 0)
+                ", [$refId, $golruNorm, $gapokVal, $tunjVal]);
+                $linked += (int) $this->db->affectedRows();
+            }
+        }
+
+        return ['created' => $created, 'linked' => $linked];
     }
 
     public function getActiveList(): array

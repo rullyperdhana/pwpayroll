@@ -155,6 +155,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('referensi-gaji/delete/(:num)', 'ReferensiGajiController::delete/$1');
     $routes->post('referensi-gaji/policy', 'ReferensiGajiController::savePolicy');
     $routes->post('referensi-gaji/sync/(:num)', 'ReferensiGajiController::syncEmployees/$1');
+    $routes->post('referensi-gaji/generate-existing', 'ReferensiGajiController::generateFromExisting');
 });
 
 // Master SKPD, Kegiatan & Import

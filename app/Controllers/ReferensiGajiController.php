@@ -47,6 +47,24 @@ class ReferensiGajiController extends BaseController
         ]);
     }
 
+    public function generateFromExisting()
+    {
+        if (! $this->guardAdminOnly()) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
+        }
+
+        $model = new ReferensiGajiModel();
+        $model->ensureSchema();
+        $res = $model->seedFromExistingPegawai();
+
+        AuditLogger::log('REFERENSI_GAJI', 'GENERATE_EXISTING', 'Generate referensi standar gaji dari data pegawai eksisting: ' . $res['created'] . ' item baru, ' . $res['linked'] . ' pegawai terhubung');
+
+        return redirect()->to('/referensi-gaji')->with(
+            'success',
+            'Berhasil memuat dari daftar gaji eksisting: ' . $res['created'] . ' item referensi baru dibuat dan ' . $res['linked'] . ' pegawai dihubungkan.'
+        );
+    }
+
     public function save()
     {
         if (! $this->guardAdminOnly()) {

@@ -529,14 +529,14 @@
             <option value="">-- Pilih Standar Gaji (Opsional / Manual) --</option>
             <?php foreach (($refGajiList ?? []) as $rg): ?>
               <option value="<?= (int) $rg['id'] ?>"
-                      data-gapok="<?= (float) $rg['gapok_default'] ?>"
-                      data-tunjangan="<?= (float) $rg['tunjangan_default'] ?>"
+                      data-gapok="<?= (float) $rg['gapok_referensi'] ?>"
+                      data-tunjangan="<?= (float) $rg['tunjangan_referensi'] ?>"
                       data-min="<?= (float) ($rg['batas_min'] ?? 0) ?>"
                       data-max="<?= (float) ($rg['batas_maks'] ?? 0) ?>"
                       <?= $curRefGajiId === (int) $rg['id'] ? 'selected' : '' ?>>
-                [<?= esc($rg['kode']) ?>] <?= esc($rg['nama_standar']) ?> — Rp <?= number_format((float) $rg['gapok_default'], 0, ',', '.') ?>
-                <?php if ((float) $rg['tunjangan_default'] > 0): ?>
-                  (+Tunj Rp <?= number_format((float) $rg['tunjangan_default'], 0, ',', '.') ?>)
+                [<?= esc($rg['kode_referensi']) ?>] <?= esc($rg['nama_referensi']) ?> — Rp <?= number_format((float) $rg['gapok_referensi'], 0, ',', '.') ?>
+                <?php if ((float) $rg['tunjangan_referensi'] > 0): ?>
+                  (+Tunj Rp <?= number_format((float) $rg['tunjangan_referensi'], 0, ',', '.') ?>)
                 <?php endif; ?>
               </option>
             <?php endforeach; ?>

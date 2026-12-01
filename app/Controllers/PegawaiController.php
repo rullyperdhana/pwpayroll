@@ -245,8 +245,8 @@ class PegawaiController extends BaseController
             // Standar referensi: jika refRow dipilih, paksa nominal server-side untuk non-admin (atau jika belum diisi)
             if ($refRow) {
                 if (! $isAdmin || $gapokVal <= 0) {
-                    $gapokVal = (float) $refRow['gapok_default'];
-                    $tunjVal  = (float) $refRow['tunjangan_default'];
+                    $gapokVal = (float) $refRow['gapok_referensi'];
+                    $tunjVal  = (float) $refRow['tunjangan_referensi'];
                 }
             }
         }

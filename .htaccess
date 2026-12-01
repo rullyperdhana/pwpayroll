@@ -1,10 +1,16 @@
-# PW-PAYROLL Root Security Protection (apabila Document Root mengarah ke folder induk)
+# PW-PAYROLL Root Security Protection & Transparent Public Rewrite
 Options -Indexes
 
-# Blokir akses langsung ke folder sensitif
+# Blokir akses langsung ke folder sensitif & teruskan request publik ke folder public/
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # 1. Blokir akses langsung ke folder internal/sensitif
     RewriteRule ^(\.git|app|writable|vendor|tests|system)(/|$) - [F,L]
+
+    # 2. Teruskan akses root & path aplikasi ke folder public/ secara internal
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
 # Blokir seluruh dotfile (.env, .env.production, .gitignore, dll.)

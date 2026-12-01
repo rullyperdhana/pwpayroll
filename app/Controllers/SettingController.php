@@ -345,33 +345,76 @@ class SettingController extends BaseController
             // Lanjutkan restore meski safety dump gagal
         }
 
+        // Normalisasi collation yang tidak dikenal oleh server target (misal MariaDB utf8mb3_uca1400_ai_ci -> MySQL)
+        try {
+            $availRows = $db->query('SHOW COLLATION')->getResultArray();
+            $availColl = [];
+            foreach ($availRows as $cr) {
+                if (! empty($cr['Collation'])) {
+                    $availColl[strtolower($cr['Collation'])] = true;
+                }
+            }
+            if (! empty($availColl)) {
+                $sqlContent = preg_replace_callback(
+                    '/\b(utf8mb4|utf8mb3|utf8)_[a-z0-9_]+_ci\b/i',
+                    static function ($m) use ($availColl) {
+                        $coll = strtolower($m[0]);
+                        if (isset($availColl[$coll])) {
+                            return $m[0];
+                        }
+                        $charset = strtolower($m[1]);
+                        if ($charset === 'utf8mb4') {
+                            return isset($availColl['utf8mb4_unicode_ci']) ? 'utf8mb4_unicode_ci' : 'utf8mb4_general_ci';
+                        }
+                        if (isset($availColl['utf8mb3_unicode_ci'])) {
+                            return 'utf8mb3_unicode_ci';
+                        }
+                        return isset($availColl['utf8_unicode_ci']) ? 'utf8_unicode_ci' : 'utf8_general_ci';
+                    },
+                    $sqlContent
+                );
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika gagal membaca SHOW COLLATION
+        }
+
         // Eksekusi SQL Restore menggunakan mysqli::multi_query
         $conn = $db->connID;
         if ($conn instanceof \mysqli) {
-            $fullSql = "SET FOREIGN_KEY_CHECKS = 0;\n" . $sqlContent . "\nSET FOREIGN_KEY_CHECKS = 1;";
-            if (! $conn->multi_query($fullSql)) {
-                return redirect()->to('/settings?tab=system')->with('error', 'Restore SQL gagal dimulai: ' . $conn->error);
-            }
-
-            $stmtCount = 0;
-            do {
-                if ($res = $conn->store_result()) {
-                    $res->free();
+            try {
+                $fullSql = "SET FOREIGN_KEY_CHECKS = 0;\n" . $sqlContent . "\nSET FOREIGN_KEY_CHECKS = 1;";
+                if (! $conn->multi_query($fullSql)) {
+                    return redirect()->to('/settings?tab=system')->with('error', 'Restore SQL gagal dimulai: ' . $conn->error);
                 }
-                $stmtCount++;
-                if ($conn->errno) {
-                    $errMsg = $conn->error;
-                    while ($conn->more_results() && $conn->next_result()) {
-                        if ($r = $conn->store_result()) {
-                            $r->free();
-                        }
+
+                $stmtCount = 0;
+                do {
+                    if ($res = $conn->store_result()) {
+                        $res->free();
                     }
-                    $conn->query('SET FOREIGN_KEY_CHECKS = 1');
-                    return redirect()->to('/settings?tab=system')->with('error', "Restore berhenti pada statement ke-{$stmtCount}: {$errMsg}");
-                }
-            } while ($conn->more_results() && $conn->next_result());
+                    $stmtCount++;
+                    if ($conn->errno) {
+                        $errMsg = $conn->error;
+                        while ($conn->more_results() && $conn->next_result()) {
+                            if ($r = $conn->store_result()) {
+                                $r->free();
+                            }
+                        }
+                        @$conn->query('SET FOREIGN_KEY_CHECKS = 1');
+                        return redirect()->to('/settings?tab=system')->with('error', "Restore berhenti pada statement ke-{$stmtCount}: {$errMsg}");
+                    }
+                } while ($conn->more_results() && $conn->next_result());
 
-            $conn->query('SET FOREIGN_KEY_CHECKS = 1');
+                @$conn->query('SET FOREIGN_KEY_CHECKS = 1');
+            } catch (\Throwable $e) {
+                while (@$conn->more_results() && @$conn->next_result()) {
+                    if ($r = @$conn->store_result()) {
+                        $r->free();
+                    }
+                }
+                @$conn->query('SET FOREIGN_KEY_CHECKS = 1');
+                return redirect()->to('/settings?tab=system')->with('error', 'Restore SQL gagal: ' . $e->getMessage());
+            }
         } else {
             return redirect()->to('/settings?tab=system')->with('error', 'Driver database saat ini tidak mendukung multi_query MySQLi untuk restore otomatis.');
         }

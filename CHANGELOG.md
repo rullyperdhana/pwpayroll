@@ -32,6 +32,11 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 - **Halaman Login Dual-Tab (`/login`)**: Satu pintu untuk `Operator / Admin SKPD` dan `Pegawai PPPK-PW`, dilengkapi jam digital WITA *real-time*, deteksi *Caps Lock*, papan pengumuman BPKAD & 4 kartu *highlights* yang dapat diedit dari `/settings?tab=branding`.
 - **Koreksi NIP Resmi, Buku Manual In-App (`/settings?tab=manual`), & Pembaruan GitHub (`/settings?tab=update`)**: Penggabungan seluruh pengaturan sistem ke dalam 6 tab rapi di `/settings`, fitur hapus data uji coba dengan otorisasi PIN dinamis, serta penarikan pembaruan otomatis dari GitHub (Git CLI & Pure-PHP ZIP + Webhook).
 
+#### 5. Referensi Standar Gaji Terpusat, Override SK Individu, & Separator Angka Ribuan
+- **Modul Referensi Standar Gaji (`/referensi-gaji`, Khusus Admin BPKAD & Superadmin)**: Pengelolaan terpusat daftar standar gaji pokok & tunjangan (`ref_standar_gaji`), plafon batas min/maks, kebijakan kunci operator (`allow_sk_individu_operator`), serta tombol **Sync** massal yang memperbarui gaji pegawai mode standar sekaligus menghitung ulang PPh 21 TER & IWP 1% tanpa mengubah pegawai berstatus `SK Individu`.
+- **Metode Penetapan Gaji & Override SK Individu (`/pegawai`)**: Form pegawai kini mendukung pemilihan referensi standar gaji atau mode `SK Kontrak Individu` (wajib nomor SK & validasi plafon), lengkap dengan validasi server-side bagi operator SKPD dan lencana `SK Individu` pada daftar pegawai.
+- **Separator Angka Ribuan Global (`.rupiah-input`)**: Seluruh input nominal rupiah (Form Pegawai, Referensi Gaji, Gaji Bulanan, THR, Gaji-13, Master RKA, Pengaturan) otomatis menampilkan pemisah ribuan titik (`2.500.000`) saat diketik dan dibersihkan otomatis saat form dikirim.
+
 ---
 
 ## [v2.8.0] - 2026-11-08

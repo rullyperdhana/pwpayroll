@@ -1449,11 +1449,26 @@
     </div>
 
     <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-      <!-- Versi 2.4.0 -->
+      <!-- Versi 2.9.0 -->
       <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:1rem; color:var(--text);">Versi 2.4.0</strong>
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.9.0</strong>
           <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+          <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
+        </div>
+        <ul style="margin:0 0 0 16px; padding:0;">
+          <li><strong>Transformasi Tema Sneat &amp; Pagination Otomatis Global</strong>: Antarmuka Sneat Light/Dark Mode dengan font Public Sans, dashboard ApexCharts, serta pagination otomatis untuk tabel &gt; 15 baris.</li>
+          <li><strong>Timeline Pembayaran 12 Bulan &amp; Kuitansi Pemprov Kalsel</strong>: Grid kartu Januari–Desember di <code>/payment</code> dan format kuitansi standar BKU/IWP/2×2 penandatangan.</li>
+          <li><strong>Referensi Standar Gaji Terpusat (<code>/referensi-gaji</code>) &amp; SK Individu</strong>: Kontrol nominal gaji oleh Admin BPKAD/Superadmin, sinkronisasi massal, dan dukungan override SK kontrak individu dengan validasi plafon.</li>
+          <li><strong>Separator Angka Ribuan Global</strong>: Seluruh input nominal gaji, tunjangan, pajak, THR, Gaji-13, dan pagu otomatis memformat titik ribuan (<code>2.500.000</code>) saat diketik.</li>
+        </ul>
+      </div>
+
+      <!-- Versi 2.4.0 -->
+      <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:1rem; color:var(--text);">Versi 2.4.0</strong>
+          <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Auto-Updater</span>
           <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">10 November 2026</span>
         </div>
         <ul style="margin:0 0 0 16px; padding:0;">

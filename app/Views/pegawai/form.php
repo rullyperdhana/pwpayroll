@@ -995,7 +995,9 @@
       emptyOpt.textContent = emptyLabel;
       selectEl.appendChild(emptyOpt);
 
+      var isAdminRole = <?= json_encode((bool) (($isSuper ?? false) || (($currentUser['role'] ?? '') === 'admin'))) ?>;
       var scopedSet = {};
+
       if (scopedArr && scopedArr.length > 0) {
         var grp1 = document.createElement('optgroup');
         grp1.label = 'Unit pada SKPD Terpilih (' + scopedArr.length + ')';
@@ -1008,26 +1010,39 @@
           grp1.appendChild(o);
         });
         selectEl.appendChild(grp1);
+      }
 
-        var grp2 = document.createElement('optgroup');
-        grp2.label = 'Semua Daftar Unit / Lainnya';
-        allArr.forEach(function (v) {
-          if (scopedSet[v.toUpperCase()]) return;
-          var o = document.createElement('option');
-          o.value = v;
-          o.textContent = v;
-          if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
-          grp2.appendChild(o);
-        });
-        selectEl.appendChild(grp2);
-      } else {
-        allArr.forEach(function (v) {
-          var o = document.createElement('option');
-          o.value = v;
-          o.textContent = v;
-          if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
-          selectEl.appendChild(o);
-        });
+      if (isAdminRole) {
+        var extraArr = allArr.filter(function (v) { return !scopedSet[v.toUpperCase()]; });
+        if (extraArr.length > 0) {
+          if (scopedArr && scopedArr.length > 0) {
+            var grp2 = document.createElement('optgroup');
+            grp2.label = 'Unit SKPD Lainnya (Khusus Admin)';
+            extraArr.forEach(function (v) {
+              var o = document.createElement('option');
+              o.value = v;
+              o.textContent = v;
+              if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
+              grp2.appendChild(o);
+            });
+            selectEl.appendChild(grp2);
+          } else {
+            extraArr.forEach(function (v) {
+              var o = document.createElement('option');
+              o.value = v;
+              o.textContent = v;
+              if (curVal && curVal.toUpperCase() === v.toUpperCase()) o.selected = true;
+              selectEl.appendChild(o);
+            });
+          }
+        }
+      } else if (curVal && !scopedSet[curVal.toUpperCase()]) {
+        // Pertahankan nilai eksisting pegawai jika belum terindeks di SKPD ini
+        var keepOpt = document.createElement('option');
+        keepOpt.value = curVal;
+        keepOpt.textContent = curVal;
+        keepOpt.selected = true;
+        selectEl.appendChild(keepOpt);
       }
 
       if (ssInstances[selectEl.id]) {

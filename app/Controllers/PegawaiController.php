@@ -164,6 +164,32 @@ class PegawaiController extends BaseController
 
         $skpdRow     = $skpdModel->find($idskpd);
         $namaSkpd    = $skpdRow['nama_skpd'] ?? '';
+        $isAdminRole = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+
+        // Kunci UPT & Satker agar Operator SKPD tidak dapat memindahkan pegawai ke unit SKPD lain
+        $uptPost    = trim((string) $this->request->getPost('upt'));
+        $satkerPost = trim((string) $this->request->getPost('satker'));
+        if (! $isAdminRole) {
+            $dbCheck = \Config\Database::connect();
+            if ($uptPost !== '' && strcasecmp($uptPost, trim((string) ($existing['upt'] ?? ''))) !== 0) {
+                $allowedUpt = (int) $dbCheck->query(
+                    "SELECT COUNT(*) AS c FROM pegawai_pw WHERE idskpd = ? AND UPPER(TRIM(upt)) = UPPER(?)",
+                    [$idskpd, $uptPost]
+                )->getRow()->c;
+                if ($allowedUpt === 0) {
+                    return redirect()->back()->withInput()->with('error', 'UPT / Bidang / Cabang Dinas yang dipilih bukan bagian dari SKPD Anda. Pemindahan lintas SKPD hanya dapat dilakukan oleh Admin.');
+                }
+            }
+            if ($satkerPost !== '' && strcasecmp($satkerPost, trim((string) ($existing['satker'] ?? ''))) !== 0) {
+                $allowedSat = (int) $dbCheck->query(
+                    "SELECT COUNT(*) AS c FROM pegawai_pw WHERE idskpd = ? AND UPPER(TRIM(satker)) = UPPER(?)",
+                    [$idskpd, $satkerPost]
+                )->getRow()->c;
+                if ($allowedSat === 0) {
+                    return redirect()->back()->withInput()->with('error', 'Satuan Kerja (Satker) yang dipilih bukan bagian dari SKPD Anda. Pemindahan lintas SKPD hanya dapat dilakukan oleh Admin.');
+                }
+            }
+        }
         $statusAktif = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
         $sumberDana  = trim((string) $this->request->getPost('sumber_dana'));
         if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
@@ -1819,12 +1845,29 @@ class PegawaiController extends BaseController
         }
         ksort($pendMap);
 
+        $isAdminOpt  = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+        $scopedSid   = (int) ($currentPegawai['idskpd'] ?? $this->userSkpdId);
+        $uptFinal    = $isAdminOpt ? array_values($uptMap) : ($uptBySkpd[$scopedSid] ?? []);
+        $satkerFinal = $isAdminOpt ? array_values($satkerMap) : ($satkerBySkpd[$scopedSid] ?? []);
+        if (! $isAdminOpt && ! empty($currentPegawai['upt'])) {
+            $cu = trim((string) $currentPegawai['upt']);
+            if ($cu !== '' && ! in_array($cu, $uptFinal, true)) {
+                $uptFinal[] = $cu;
+            }
+        }
+        if (! $isAdminOpt && ! empty($currentPegawai['satker'])) {
+            $cs = trim((string) $currentPegawai['satker']);
+            if ($cs !== '' && ! in_array($cs, $satkerFinal, true)) {
+                $satkerFinal[] = $cs;
+            }
+        }
+
         return [
             'jabatanList'      => array_values($jabMap),
             'jenisJabatanList' => array_values($jjMap),
-            'uptList'          => array_values($uptMap),
+            'uptList'          => $uptFinal,
             'uptBySkpd'        => $uptBySkpd,
-            'satkerList'       => array_values($satkerMap),
+            'satkerList'       => $satkerFinal,
             'satkerBySkpd'     => $satkerBySkpd,
             'pendidikanList'   => array_values($pendMap),
         ];

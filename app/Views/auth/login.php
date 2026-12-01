@@ -461,9 +461,6 @@
           </form>
 
           <div style="border-top:1px solid var(--border); margin-top:16px; padding-top:14px; display:flex; flex-direction:column; gap:8px;">
-            <a href="<?= site_url('aktivasi-rekening') ?>" class="btn btn-secondary" style="width:100%; justify-content:center; font-size:0.83rem; font-weight:700;">
-              <i class="bi bi-bank2" style="color:var(--primary);"></i> Aktivasi &amp; Ubah Rekening Bank Kalsel
-            </a>
             <div style="text-align:center; font-size:0.8rem; color:var(--text-2); margin-top:2px;">
               <a href="<?= site_url('verify-slip') ?>"><i class="bi bi-qr-code-scan"></i> Verifikasi Keaslian Slip Gaji / SKP QR</a>
             </div>

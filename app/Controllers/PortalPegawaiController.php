@@ -313,40 +313,18 @@ class PortalPegawaiController extends BaseController
      */
     public function rekening()
     {
-        if (! $this->session->get('portal_logged_in')) {
-            return redirect()->to('/portal-pegawai')->with('error', 'Silakan masuk terlebih dahulu.');
-        }
-
-        $empId = (int) $this->session->get('portal_emp_id');
-        $db    = \Config\Database::connect();
-
-        $emp = $db->table('pegawai_pw p')
-            ->select('p.*, s.nama_skpd')
-            ->join('skpd s', 's.id_skpd = p.idskpd', 'left')
-            ->where('p.id', $empId)
-            ->get()
-            ->getRowArray();
-
-        if (! $emp) {
-            return redirect()->to('/portal-pegawai')->with('error', 'Data pegawai tidak ditemukan.');
-        }
-
-        $submModel   = new BankAccountSubmissionModel();
-        $submissions = $submModel->getRecentByEmployee($empId, 10);
-        $pending     = $submModel->where('employee_id', $empId)->where('status', 'pending')->first();
-
-        return view('portal/rekening', [
-            'title'       => 'Pembaruan & Riwayat Rekening Bank Kalsel — ' . $emp['nama'],
-            'emp'         => $emp,
-            'submissions' => $submissions,
-            'pending'     => $pending,
-        ]);
+        return redirect()->to('/portal-pegawai/dashboard')->with('error', 'Fitur pembaruan rekening mandiri oleh pegawai telah dinonaktifkan. Perubahan rekening hanya dapat dilakukan melalui Operator SKPD / Admin BPKAD.');
     }
 
     /**
-     * Simpan Pengajuan Rekening Bank dari Portal Mandiri (Skema 3).
+     * Simpan Pengajuan Rekening Bank dari Portal Mandiri (Dinonaktifkan).
      */
     public function saveRekening()
+    {
+        return redirect()->to('/portal-pegawai/dashboard')->with('error', 'Fitur pembaruan rekening mandiri oleh pegawai telah dinonaktifkan.');
+    }
+
+    private function _disabledSaveRekening()
     {
         if (! $this->session->get('portal_logged_in')) {
             return redirect()->to('/portal-pegawai')->with('error', 'Sesi Anda telah berakhir.');

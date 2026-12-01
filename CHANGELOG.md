@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.12.0] - 2026-12-01
+
+### 🔒 Penonaktifan Update Rekening Mandiri oleh Pribadi Pegawai
+- Menghapus akses dan tombol **Aktivasi & Ubah Rekening Bank Kalsel Mandiri** dari halaman Login, Portal Login, dan Dashboard Portal Pegawai.
+- Mengunci endpoint `/aktivasi-rekening` dan `/portal-pegawai/rekening` agar perubahan rekening Bank Kalsel sepenuhnya hanya melalui **Operator SKPD / Admin BPKAD**.
+
+---
+
 ## [v2.11.0] - 2026-12-01
 
 ### 🗄️ Restore Database Mandiri, Penguncian UPT/Satker SKPD, & Koreksi Audit Trail Gaji

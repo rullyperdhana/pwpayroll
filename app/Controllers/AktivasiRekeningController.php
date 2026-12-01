@@ -16,6 +16,11 @@ class AktivasiRekeningController extends BaseController
      */
     public function index()
     {
+        return redirect()->to('/login')->with('error', 'Fitur aktivasi/update rekening mandiri oleh pegawai telah dinonaktifkan. Hubungi Operator SKPD / Admin BPKAD untuk pembaruan rekening.');
+    }
+
+    private function _disabledIndex()
+    {
         $skpdModel = new SkpdModel();
         $skpdList  = $skpdModel->getOrderedForDropdown();
 
@@ -44,6 +49,14 @@ class AktivasiRekeningController extends BaseController
      * Endpoint Verifikasi Identitas Pegawai (NIP, NIK 16 Digit, dan Unit Kerja SKPD).
      */
     public function verifyIdentity()
+    {
+        return $this->response->setStatusCode(403)->setJSON([
+            'success' => false,
+            'message' => 'Fitur aktivasi/update rekening mandiri oleh pegawai telah dinonaktifkan.',
+        ]);
+    }
+
+    private function _disabledVerifyIdentity()
     {
         $nip    = preg_replace('/\D/', '', (string) $this->request->getPost('nip'));
         $nik    = preg_replace('/\D/', '', (string) $this->request->getPost('nik'));
@@ -171,6 +184,14 @@ class AktivasiRekeningController extends BaseController
      * Simpan Pengajuan Aktivasi / Perubahan Rekening Bank (Skema 3: Model Hibrida / Cerdas).
      */
     public function save()
+    {
+        return $this->response->setStatusCode(403)->setJSON([
+            'success' => false,
+            'message' => 'Fitur aktivasi/update rekening mandiri oleh pegawai telah dinonaktifkan.',
+        ]);
+    }
+
+    private function _disabledSave()
     {
         $employeeId = (int) $this->request->getPost('employee_id');
         $nip        = preg_replace('/\D/', '', (string) $this->request->getPost('nip'));

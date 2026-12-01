@@ -31,9 +31,6 @@
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="<?= site_url('portal-pegawai/rekening') ?>" class="btn btn-secondary">
-          <i class="bi bi-bank2"></i> Rekening Bank &amp; Kontak
-        </a>
         <a href="<?= site_url('portal-pegawai/skp') ?>" target="_blank" class="btn btn-primary">
           <i class="bi bi-file-earmark-medical"></i> Cetak SKP
         </a>
@@ -66,10 +63,8 @@
           <div style="font-size:0.74rem; color:var(--text-3); text-transform:uppercase; font-weight:700;">Rekening Penerima &amp; Pajak</div>
           <div style="font-weight:700; margin-top:2px;"><?= esc($emp['nama_bank'] ?: 'BANK KALSEL') ?> — <code><?= esc($emp['no_rekening'] ?: 'Belum terdaftar') ?></code></div>
           <div style="font-size:0.82rem; color:var(--text-2);">PTKP: <strong><?= esc($emp['status_ptkp'] ?? 'TK/0') ?></strong> &middot; Status: <strong><?= esc($emp['status_aktif'] ?? 'Aktif') ?></strong></div>
-          <div style="margin-top:6px;">
-            <a href="<?= site_url('portal-pegawai/rekening') ?>" style="font-size:0.75rem; color:var(--accent); text-decoration:none; font-weight:700;">
-              <i class="bi bi-pencil-square"></i> <?= empty($emp['no_rekening']) ? 'Aktivasi Rekening Sekarang &rarr;' : 'Ubah Rekening / No. HP &rarr;' ?>
-            </a>
+          <div style="margin-top:6px; font-size:0.73rem; color:var(--text-3);">
+            <i class="bi bi-shield-lock"></i> Perubahan rekening hanya melalui Operator SKPD / Admin BPKAD.
           </div>
         </div>
         <div style="background:var(--accent-soft); padding:12px 16px; border-radius:var(--radius-sm); min-width:0; overflow:hidden;">

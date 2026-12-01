@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.15.2] - 2026-12-02
+
+### 🎨 Akses Domain Root Langsung & Penegasan Hierarki Sidebar
+- **Akses Langsung Domain Root ([`.htaccess`](.htaccess), [`index.php`](index.php))**: Menambahkan rewrite internal ke `public/` pada `.htaccess` root serta fallback `index.php` sehingga akses domain utama langsung menuju halaman login tanpa perlu mengetik `/public/login`.
+- **Penegasan Kategori & Submenu Sidebar ([app.css](public/assets/css/app.css))**: Header kategori (`.menu-category`) diberi blok beraksen kiri dan submenu (`.nav-item`) dibuat menjorok dengan garis pandu vertikal agar hierarki menu lebih jelas.
+
+---
+
 ## [v2.15.0] - 2026-12-01
 
 ### 🔐 Security Hardening Audit & Proteksi Deployment Produksi

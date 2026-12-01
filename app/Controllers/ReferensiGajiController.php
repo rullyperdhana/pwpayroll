@@ -221,9 +221,11 @@ class ReferensiGajiController extends BaseController
                 (string) ($r['status_ptkp'] ?: 'TK/0'),
                 (float) ($r['potongan'] ?? 0)
             );
+            $tmtSync = trim((string) $this->request->getPost('tmt_gaji')) ?: date('Y-m-01');
             $newVals = [
                 'ref_gaji_id' => $id,
                 'metode_gaji' => 'standar',
+                'tmt_gaji'    => $tmtSync,
                 'gapok'       => $gapok,
                 'tunjangan'   => $tunj,
                 'pajak'       => $calc['pajak'],

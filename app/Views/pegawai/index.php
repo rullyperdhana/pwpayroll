@@ -225,6 +225,9 @@
                   <i class="bi bi-file-earmark-text"></i> SK Individu
                 </span>
               <?php endif; ?>
+              <?php if (! empty($p['tmt_gaji'])): ?>
+                <div style="font-size:0.7rem; color:var(--text-3); margin-top:2px;">TMT: <?= esc(date('d/m/Y', strtotime($p['tmt_gaji']))) ?></div>
+              <?php endif; ?>
             </td>
             <td class="text-right" style="color:var(--error);">
               <div><?= rupiah($pot) ?></div>

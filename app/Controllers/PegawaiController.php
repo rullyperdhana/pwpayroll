@@ -306,6 +306,7 @@ class PegawaiController extends BaseController
             'ref_gaji_id'   => $refGajiId > 0 ? $refGajiId : null,
             'metode_gaji'   => $metodeGaji,
             'no_sk_gaji'    => $metodeGaji === 'sk_individu' ? ($noSkGaji ?: null) : null,
+            'tmt_gaji'      => $this->request->getPost('tmt_gaji') ?: null,
             'catatan_gaji'  => $catatanGaji ?: null,
             'gapok'         => $gapokVal,
             'tunjangan'     => $tunjVal,

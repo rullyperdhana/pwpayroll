@@ -67,6 +67,9 @@ class ReferensiGajiModel extends Model
         if (! in_array('catatan_gaji', $cols, true)) {
             $this->db->query("ALTER TABLE `pegawai_pw` ADD COLUMN `catatan_gaji` VARCHAR(255) NULL DEFAULT NULL AFTER `no_sk_gaji`");
         }
+        if (! in_array('tmt_gaji', $cols, true)) {
+            $this->db->query("ALTER TABLE `pegawai_pw` ADD COLUMN `tmt_gaji` DATE NULL DEFAULT NULL AFTER `no_sk_gaji`");
+        }
 
         $this->db->query("
             CREATE TABLE IF NOT EXISTS `pegawai_gaji_logs` (
@@ -89,6 +92,7 @@ class ReferensiGajiModel extends Model
               `ref_gaji_id_lama` INT DEFAULT NULL,
               `ref_gaji_id_baru` INT DEFAULT NULL,
               `no_sk_gaji` VARCHAR(120) DEFAULT NULL,
+              `tmt_gaji` DATE DEFAULT NULL,
               `alasan_perubahan` VARCHAR(255) DEFAULT NULL,
               `sumber_aksi` VARCHAR(30) NOT NULL DEFAULT 'FORM_PEGAWAI',
               `changed_by` INT DEFAULT NULL,
@@ -98,6 +102,11 @@ class ReferensiGajiModel extends Model
               KEY `idx_pegawai_gaji_log` (`pegawai_id`, `created_at`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         ");
+
+        $logCols = array_map('strtolower', $this->db->getFieldNames('pegawai_gaji_logs'));
+        if (! in_array('tmt_gaji', $logCols, true)) {
+            $this->db->query("ALTER TABLE `pegawai_gaji_logs` ADD COLUMN `tmt_gaji` DATE NULL DEFAULT NULL AFTER `no_sk_gaji`");
+        }
 
         // Hapus otomatis seed dummy lama (STD-GOL-*) jika belum ada pegawai yang terhubung
         $cnt = (int) $this->db->table('ref_standar_gaji')->countAllResults();
@@ -253,10 +262,12 @@ class ReferensiGajiModel extends Model
         $rfNew  = ! empty($newRow['ref_gaji_id']) ? (int) $newRow['ref_gaji_id'] : null;
         $skOld  = trim((string) ($oldRow['no_sk_gaji'] ?? ''));
         $skNew  = trim((string) ($newRow['no_sk_gaji'] ?? ''));
+        $tmtOld = trim((string) ($oldRow['tmt_gaji'] ?? ''));
+        $tmtNew = trim((string) ($newRow['tmt_gaji'] ?? ($meta['tmt_gaji'] ?? '')));
 
         $hasChanged = $isNew
             ? ($gpNew > 0 || $tjNew > 0)
-            : ($gpOld !== $gpNew || $tjOld !== $tjNew || $pjOld !== $pjNew || $iwOld !== $iwNew || $ptOld !== $ptNew || $mtOld !== $mtNew || $rfOld !== $rfNew || $skOld !== $skNew);
+            : ($gpOld !== $gpNew || $tjOld !== $tjNew || $pjOld !== $pjNew || $iwOld !== $iwNew || $ptOld !== $ptNew || $mtOld !== $mtNew || $rfOld !== $rfNew || $skOld !== $skNew || $tmtOld !== $tmtNew);
 
         if (! $hasChanged) {
             return;
@@ -286,6 +297,7 @@ class ReferensiGajiModel extends Model
             'ref_gaji_id_lama' => $isNew ? null : $rfOld,
             'ref_gaji_id_baru' => $rfNew,
             'no_sk_gaji'       => $skNew !== '' ? $skNew : null,
+            'tmt_gaji'         => $tmtNew !== '' ? $tmtNew : null,
             'alasan_perubahan' => trim((string) ($meta['alasan_perubahan'] ?? ($isNew ? 'Penetapan gaji awal pegawai' : 'Pembaruan komponen gaji'))),
             'sumber_aksi'      => (string) ($meta['sumber_aksi'] ?? ($isNew ? 'INISIALISASI' : 'FORM_PEGAWAI')),
             'changed_by'       => ! empty($meta['changed_by']) ? (int) $meta['changed_by'] : null,

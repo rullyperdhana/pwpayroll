@@ -496,6 +496,7 @@
       $curMetodeGaji = old('metode_gaji', $p['metode_gaji'] ?? 'standar');
       $curRefGajiId  = (int) old('ref_gaji_id', $p['ref_gaji_id'] ?? 0);
       $curNoSkGaji   = old('no_sk_gaji', $p['no_sk_gaji'] ?? '');
+      $curTmtGaji    = old('tmt_gaji', $p['tmt_gaji'] ?? '');
       $curCatGaji    = old('catatan_gaji', $p['catatan_gaji'] ?? '');
       $canCustom     = (bool) ($canEditCustomGaji ?? true);
       $isLockedStd   = ! $canCustom && $curMetodeGaji !== 'sk_individu';
@@ -556,14 +557,19 @@
         </div>
       </div>
 
-      <div id="wrap_sk_individu" class="grid-2" style="<?= $curMetodeGaji === 'sk_individu' ? '' : 'display:none;' ?>; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+      <div class="grid-3" style="margin-top:10px;">
         <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">TMT Berlaku Gaji</label>
+          <input type="date" name="tmt_gaji" id="f_tmt_gaji" class="form-control" value="<?= esc($curTmtGaji) ?>" <?= ! $canCustom && $curMetodeGaji !== 'sk_individu' ? 'readonly' : '' ?>>
+          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">Acuan tanggal mulai berlaku gaji/SK untuk rapel &amp; audit periode</div>
+        </div>
+        <div id="wrap_sk_individu" class="form-group" style="margin-bottom:0; <?= $curMetodeGaji === 'sk_individu' ? '' : 'display:none;' ?>">
           <label class="form-label">Nomor SK Kontrak Individu <span style="color:var(--error);">*</span></label>
           <input type="text" name="no_sk_gaji" id="f_no_sk_gaji" class="form-control" value="<?= esc($curNoSkGaji) ?>" placeholder="Contoh: 800/125/SK-PW/2026" <?= ! $canCustom ? 'readonly' : '' ?>>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Catatan / Alasan Perbedaan Nominal</label>
-          <input type="text" name="catatan_gaji" id="f_catatan_gaji" class="form-control" value="<?= esc($curCatGaji) ?>" placeholder="Contoh: Penugasan khusus / SK Kontrak Awal" <?= ! $canCustom ? 'readonly' : '' ?>>
+          <label class="form-label">Catatan Dasar Penetapan / SK</label>
+          <input type="text" name="catatan_gaji" id="f_catatan_gaji" class="form-control" value="<?= esc($curCatGaji) ?>" placeholder="Contoh: Penyesuaian SK Kontrak / Rapel">
         </div>
       </div>
     </div>
@@ -685,6 +691,9 @@
                 </td>
                 <td style="font-size:0.79rem;">
                   <div><?= esc($gh['alasan_perubahan'] ?: '-') ?></div>
+                  <?php if (! empty($gh['tmt_gaji'])): ?>
+                    <div style="font-size:0.72rem; color:var(--success); font-weight:600;">TMT Berlaku: <?= esc(date('d/m/Y', strtotime($gh['tmt_gaji']))) ?></div>
+                  <?php endif; ?>
                   <?php if (! empty($gh['no_sk_gaji'])): ?>
                     <div style="font-size:0.72rem; color:var(--accent);">No. SK: <?= esc($gh['no_sk_gaji']) ?></div>
                   <?php endif; ?>
@@ -1260,7 +1269,7 @@
       var refObj = getSelectedRefObj();
 
       if (wrapSkEl) {
-        wrapSkEl.style.display = metode === 'sk_individu' ? 'grid' : 'none';
+        wrapSkEl.style.display = metode === 'sk_individu' ? 'block' : 'none';
       }
       if (noSkEl) {
         noSkEl.required = (metode === 'sk_individu');

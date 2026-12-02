@@ -64,10 +64,10 @@ class MasterController extends BaseController
 
         $grandRealisasi = 0.0;
         foreach ($res['tree'] as &$group) {
-            $pId          = (int) ($group['parent']['id_skpd'] ?? 0);
+            $pId          = (int) ($group['id_skpd'] ?? 0);
             $childrenReal = 0.0;
-            foreach ($group['children'] as $c) {
-                $childrenReal += (float) ($realisasiMap[(int) $c['id_skpd']] ?? 0);
+            foreach (($group['children'] ?? []) as $c) {
+                $childrenReal += (float) ($realisasiMap[(int) ($c['id_skpd'] ?? 0)] ?? 0);
             }
             $group['children_realisasi'] = $childrenReal;
             $grandRealisasi += (float) ($realisasiMap[$pId] ?? 0) + $childrenReal;

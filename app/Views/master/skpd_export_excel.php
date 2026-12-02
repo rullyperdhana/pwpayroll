@@ -40,9 +40,9 @@
     </thead>
     <tbody>
       <?php $no = 1; foreach ($tree as $group):
-        $p     = $group['parent'];
-        $kids  = $group['children'];
-        $pId   = (int) $p['id_skpd'];
+        $p     = $group;
+        $kids  = $group['children'] ?? [];
+        $pId   = (int) ($p['id_skpd'] ?? 0);
         $pReal = (float) ($realisasiMap[$pId] ?? 0) + (float) ($group['children_realisasi'] ?? 0);
       ?>
         <tr style="background:#F8FAFC; font-weight:bold;">

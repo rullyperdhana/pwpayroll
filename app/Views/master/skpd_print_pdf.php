@@ -182,9 +182,9 @@
       </thead>
       <tbody>
         <?php $no = 1; foreach ($tree as $group):
-          $p    = $group['parent'];
-          $kids = $group['children'];
-          $pId  = (int) $p['id_skpd'];
+          $p    = $group;
+          $kids = $group['children'] ?? [];
+          $pId  = (int) ($p['id_skpd'] ?? 0);
           $pReal = (float) ($realisasiMap[$pId] ?? 0);
         ?>
           <tr class="row-induk">

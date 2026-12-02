@@ -353,8 +353,8 @@
             </div>
             <div class="form-group">
               <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Unggah Berkas SK Pensiun</label>
-              <input type="file" name="file_sk_pensiun" id="mut_file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
-              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks 10 MB)</div>
+              <input type="file" name="file_sk_pensiun" id="mut_file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png" onchange="if(this.files[0] && this.files[0].size > 2*1024*1024){ alert('Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.'); this.value=''; }">
+              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks <strong>2 MB</strong>)</div>
             </div>
           </div>
           <div id="mut_existing_file" style="display:none; font-size:0.76rem; margin-top:4px; padding:6px 10px; background:#fff; border:1px solid #fca5a5; border-radius:4px;"></div>

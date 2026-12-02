@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.19.1] - 2026-12-03
+
+### 📤 Progres & Notifikasi Upload SK Pensiun (`/mutasi`) + Batas Maksimal 2 MB
+- **Progres Bar & Notifikasi Real-Time (`/mutasi`)**: Saat menyimpan perubahan data dan/atau mengunggah berkas SK Pensiun di halaman `/mutasi`, sistem menampilkan validasi berkas instan, progres unggah (`0%–100%`) secara *real-time*, serta notifikasi status berhasil/gagal yang jelas sebelum halaman dimuat ulang otomatis.
+- **Batas Maksimal Upload SK Pensiun 2 MB**: Memperketat batas unggah berkas SK Pensiun menjadi **maksimal 2 MB** di sisi klien (validasi langsung saat memilih file) maupun di sisi server (`PegawaiController::processMutasi` dan `save`), termasuk penanganan error PHP `UPLOAD_ERR_INI_SIZE`.
+
+---
+
 ## [v2.19.0] - 2026-12-03
 
 ### 🛡️ Penguatan Tata Kelola, Anti-Ganda Gaji & Format Cetak

@@ -214,16 +214,22 @@ class PegawaiController extends BaseController
             $tglNonaktif = date('Y-m-d');
         }
 
-        // Upload berkas SK Pensiun jika diunggah
+        // Upload berkas SK Pensiun jika diunggah (Maks 2 MB)
         $uploadedSkPensiun = null;
         $fileSk = $this->request->getFile('file_sk_pensiun');
-        if ($fileSk && $fileSk->isValid() && ! $fileSk->hasMoved()) {
+        if ($fileSk && $fileSk->getError() !== UPLOAD_ERR_NO_FILE) {
+            if ($fileSk->getError() === UPLOAD_ERR_INI_SIZE || $fileSk->getError() === UPLOAD_ERR_FORM_SIZE) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.');
+            }
+            if (! $fileSk->isValid() || $fileSk->hasMoved()) {
+                return redirect()->back()->withInput()->with('error', 'Gagal mengunggah berkas SK Pensiun: ' . $fileSk->getErrorString());
+            }
             $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
             if (! in_array($fileSk->getMimeType(), $allowedMimes, true)) {
                 return redirect()->back()->withInput()->with('error', 'Format berkas SK Pensiun tidak valid. Harap gunakan format PDF, JPG, atau PNG.');
             }
-            if ($fileSk->getSizeByUnit('mb') > 10) {
-                return redirect()->back()->withInput()->with('error', 'Ukuran berkas SK Pensiun melebihi 10 MB.');
+            if ($fileSk->getSize() > 2 * 1024 * 1024) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.');
             }
             $uploadDir = FCPATH . 'uploads/sk_pensiun/';
             if (! is_dir($uploadDir)) {
@@ -704,8 +710,25 @@ class PegawaiController extends BaseController
      */
     public function processMutasi()
     {
+        $isAjax  = $this->request->isAJAX();
+        $respond = function (bool $ok, string $msg, ?string $redirectTo = null) use ($isAjax) {
+            if ($isAjax) {
+                if ($ok) {
+                    $this->session->setFlashdata('success', $msg);
+                }
+                return $this->response->setJSON([
+                    'success'    => $ok,
+                    'message'    => $msg,
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash(),
+                ]);
+            }
+            $redir = $redirectTo ? redirect()->to($redirectTo) : redirect()->back();
+            return $redir->with($ok ? 'success' : 'error', $msg);
+        };
+
         if (! $this->can('create', 'mutasi')) {
-            return redirect()->to('/mutasi')->with('error', 'Akses ditolak: Anda tidak memiliki izin memproses mutasi pegawai.');
+            return $respond(false, 'Akses ditolak: Anda tidak memiliki izin memproses mutasi pegawai.', '/mutasi');
         }
 
         $pegId        = (int) $this->request->getPost('pegawai_id');
@@ -722,7 +745,7 @@ class PegawaiController extends BaseController
         $pegModel = new PegawaiModel();
         $peg      = $pegModel->find($pegId);
         if (! $peg || ! $this->canAccessSkpd((int) $peg['idskpd'])) {
-            return redirect()->back()->with('error', 'Pegawai tidak ditemukan atau di luar akses SKPD Anda.');
+            return $respond(false, 'Pegawai tidak ditemukan atau di luar akses SKPD Anda.');
         }
 
         $dariSkpdId       = (int) $peg['idskpd'];
@@ -735,19 +758,25 @@ class PegawaiController extends BaseController
             ? ($statusSebelum !== 'Aktif')
             : ($statusSebelum !== 'Aktif' && $statusBaru === 'Aktif');
         if ($akanAktifKembali && ! $isSuperadminOnly) {
-            return redirect()->back()->with('error', 'Akses ditolak: Mengaktifkan kembali pegawai yang berstatus "' . $statusSebelum . '" hanya dapat dilakukan oleh Superadmin.');
+            return $respond(false, 'Akses ditolak: Mengaktifkan kembali pegawai yang berstatus "' . $statusSebelum . '" hanya dapat dilakukan oleh Superadmin.');
         }
 
-        // Upload berkas SK Pensiun jika diunggah
+        // Upload berkas SK Pensiun jika diunggah (Maks 2 MB)
         $fileSkName = null;
         $fileSk = $this->request->getFile('file_sk_pensiun');
-        if ($fileSk && $fileSk->isValid() && ! $fileSk->hasMoved()) {
+        if ($fileSk && $fileSk->getError() !== UPLOAD_ERR_NO_FILE) {
+            if ($fileSk->getError() === UPLOAD_ERR_INI_SIZE || $fileSk->getError() === UPLOAD_ERR_FORM_SIZE) {
+                return $respond(false, 'Ukuran berkas SK Pensiun melebihi batas maksimal (2 MB).');
+            }
+            if (! $fileSk->isValid() || $fileSk->hasMoved()) {
+                return $respond(false, 'Gagal mengunggah berkas SK Pensiun: ' . $fileSk->getErrorString());
+            }
             $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
             if (! in_array($fileSk->getMimeType(), $allowedMimes, true)) {
-                return redirect()->back()->with('error', 'Format berkas SK Pensiun tidak didukung. Harap unggah file PDF, JPG, atau PNG.');
+                return $respond(false, 'Format berkas SK Pensiun tidak didukung. Harap unggah file PDF, JPG, atau PNG.');
             }
-            if ($fileSk->getSizeByUnit('mb') > 10) {
-                return redirect()->back()->with('error', 'Ukuran berkas SK Pensiun melebihi batas maksimal (10 MB).');
+            if ($fileSk->getSize() > 2 * 1024 * 1024) {
+                return $respond(false, 'Ukuran berkas SK Pensiun melebihi batas maksimal (2 MB).');
             }
             $uploadDir = FCPATH . 'uploads/sk_pensiun/';
             if (! is_dir($uploadDir)) {
@@ -762,11 +791,11 @@ class PegawaiController extends BaseController
 
         if ($jenis === 'Mutasi SKPD') {
             if ($keSkpdId <= 0 || $keSkpdId === $dariSkpdId) {
-                return redirect()->back()->with('error', 'Pilih SKPD / Unit Kerja tujuan yang berbeda dari SKPD asal.');
+                return $respond(false, 'Pilih SKPD / Unit Kerja tujuan yang berbeda dari SKPD asal.');
             }
             $skpdTujuan = $skpdModel->find($keSkpdId);
             if (! $skpdTujuan) {
-                return redirect()->back()->with('error', 'SKPD tujuan tidak ditemukan.');
+                return $respond(false, 'SKPD tujuan tidak ditemukan.');
             }
             $updateData['idskpd']       = $keSkpdId;
             $updateData['skpd']         = $skpdTujuan['nama_skpd'];
@@ -824,7 +853,10 @@ class PegawaiController extends BaseController
             ['idskpd' => $keSkpdId, 'status_aktif' => $statusBaru, 'no_sk' => $noSk, 'file_sk' => $fileSkName]
         );
 
-        return redirect()->back()->with('success', "Perubahan mutasi/status pegawai {$peg['nama']} berhasil disimpan dan tercatat dalam riwayat.");
+        $successMsg = "Perubahan status pegawai {$peg['nama']} ({$statusSebelum} → {$statusBaru}) berhasil disimpan"
+            . ($fileSkName ? " beserta berkas SK Pensiun ({$fileSkName})." : " dan tercatat dalam riwayat.");
+
+        return $respond(true, $successMsg);
     }
 
     /**

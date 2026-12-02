@@ -397,8 +397,8 @@
         </div>
       </div>
       <div class="form-group" style="margin-top:8px;">
-        <label class="form-label" style="color:#7f1d1d;">Unggah Berkas SK Pensiun (PDF, JPG, PNG — Maks. 10MB)</label>
-        <input type="file" name="file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+        <label class="form-label" style="color:#7f1d1d;">Unggah Berkas SK Pensiun (PDF, JPG, PNG — Maks. 2 MB)</label>
+        <input type="file" name="file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png" onchange="if(this.files[0] && this.files[0].size > 2*1024*1024){ alert('Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.'); this.value=''; }">
         <?php if (! empty($p['file_sk_pensiun'])): ?>
           <div style="margin-top:6px; font-size:0.8rem;">
             <span style="color:#059669;"><i class="bi bi-file-earmark-check-fill"></i> Berkas SK telah tersimpan: <strong><?= esc($p['file_sk_pensiun']) ?></strong></span>

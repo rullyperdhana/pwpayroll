@@ -157,7 +157,7 @@
 <!-- Modal Mutasi SKPD / Penetapan Pensiun -->
 <div class="modal-backdrop" id="mutasiModal">
   <div class="modal-box" style="max-width:560px;">
-    <form action="<?= site_url('pegawai/mutasi') ?>" method="post" enctype="multipart/form-data">
+    <form id="mutasiForm" action="<?= site_url('pegawai/mutasi') ?>" method="post" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="pegawai_id" id="mut_id" value="0">
       <div class="modal-header">
@@ -224,7 +224,8 @@
             <div class="form-group">
               <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Unggah Berkas SK Pensiun</label>
               <input type="file" name="file_sk_pensiun" id="mut_file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
-              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks 10 MB)</div>
+              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks <strong>2 MB</strong>)</div>
+              <div id="mut_file_feedback" style="display:none; font-size:0.74rem; margin-top:5px; padding:5px 8px; border-radius:5px;"></div>
             </div>
           </div>
           <div id="mut_existing_file" style="display:none; font-size:0.76rem; margin-top:4px; padding:6px 10px; background:#fff; border:1px solid #fca5a5; border-radius:4px;"></div>
@@ -251,10 +252,22 @@
           <label class="form-label">Keterangan / Catatan Alasan</label>
           <input type="text" name="keterangan" id="mut_keterangan" class="form-control" placeholder="Catatan alasan pensiun / mutasi / pemberhentian...">
         </div>
+
+        <!-- Panel Progres & Notifikasi Perubahan Data / Upload SK Pensiun -->
+        <div id="mut_progress_wrap" style="display:none; margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid #BFDBFE; background:#EFF6FF;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700; color:#1E40AF; margin-bottom:6px;">
+            <span id="mut_progress_label"><i class="bi bi-cloud-arrow-up-fill"></i> Mengunggah berkas &amp; menyimpan perubahan...</span>
+            <span id="mut_progress_pct">0%</span>
+          </div>
+          <div style="width:100%; height:8px; background:#DBEAFE; border-radius:999px; overflow:hidden;">
+            <div id="mut_progress_bar" style="width:0%; height:100%; background:#2563EB; transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div id="mut_result_alert" style="display:none; margin-top:12px; padding:10px 14px; border-radius:8px; font-size:0.82rem; font-weight:600;"></div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
+        <button type="button" class="btn btn-secondary" id="mut_cancel_btn" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary" id="mut_submit_btn"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
       </div>
     </form>
   </div>
@@ -263,6 +276,8 @@
 
 <?= $this->section('scripts') ?>
 <script>
+var MUT_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+
 function syncMutasiForm() {
   var isMutasi = document.getElementById('mut_jenis').value === 'Mutasi SKPD';
   var isPensiun = !isMutasi && (document.getElementById('mut_status').value === 'Pensiun/BUP');
@@ -270,6 +285,38 @@ function syncMutasiForm() {
   document.getElementById('wrap_mut_status').style.display = isMutasi ? 'none' : 'block';
   document.getElementById('wrap_pensiun_fields').style.display = isPensiun ? 'block' : 'none';
   document.getElementById('wrap_generic_sk').style.display = isPensiun ? 'none' : 'block';
+}
+
+function resetMutasiFeedback() {
+  var fb = document.getElementById('mut_file_feedback');
+  var pw = document.getElementById('mut_progress_wrap');
+  var ra = document.getElementById('mut_result_alert');
+  var pb = document.getElementById('mut_progress_bar');
+  var pp = document.getElementById('mut_progress_pct');
+  if (fb) { fb.style.display = 'none'; fb.innerHTML = ''; }
+  if (pw) { pw.style.display = 'none'; }
+  if (ra) { ra.style.display = 'none'; ra.innerHTML = ''; }
+  if (pb) { pb.style.width = '0%'; pb.style.background = '#2563EB'; }
+  if (pp) { pp.textContent = '0%'; }
+  var btn = document.getElementById('mut_submit_btn');
+  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan'; }
+}
+
+function showMutResultAlert(ok, msg) {
+  var ra = document.getElementById('mut_result_alert');
+  if (!ra) return;
+  ra.style.display = 'block';
+  if (ok) {
+    ra.style.background = '#ECFDF5';
+    ra.style.border = '1px solid #6EE7B7';
+    ra.style.color = '#065F46';
+    ra.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + msg;
+  } else {
+    ra.style.background = '#FEF2F2';
+    ra.style.border = '1px solid #FCA5A5';
+    ra.style.color = '#991B1B';
+    ra.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> ' + msg;
+  }
 }
 
 function openMutasiModal(p) {
@@ -284,6 +331,7 @@ function openMutasiModal(p) {
   document.getElementById('mut_tgl_sk_pensiun').value = p.tgl_sk_pensiun || '';
   document.getElementById('mut_tmt_pensiun').value = p.tmt_pensiun || (new Date().toISOString().slice(0, 10));
   document.getElementById('mut_file_sk_pensiun').value = '';
+  resetMutasiFeedback();
 
   var existDiv = document.getElementById('mut_existing_file');
   if (p.file_sk_pensiun) {
@@ -297,6 +345,130 @@ function openMutasiModal(p) {
   syncMutasiForm();
   document.getElementById('mutasiModal').classList.add('show');
 }
+
+(function () {
+  var fileInput = document.getElementById('mut_file_sk_pensiun');
+  var fb        = document.getElementById('mut_file_feedback');
+  var form      = document.getElementById('mutasiForm');
+
+  if (fileInput && fb) {
+    fileInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) { fb.style.display = 'none'; fb.innerHTML = ''; return; }
+      var sizeMb = (f.size / (1024 * 1024)).toFixed(2);
+      var ext = (f.name.split('.').pop() || '').toLowerCase();
+      var allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+
+      if (allowed.indexOf(ext) === -1) {
+        fb.style.display = 'block';
+        fb.style.background = '#FEF2F2';
+        fb.style.border = '1px solid #FCA5A5';
+        fb.style.color = '#991B1B';
+        fb.innerHTML = '<i class="bi bi-x-circle-fill"></i> Format <strong>.' + ext + '</strong> tidak didukung. Gunakan PDF, JPG, atau PNG.';
+        this.value = '';
+        return;
+      }
+      if (f.size > MUT_MAX_BYTES) {
+        fb.style.display = 'block';
+        fb.style.background = '#FEF2F2';
+        fb.style.border = '1px solid #FCA5A5';
+        fb.style.color = '#991B1B';
+        fb.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i> Ukuran berkas <strong>' + sizeMb + ' MB</strong> melebihi batas maksimal <strong>2 MB</strong>. Silakan kompres berkas terlebih dahulu.';
+        this.value = '';
+        return;
+      }
+      fb.style.display = 'block';
+      fb.style.background = '#ECFDF5';
+      fb.style.border = '1px solid #6EE7B7';
+      fb.style.color = '#065F46';
+      fb.innerHTML = '<i class="bi bi-check-circle-fill"></i> Berkas siap diunggah: <strong>' + f.name + '</strong> (' + sizeMb + ' MB)';
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      var f = fileInput && fileInput.files && fileInput.files[0];
+      if (f && f.size > MUT_MAX_BYTES) {
+        showMutResultAlert(false, 'Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.');
+        return;
+      }
+
+      var submitBtn = document.getElementById('mut_submit_btn');
+      var progWrap  = document.getElementById('mut_progress_wrap');
+      var progBar   = document.getElementById('mut_progress_bar');
+      var progPct   = document.getElementById('mut_progress_pct');
+      var progLbl   = document.getElementById('mut_progress_label');
+      var resAlert  = document.getElementById('mut_result_alert');
+
+      if (resAlert) resAlert.style.display = 'none';
+      if (progWrap) progWrap.style.display = 'block';
+      if (progBar)  { progBar.style.width = '10%'; progBar.style.background = '#2563EB'; }
+      if (progPct)  progPct.textContent = '10%';
+      if (progLbl)  progLbl.innerHTML = f
+        ? '<i class="bi bi-cloud-arrow-up-fill"></i> Mengunggah berkas SK Pensiun (' + f.name + ')...'
+        : '<i class="bi bi-arrow-repeat"></i> Menyimpan perubahan data pegawai...';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Memproses...';
+      }
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', form.getAttribute('action'), true);
+      xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+      xhr.upload.addEventListener('progress', function (ev) {
+        if (ev.lengthComputable) {
+          var pct = Math.min(95, Math.round((ev.loaded / ev.total) * 100));
+          if (progBar) progBar.style.width = pct + '%';
+          if (progPct) progPct.textContent = pct + '%';
+          if (pct >= 95 && progLbl) {
+            progLbl.innerHTML = '<i class="bi bi-database-check"></i> Memproses &amp; mencatat riwayat di server...';
+          }
+        }
+      });
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        var res = null;
+        try { res = JSON.parse(xhr.responseText); } catch (err) { res = null; }
+
+        if (res && res.csrf_token && res.csrf_hash) {
+          var csrfInput = form.querySelector('input[name="' + res.csrf_token + '"]');
+          if (csrfInput) csrfInput.value = res.csrf_hash;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && res && res.success) {
+          if (progBar) { progBar.style.width = '100%'; progBar.style.background = '#059669'; }
+          if (progPct) progPct.textContent = '100%';
+          if (progLbl) progLbl.innerHTML = '<i class="bi bi-check-circle-fill"></i> Selesai! Memuat ulang halaman...';
+          showMutResultAlert(true, res.message || 'Perubahan berhasil disimpan.');
+          setTimeout(function () { window.location.reload(); }, 900);
+        } else {
+          if (progWrap) progWrap.style.display = 'none';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan';
+          }
+          var errMsg = (res && res.message) ? res.message : 'Gagal menyimpan perubahan (HTTP ' + xhr.status + '). Periksa ukuran file (maks 2 MB) dan coba lagi.';
+          showMutResultAlert(false, errMsg);
+        }
+      };
+
+      xhr.onerror = function () {
+        if (progWrap) progWrap.style.display = 'none';
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan';
+        }
+        showMutResultAlert(false, 'Koneksi terputus saat mengunggah data. Silakan coba lagi.');
+      };
+
+      xhr.send(new FormData(form));
+    });
+  }
+})();
 </script>
 <?= $this->endSection() ?>
 

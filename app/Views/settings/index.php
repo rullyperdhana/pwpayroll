@@ -1945,11 +1945,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.19.2 -->
+            <!-- Versi 2.19.3 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.19.2</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.19.3</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Perbaikan Transaksi Penetapan Pensiun/BUP</strong>: Menambahkan validasi <code>transStatus()</code> dan sinkronisasi kolom <code>riwayat_mutasi_pegawai.tgl_sk</code> &amp; <code>file_sk</code> agar perubahan status <code>Pensiun/BUP</code> tersimpan pasti dan pegawai tidak lagi muncul di daftar pembuatan gaji.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.19.2 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.19.2</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kunci Pensiun</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

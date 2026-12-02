@@ -831,11 +831,7 @@ class PegawaiController extends BaseController
         }
 
         $db = \Config\Database::connect();
-        $db->transStart();
-
-        $pegModel->update($pegId, $updateData);
-
-        (new MutasiModel())->insert([
+        $mutasiPayload = [
             'pegawai_id'      => $pegId,
             'nip'             => $peg['nip'],
             'nama_pegawai'    => $peg['nama'],
@@ -845,15 +841,29 @@ class PegawaiController extends BaseController
             'status_sebelum'  => $statusSebelum,
             'status_sesudah'  => $statusBaru,
             'no_sk'           => $noSk,
-            'tgl_sk'          => ($statusBaru === 'Pensiun/BUP' ? $tglSkPensiun : null),
-            'file_sk'         => $fileSkName ?: ($peg['file_sk_pensiun'] ?? null),
             'tgl_efektif'     => ($statusBaru === 'Pensiun/BUP' && $tmtPensiun) ? $tmtPensiun : $tglEfektif,
             'keterangan'      => $keterangan,
             'created_by'      => (int) $this->session->get('user_id'),
             'created_at'      => date('Y-m-d H:i:s'),
-        ]);
+        ];
+        if ($db->fieldExists('tgl_sk', 'riwayat_mutasi_pegawai')) {
+            $mutasiPayload['tgl_sk'] = ($statusBaru === 'Pensiun/BUP' ? $tglSkPensiun : null);
+        }
+        if ($db->fieldExists('file_sk', 'riwayat_mutasi_pegawai')) {
+            $mutasiPayload['file_sk'] = $fileSkName ?: ($peg['file_sk_pensiun'] ?? null);
+        }
+
+        $db->transStart();
+
+        $pegModel->update($pegId, $updateData);
+        (new MutasiModel())->insert($mutasiPayload);
 
         $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            $dbErr = $db->error();
+            return $respond(false, 'Gagal menyimpan perubahan ke database: ' . ($dbErr['message'] ?? 'Kesalahan transaksi database.'));
+        }
 
         AuditLogger::log(
             'MUTASI_PEGAWAI',

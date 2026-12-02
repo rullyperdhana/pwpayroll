@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.19.3] - 2026-12-03
+
+### 🐞 Perbaikan Transaksi Penetapan Pensiun & Sinkronisasi Kolom `riwayat_mutasi_pegawai`
+- **Cegah Silent Rollback pada `PegawaiController::processMutasi()`**: Menambahkan pengecekan `$db->transStatus() === false` dan validasi kolom `tgl_sk` / `file_sk` pada `riwayat_mutasi_pegawai` agar penetapan status `Pensiun/BUP` tidak pernah diam-diam batal (yang membuat status pegawai tetap `Aktif` dan masih muncul di daftar pembuatan gaji).
+- **Sinkronisasi DB (`SystemUpdater.php`)**: Menambahkan migrasi otomatis kolom `riwayat_mutasi_pegawai.tgl_sk` dan `riwayat_mutasi_pegawai.file_sk`.
+
+---
+
 ## [v2.19.2] - 2026-12-03
 
 ### 🔒 Kunci Total Data Pegawai Pensiun/BUP (Admin / Superadmin Only)

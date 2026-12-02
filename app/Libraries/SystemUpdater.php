@@ -647,7 +647,19 @@ class SystemUpdater
                 }
             }
 
-            // 4. Pastikan kolom sumber_dana ada di skpd
+            // 4. Pastikan kolom tgl_sk & file_sk ada di tabel riwayat_mutasi_pegawai
+            if ($db->tableExists('riwayat_mutasi_pegawai')) {
+                if (! $db->fieldExists('tgl_sk', 'riwayat_mutasi_pegawai')) {
+                    $db->query("ALTER TABLE `riwayat_mutasi_pegawai` ADD COLUMN `tgl_sk` DATE DEFAULT NULL AFTER `no_sk`");
+                    $applied[] = 'Kolom riwayat_mutasi_pegawai.tgl_sk ditambahkan';
+                }
+                if (! $db->fieldExists('file_sk', 'riwayat_mutasi_pegawai')) {
+                    $db->query("ALTER TABLE `riwayat_mutasi_pegawai` ADD COLUMN `file_sk` VARCHAR(255) DEFAULT NULL AFTER `tgl_sk`");
+                    $applied[] = 'Kolom riwayat_mutasi_pegawai.file_sk ditambahkan';
+                }
+            }
+
+            // 5. Pastikan kolom sumber_dana ada di skpd
             if ($db->tableExists('skpd') && ! $db->fieldExists('sumber_dana', 'skpd')) {
                 $db->query("ALTER TABLE `skpd` ADD COLUMN `sumber_dana` ENUM('APBD', 'BLUD') NOT NULL DEFAULT 'APBD'");
                 $applied[] = 'Kolom skpd.sumber_dana ditambahkan';

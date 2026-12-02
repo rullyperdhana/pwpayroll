@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.19.2] - 2026-12-03
+
+### 🔒 Kunci Total Data Pegawai Pensiun/BUP (Admin / Superadmin Only)
+- **Proteksi Penuh Data Pegawai Pensiun**: Pegawai yang berstatus **`Pensiun/BUP`** kini terkunci penuh bagi `operator` dan `koordinator` — tidak dapat diedit (`form`/`save`), dimutasi (`processMutasi`), dihapus (`delete`), maupun diperbarui rekeningnya melalui import Excel (`importRekeningExcel`). Hanya **Admin / Superadmin** yang berwenang mengubah data pegawai pensiun.
+- **Indikator UI**: Tombol aksi pada baris pegawai `Pensiun/BUP` di `/pegawai` otomatis diganti dengan badge **`Terkunci (Pensiun)`** untuk Operator dan Koordinator.
+
+---
+
 ## [v2.19.1] - 2026-12-03
 
 ### 📤 Progres & Notifikasi Upload SK Pensiun (`/mutasi`) + Batas Maksimal 2 MB

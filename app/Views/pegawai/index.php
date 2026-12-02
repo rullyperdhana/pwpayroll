@@ -238,6 +238,11 @@
             </td>
             <td class="text-right" style="font-weight:700; color:var(--success);"><?= rupiah($net) ?></td>
             <td class="text-center">
+              <?php if ($stAkt === 'Pensiun/BUP' && ! $isSuper): ?>
+                <span class="badge" style="background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; font-size:0.72rem; padding:4px 8px;" title="Data pegawai berstatus Pensiun/BUP terkunci. Hanya Admin / Superadmin yang dapat mengubah.">
+                  <i class="bi bi-lock-fill"></i> Terkunci (Pensiun)
+                </span>
+              <?php else: ?>
               <div style="display:inline-flex; gap:5px;">
                 <?php if ($isSuper): ?>
                   <button type="button" class="btn btn-sm btn-outline-warning" title="Koreksi NIP (Khusus Admin / Superadmin)"
@@ -257,6 +262,7 @@
                   <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>
                 </form>
               </div>
+              <?php endif; ?>
             </td>
           </tr>
           <?php endforeach; ?>

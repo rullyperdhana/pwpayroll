@@ -94,6 +94,9 @@ class PegawaiController extends BaseController
             if (! $this->canAccessSkpd((int) $pegawai['idskpd'])) {
                 return redirect()->to('/pegawai')->with('error', 'Akses ditolak ke pegawai SKPD lain.');
             }
+            if (($pegawai['status_aktif'] ?? '') === 'Pensiun/BUP' && ! $this->isSuper) {
+                return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Data pegawai berstatus Pensiun/BUP terkunci dan hanya dapat diubah oleh Admin / Superadmin.');
+            }
         }
 
         $dropdownData = $this->getPegawaiDropdownOptions($pegawai);
@@ -151,6 +154,9 @@ class PegawaiController extends BaseController
             }
             if (! $this->canAccessSkpd((int) $existing['idskpd'])) {
                 return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+            }
+            if (($existing['status_aktif'] ?? '') === 'Pensiun/BUP' && ! $this->isSuper) {
+                return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Data pegawai berstatus Pensiun/BUP terkunci dan hanya dapat diubah oleh Admin / Superadmin.');
             }
 
             // Keamanan Integritas NIP: NIP pegawai terdaftar tidak boleh diubah melalui form edit reguler
@@ -753,6 +759,11 @@ class PegawaiController extends BaseController
         $isSuperadminOnly = (($this->currentUser['role'] ?? '') === 'superadmin');
         $skpdModel        = new SkpdModel();
 
+        // Kunci Pegawai Pensiun/BUP: Operator/Koordinator tidak dapat mengubah data/status pegawai yang sudah Pensiun/BUP
+        if ($statusSebelum === 'Pensiun/BUP' && ! $this->isSuper) {
+            return $respond(false, 'Akses ditolak: Pegawai berstatus Pensiun/BUP telah terkunci. Hanya Admin / Superadmin yang dapat mengubah data atau statusnya.');
+        }
+
         // Keamanan Status Keaktifan: Hanya Superadmin yang berwenang mengaktifkan kembali pegawai non-Aktif
         $akanAktifKembali = ($jenis === 'Mutasi SKPD')
             ? ($statusSebelum !== 'Aktif')
@@ -901,6 +912,9 @@ class PegawaiController extends BaseController
         }
         if (! $this->canAccessSkpd((int) $pegawai['idskpd'])) {
             return redirect()->to('/pegawai')->with('error', 'Akses ditolak.');
+        }
+        if (($pegawai['status_aktif'] ?? '') === 'Pensiun/BUP' && ! $this->isSuper) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Data pegawai berstatus Pensiun/BUP terkunci dan hanya dapat dikelola oleh Admin / Superadmin.');
         }
 
         // Prevent deleting if historical payroll rows exist -> advise status nonaktif instead
@@ -1249,6 +1263,11 @@ class PegawaiController extends BaseController
                 $empSkpdId = (int) ($emp['idskpd'] ?? 0);
                 if (! $this->canAccessSkpd($empSkpdId)) {
                     $denied++;
+                    continue;
+                }
+
+                if (! $this->isSuper && ($emp['status_aktif'] ?? '') === 'Pensiun/BUP') {
+                    $unchanged++;
                     continue;
                 }
 

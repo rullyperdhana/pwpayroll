@@ -168,6 +168,8 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('pegawai/template', 'PegawaiController::downloadTemplate');
 
     $routes->get('skpd', 'MasterController::skpd');
+    $routes->get('skpd/export-pdf', 'MasterController::exportSkpdPdf');
+    $routes->get('skpd/export-excel', 'MasterController::exportSkpdExcel');
     $routes->post('skpd/save', 'MasterController::saveSkpd');
     $routes->post('skpd/delete/(:num)', 'MasterController::deleteSkpd/$1');
     $routes->post('skpd/make-mandiri/(:num)', 'MasterController::makeSubUnitMandiri/$1');

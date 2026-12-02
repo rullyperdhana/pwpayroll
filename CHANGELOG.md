@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.18.0] - 2026-12-02
+
+### 📄 Laporan Rekapitulasi SKPD & Export PDF / Excel (`/skpd`)
+- **Laporan PDF A4 Landscape (`/skpd/export-pdf`)**: Pratinjau cetak & simpan PDF laporan hierarki SKPD Induk beserta Sub-Unit, sumber dana (`APBD`/`BLUD`), status penggajian (`Mandiri`/`Terpusat di Induk`), jumlah pegawai, PPTK, Pagu RKA, dan Realisasi SP2D.
+- **Export Excel (`/skpd/export-excel`)**: Unduh rekapitulasi lengkap hierarki SKPD dalam format `.xls`.
+
+---
+
 ## [v2.17.0] - 2026-12-02
 
 ### 🔄 Pengelolaan Penggajian Dua Arah Sub-Unit ↔ SKPD Induk (`/skpd`)

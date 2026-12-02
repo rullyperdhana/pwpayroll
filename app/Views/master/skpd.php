@@ -151,6 +151,12 @@
     </p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="<?= site_url('skpd/export-pdf') . (! empty($search) ? '?q=' . urlencode($search) : '') ?>" target="_blank" class="btn btn-outline-primary">
+      <i class="bi bi-file-earmark-pdf-fill"></i> Laporan PDF
+    </a>
+    <a href="<?= site_url('skpd/export-excel') . (! empty($search) ? '?q=' . urlencode($search) : '') ?>" class="btn btn-success">
+      <i class="bi bi-file-earmark-excel-fill"></i> Export Excel
+    </a>
     <button type="button" class="btn btn-secondary" onclick="openSkpdModal(null, 0, '')">
       <i class="bi bi-diagram-3"></i> Tambah Sub-Unit / UPTD
     </button>

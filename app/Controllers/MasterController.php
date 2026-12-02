@@ -39,6 +39,85 @@ class MasterController extends BaseController
         ]);
     }
 
+    /**
+     * Kumpulkan data laporan hierarki SKPD + Realisasi SP2D Tahun Anggaran aktif.
+     */
+    private function buildSkpdReportData(?string $search = null): array
+    {
+        $model = new SkpdModel();
+        $res   = $model->getHierarchyTree($search, 'all', $this->activeYear);
+        $db    = \Config\Database::connect();
+
+        $realRows = $db->query("
+            SELECT skpd_id, SUM(total_amount) AS total_real
+            FROM salary_payments
+            WHERE year = ? AND workflow_status IN ('sp2d', 'paid', 'disbursed')
+            GROUP BY skpd_id
+        ", [$this->activeYear])->getResultArray();
+
+        $realisasiMap = [];
+        foreach ($realRows as $rr) {
+            $realisasiMap[(int) $rr['skpd_id']] = (float) ($rr['total_real'] ?? 0);
+        }
+
+        $grandRealisasi = 0.0;
+        foreach ($res['tree'] as &$group) {
+            $pId          = (int) ($group['parent']['id_skpd'] ?? 0);
+            $childrenReal = 0.0;
+            foreach ($group['children'] as $c) {
+                $childrenReal += (float) ($realisasiMap[(int) $c['id_skpd']] ?? 0);
+            }
+            $group['children_realisasi'] = $childrenReal;
+            $grandRealisasi += (float) ($realisasiMap[$pId] ?? 0) + $childrenReal;
+        }
+        unset($group);
+
+        return [
+            'tree'           => $res['tree'],
+            'summary'        => $res['summary'],
+            'realisasiMap'   => $realisasiMap,
+            'grandRealisasi' => $grandRealisasi,
+            'search'         => $search,
+            'activeYear'     => $this->activeYear,
+        ];
+    }
+
+    /**
+     * Cetak / Export Laporan Rekapitulasi SKPD ke PDF (A4 Landscape Resmi).
+     */
+    public function exportSkpdPdf()
+    {
+        if (! $this->canAccess('skpd')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak Laporan SKPD.');
+        }
+
+        $search = trim((string) $this->request->getGet('q')) ?: null;
+        $data   = $this->buildSkpdReportData($search);
+        AuditLogger::log('EXPORT_SKPD_PDF', 'Mencetak / Export PDF Laporan Rekapitulasi SKPD TA ' . $this->activeYear, 'skpd');
+
+        return view('master/skpd_print_pdf', $data);
+    }
+
+    /**
+     * Export Laporan Rekapitulasi SKPD ke Excel (.xls).
+     */
+    public function exportSkpdExcel()
+    {
+        if (! $this->canAccess('skpd')) {
+            return redirect()->to('/dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengunduh Laporan SKPD.');
+        }
+
+        $search = trim((string) $this->request->getGet('q')) ?: null;
+        $data   = $this->buildSkpdReportData($search);
+        AuditLogger::log('EXPORT_SKPD_EXCEL', 'Mengunduh Excel Laporan Rekapitulasi SKPD TA ' . $this->activeYear, 'skpd');
+
+        $filename = 'Laporan_Rekapitulasi_SKPD_PW_' . date('Ymd_His') . '.xls';
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody(view('master/skpd_export_excel', $data));
+    }
+
     public function saveSkpd()
     {
         $id  = (int) $this->request->getPost('id_skpd');

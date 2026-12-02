@@ -280,12 +280,19 @@ class PaymentModel extends Model
 
     public function getAlreadyPaidMap(int $skpdId, int $month, int $year, ?int $excludePaymentId = null): array
     {
+        $map = [];
+
+        // 1. Cek Gaji Bulanan pada bulan & tahun yang sama (termasuk lintas SKPD untuk pegawai di SKPD ini)
         $builder = $this->db->table('tb_payment_detail d')
             ->select('d.employee_id, r.nama_sub_giat, r.kode_sub_giat')
             ->join('tb_payment p', 'p.id = d.payment_id', 'inner')
             ->join('rka_settings r', 'r.id = p.rka_id', 'inner')
             ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
-            ->where('pt.skpd_id', $skpdId)
+            ->join('pegawai_pw e', 'e.id = d.employee_id', 'left')
+            ->groupStart()
+                ->where('pt.skpd_id', $skpdId)
+                ->orWhere('e.idskpd', $skpdId)
+            ->groupEnd()
             ->where('p.month', $month)
             ->where('p.year', $year);
 
@@ -293,11 +300,33 @@ class PaymentModel extends Model
             $builder->where('p.id !=', $excludePaymentId);
         }
 
-        $rows = $builder->get()->getResultArray();
-        $map = [];
-        foreach ($rows as $row) {
-            $map[(int) $row['employee_id']] = $row['kode_sub_giat'] . ' - ' . $row['nama_sub_giat'];
+        foreach ($builder->get()->getResultArray() as $row) {
+            $map[(int) $row['employee_id']] = 'Gaji Bulanan (' . $row['kode_sub_giat'] . ' - ' . $row['nama_sub_giat'] . ')';
         }
+
+        // 2. Cek Gaji Susulan pada periode bulan & tahun yang sama agar tidak terjadi pembayaran ganda
+        $susulanRows = $this->db->table('tb_gaji_susulan_detail sd')
+            ->select('sd.employee_id, r.nama_sub_giat, r.kode_sub_giat')
+            ->join('tb_gaji_susulan s', 's.id = sd.susulan_id', 'inner')
+            ->join('rka_settings r', 'r.id = s.rka_id', 'inner')
+            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+            ->join('pegawai_pw e', 'e.id = sd.employee_id', 'left')
+            ->groupStart()
+                ->where('pt.skpd_id', $skpdId)
+                ->orWhere('e.idskpd', $skpdId)
+            ->groupEnd()
+            ->where('sd.periode_month', $month)
+            ->where('sd.periode_year', $year)
+            ->get()
+            ->getResultArray();
+
+        foreach ($susulanRows as $row) {
+            $empId = (int) $row['employee_id'];
+            if (! isset($map[$empId])) {
+                $map[$empId] = 'Gaji Susulan (' . $row['kode_sub_giat'] . ' - ' . $row['nama_sub_giat'] . ')';
+            }
+        }
+
         return $map;
     }
 

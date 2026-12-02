@@ -26,7 +26,7 @@
   <meta charset="UTF-8">
   <title>Rekap Gaji (Kulit Gaji) - <?= esc($header['nama_skpd']) ?> - <?= bulan_indo((int) $header['month']) ?> <?= (int) $header['year'] ?></title>
   <style>
-    @page { size: A4 portrait; margin: 12mm 15mm; }
+    @page { size: A4 landscape; margin: 10mm 14mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 8.8pt; color: #000; margin: 0; padding: 18px; line-height: 1.3; }
     .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
@@ -112,7 +112,7 @@
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       <div>
         <strong>Pratinjau Cetak Rekapitulasi Gaji (Kulit Gaji)</strong> — <?= esc($header['nama_skpd']) ?>
-        <span class="paper-badge"><i class="bi bi-file-earmark"></i> Kertas: A4 (Portrait)</span>
+        <span class="paper-badge"><i class="bi bi-file-earmark"></i> Kertas: A4 (Landscape)</span>
       </div>
       <?php if (is_draft_status($header['workflow_status'] ?? null)): ?>
         <span class="status-draft-badge">⚠️ STATUS: DRAF (Tercetak Watermark DRAF)</span>
@@ -120,7 +120,7 @@
         <span class="status-ok-badge">✓ STATUS: <?= workflow_label($header['workflow_status']) ?> (Dokumen Resmi)</span>
       <?php endif; ?>
     </div>
-    <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4)</button>
+    <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4 Landscape)</button>
   </div>
 
   <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>

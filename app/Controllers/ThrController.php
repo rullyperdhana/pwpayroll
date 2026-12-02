@@ -324,6 +324,10 @@ class ThrController extends BaseController
                 return redirect()->back()->with('error', 'Daftar THR telah terbit SP2D dan terkunci.');
             }
 
+            if (in_array($currentStatus, ['verified', 'spm'], true)) {
+                return redirect()->back()->with('error', 'Daftar THR sudah diverifikasi SKPD dan terkunci. Pembukaan kembali status ke Draft hanya dapat dilakukan oleh Admin / Superadmin.');
+            }
+
             $noSp2d    = $header['no_sp2d'] ?? null;
             $tglSp2d   = $header['tgl_sp2d'] ?? null;
             $actionMsg = ($newStatus === 'verified')

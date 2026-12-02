@@ -325,7 +325,9 @@
             <option value="PPPK Penuh Waktu">Diangkat PPPK Penuh Waktu</option>
             <option value="Mengundurkan Diri">Mengundurkan Diri / Putus Kontrak</option>
             <option value="Nonaktif">Nonaktif Sementara</option>
-            <option value="Aktif">Aktif Kembali</option>
+            <?php if (($currentUser['role'] ?? '') === 'superadmin'): ?>
+              <option value="Aktif">Aktif Kembali (Khusus Superadmin)</option>
+            <?php endif; ?>
           </select>
         </div>
 

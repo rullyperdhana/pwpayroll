@@ -387,6 +387,10 @@ class PaymentController extends BaseController
                 return redirect()->back()->with('error', 'Daftar gaji telah berstatus SP2D Cair dan terkunci. Hubungi Admin BPKAD jika memerlukan pembatalan atau revisi.');
             }
 
+            if (in_array($currentStatus, ['verified', 'spm'], true)) {
+                return redirect()->back()->with('error', 'Daftar gaji sudah diverifikasi SKPD dan terkunci. Pembukaan kembali status ke Draft hanya dapat dilakukan oleh Admin / Superadmin.');
+            }
+
             $noSpp   = $header['no_spp'] ?? null;
             $noSpm   = $header['no_spm'] ?? null;
             // SP2D tetap tidak berubah (hanya BPKAD yang berhak mengisi)

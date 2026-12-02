@@ -9,6 +9,18 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.19.0] - 2026-12-03
+
+### 🛡️ Penguatan Tata Kelola, Anti-Ganda Gaji & Format Cetak
+- **Kunci Aktivasi Kembali Pegawai Khusus Superadmin**: Mengaktifkan kembali pegawai yang berstatus non-Aktif (`Pensiun/BUP`, `Mutasi`, `PPPK Penuh Waktu`, `Mengundurkan Diri`, `Nonaktif`) kini hanya dapat dilakukan oleh level **Superadmin** (diblokir di sisi server & UI pada form edit pegawai maupun modal mutasi).
+- **Kunci Status Verifikasi SKPD Khusus Admin/Superadmin**: Setelah daftar **Gaji Bulanan**, **THR**, atau **Gaji Ke-13** berstatus **Terverifikasi SKPD (`verified`)**, Operator dan Koordinator tidak dapat mengubah atau mengembalikannya ke Draft — pembukaan kunci hanya dapat dilakukan oleh **Admin / Superadmin**.
+- **Proteksi Anti-Ganda Gaji Bulanan ↔ Gaji Susulan (Maksimal 1x per Bulan)**:
+  - Saat membuat **Gaji Susulan**, sistem otomatis mengecek bulan & tahun periode susulan terhadap **Gaji Bulanan** (`tb_payment_detail`) maupun **Gaji Susulan** (`tb_gaji_susulan_detail`) — pegawai yang sudah menerima gaji pada bulan tersebut langsung terkunci di daftar pilih maupun ditolak di sisi server.
+  - Saat membuat **Gaji Bulanan**, sistem juga otomatis memblokir pegawai yang sudah menerima **Gaji Susulan** pada bulan & tahun yang sama.
+- **Cetakan Rekap Kulit (Kulit Gaji) Landscape**: Mengubah orientasi cetak `print_rekap.php` menjadi **A4 Landscape** (`@page { size: A4 landscape; }`).
+
+---
+
 ## [v2.18.0] - 2026-12-02
 
 ### 📄 Laporan Rekapitulasi SKPD & Export PDF / Excel (`/skpd`)

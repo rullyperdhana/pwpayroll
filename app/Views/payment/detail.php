@@ -150,10 +150,18 @@
               <i class="bi bi-lock-fill"></i> SP2D Telah Terbit / Cair
             </div>
             <input type="hidden" name="workflow_status" value="sp2d">
+          <?php elseif (in_array($wf, ['verified', 'spm'], true)): ?>
+            <div style="background:#EFF6FF; border:1px solid #BFDBFE; padding:9px 12px; border-radius:var(--radius-sm); font-size:0.85rem; font-weight:700; color:#1E40AF;">
+              <i class="bi bi-shield-lock-fill"></i> Terverifikasi SKPD (Terkunci)
+            </div>
+            <div style="font-size:0.72rem; color:var(--text-3); margin-top:4px;">
+              Hanya <strong>Admin / Superadmin</strong> yang dapat membuka kembali status ke Draft.
+            </div>
+            <input type="hidden" name="workflow_status" value="verified">
           <?php else: ?>
             <select name="workflow_status" class="form-select">
               <option value="draft" <?= $wf === 'draft' ? 'selected' : '' ?>>Draft Internal (Masih Perlu Perbaikan)</option>
-              <option value="verified" <?= $wf === 'verified' || $wf === 'spm' ? 'selected' : '' ?>>Terverifikasi Benar (Selesai SKPD - Siap Lampiran)</option>
+              <option value="verified">Terverifikasi Benar (Selesai SKPD - Siap Lampiran)</option>
             </select>
           <?php endif; ?>
         </div>
@@ -201,15 +209,11 @@
         </div>
       </div>
 
-      <?php if ($wf !== 'sp2d'): ?>
+      <?php if (! in_array($wf, ['verified', 'spm', 'sp2d'], true)): ?>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-          <small class="text-muted"><i class="bi bi-info-circle"></i> Pastikan seluruh data pegawai dan nominal telah sesuai sebelum menandai terverifikasi.</small>
-          <button type="submit" class="btn <?= $wf === 'draft' ? 'btn-success' : 'btn-primary' ?>">
-            <?php if ($wf === 'draft'): ?>
-              <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar &amp; Siap Diajukan)
-            <?php else: ?>
-              <i class="bi bi-save"></i> Perbarui Status Verifikasi SKPD
-            <?php endif; ?>
+          <small class="text-muted"><i class="bi bi-info-circle"></i> Pastikan seluruh data pegawai dan nominal telah sesuai. Setelah diverifikasi, status akan terkunci dan hanya Admin/Superadmin yang dapat membuka kembali.</small>
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar &amp; Siap Diajukan)
           </button>
         </div>
       <?php endif; ?>

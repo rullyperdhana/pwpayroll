@@ -257,12 +257,25 @@
       </div>
       <div class="form-group">
         <label class="form-label">Status Keaktifan</label>
-        <?php $stAkt = old('status_aktif', $p['status_aktif'] ?? 'Aktif'); ?>
+        <?php
+          $origStatus    = (string) ($p['status_aktif'] ?? 'Aktif');
+          $stAkt         = old('status_aktif', $origStatus);
+          $isSuperadmin  = (($currentUser['role'] ?? '') === 'superadmin');
+          $lockReactivate = ! empty($p['id']) && $origStatus !== 'Aktif' && ! $isSuperadmin;
+        ?>
         <select name="status_aktif" id="f_status_aktif" class="form-select">
           <?php foreach (['Aktif', 'Mutasi', 'Pensiun/BUP', 'PPPK Penuh Waktu', 'Mengundurkan Diri', 'Nonaktif'] as $st): ?>
-            <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?>><?= $st ?></option>
+            <?php $optDisabled = ($st === 'Aktif' && $lockReactivate); ?>
+            <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?> <?= $optDisabled ? 'disabled' : '' ?>>
+              <?= $st ?><?= $optDisabled ? ' (Khusus Superadmin)' : '' ?>
+            </option>
           <?php endforeach; ?>
         </select>
+        <?php if ($lockReactivate): ?>
+          <div style="font-size:0.72rem; color:var(--warning); margin-top:3px;">
+            <i class="bi bi-shield-lock-fill"></i> Pegawai berstatus <strong><?= esc($origStatus) ?></strong> hanya dapat diaktifkan kembali oleh <strong>Superadmin</strong>.
+          </div>
+        <?php endif; ?>
       </div>
       <div class="form-group">
         <label class="form-label">Sumber Dana <span style="color:var(--error);">*</span></label>

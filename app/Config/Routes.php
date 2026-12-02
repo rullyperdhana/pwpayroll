@@ -111,6 +111,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     // Modul Gaji Susulan / Rapel
     $routes->get('gaji-susulan', 'GajiSusulanController::index');
     $routes->get('gaji-susulan/create', 'GajiSusulanController::create');
+    $routes->get('gaji-susulan/employees-for-rka', 'GajiSusulanController::employeesForRka');
     $routes->post('gaji-susulan/store', 'GajiSusulanController::store');
     $routes->get('gaji-susulan/detail/(:num)', 'GajiSusulanController::detail/$1');
     $routes->post('gaji-susulan/delete/(:num)', 'GajiSusulanController::delete/$1');

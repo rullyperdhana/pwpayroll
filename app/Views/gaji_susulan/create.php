@@ -44,7 +44,7 @@
       <div class="grid-3">
         <div class="form-group">
           <label class="form-label">Bulan Susulan <span style="color:var(--error);">*</span></label>
-          <select name="periode_month" class="form-select" required>
+          <select name="periode_month" id="gs_month" class="form-select" required>
             <?php for ($m = 1; $m <= 12; $m++): ?>
               <option value="<?= $m ?>"><?= bulan_indo($m) ?></option>
             <?php endfor; ?>
@@ -52,7 +52,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Tahun Periode</label>
-          <input type="number" name="periode_year" class="form-control" value="<?= (int) $activeYear ?>">
+          <input type="number" name="periode_year" id="gs_year" class="form-control" value="<?= (int) $activeYear ?>">
         </div>
         <div class="form-group">
           <label class="form-label">Tanggal Bayar <span style="color:var(--error);">*</span></label>
@@ -83,8 +83,11 @@
   </div>
 
   <div class="card" id="gsCard" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="font-size:1rem; font-weight:700;">2. Pilih Pegawai Penerima Gaji Susulan</h3>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="font-size:1rem; font-weight:700; margin:0;">2. Pilih Pegawai Penerima Gaji Susulan</h3>
+        <div id="gsSummary" style="font-size:0.78rem; color:var(--text-3); margin-top:2px;"></div>
+      </div>
       <input type="text" id="gsSearch" class="form-control" style="max-width:240px;" placeholder="Cari nama / NIP...">
     </div>
 
@@ -95,6 +98,7 @@
             <th style="width:42px;" class="text-center">#</th>
             <th>Nama Pegawai & NIP</th>
             <th>Jabatan</th>
+            <th>Status Periode</th>
             <th class="text-right">Gaji Pokok Acuan</th>
           </tr>
         </thead>
@@ -112,30 +116,64 @@
 <?= $this->section('scripts') ?>
 <script>
 (function () {
-  var rkaEl = document.getElementById('gs_rka');
-  var card  = document.getElementById('gsCard');
-  var tbody = document.getElementById('gsTbody');
+  var rkaEl     = document.getElementById('gs_rka');
+  var monthEl   = document.getElementById('gs_month');
+  var yearEl    = document.getElementById('gs_year');
+  var card      = document.getElementById('gsCard');
+  var tbody     = document.getElementById('gsTbody');
+  var summaryEl = document.getElementById('gsSummary');
 
-  rkaEl.addEventListener('change', function () {
-    if (!this.value) { card.style.display = 'none'; return; }
+  function escHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function loadEmployees() {
+    if (!rkaEl.value) { card.style.display = 'none'; return; }
     card.style.display = 'block';
-    tbody.innerHTML = '<tr><td colspan="4" class="text-center" style="padding:20px;">Memuat pegawai SKPD...</td></tr>';
-    fetch('<?= site_url('gaji13/employees-for-rka') ?>?rka_id=' + encodeURIComponent(this.value))
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center" style="padding:20px;">Memuat pegawai SKPD &amp; memeriksa riwayat gaji periode terpilih...</td></tr>';
+    if (summaryEl) summaryEl.textContent = '';
+
+    var url = '<?= site_url('gaji-susulan/employees-for-rka') ?>?rka_id=' + encodeURIComponent(rkaEl.value) +
+              '&periode_month=' + encodeURIComponent(monthEl.value) +
+              '&periode_year=' + encodeURIComponent(yearEl.value);
+
+    fetch(url)
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res.success) { alert(res.message || 'Gagal memuat pegawai'); return; }
+        var paidMap = res.alreadyPaid || {};
+        var availCount = 0;
+        var paidCount  = 0;
         var html = '';
-        res.employees.forEach(function (e) {
-          html += '<tr class="gs-row" data-q="' + (e.nama + ' ' + e.nip).toLowerCase().replace(/"/g, '') + '">' +
-            '<td class="text-center"><input type="checkbox" name="emp_ids[]" value="' + e.id + '"></td>' +
-            '<td><div style="font-weight:700;">' + e.nama + '</div><div style="font-size:0.75rem; color:var(--text-3);">' + e.nip + '</div></td>' +
-            '<td>' + (e.jabatan || '-') + '</td>' +
+
+        (res.employees || []).forEach(function (e) {
+          var paidReason = paidMap[String(e.id)] || paidMap[e.id] || '';
+          var isPaid = !!paidReason;
+          if (isPaid) { paidCount++; } else { availCount++; }
+
+          var statusBadge = isPaid
+            ? '<span class="badge badge-danger" style="font-size:0.72rem;" title="' + escHtml(paidReason) + '"><i class="bi bi-lock-fill"></i> Sudah Dibayar (' + escHtml(paidReason) + ')</span>'
+            : '<span class="badge badge-success" style="font-size:0.72rem;"><i class="bi bi-check-circle"></i> Belum Ada Gaji</span>';
+
+          html += '<tr class="gs-row" data-q="' + escHtml((e.nama + ' ' + e.nip).toLowerCase()) + '"' + (isPaid ? ' style="opacity:0.6; background:var(--field);"' : '') + '>' +
+            '<td class="text-center"><input type="checkbox" name="emp_ids[]" value="' + e.id + '"' + (isPaid ? ' disabled title="Sudah menerima penghasilan pada periode ini"' : '') + '></td>' +
+            '<td><div style="font-weight:700;">' + escHtml(e.nama) + '</div><div style="font-size:0.75rem; color:var(--text-3);">' + escHtml(e.nip) + '</div></td>' +
+            '<td>' + escHtml(e.jabatan || '-') + '</td>' +
+            '<td>' + statusBadge + '</td>' +
             '<td class="text-right">Rp ' + Math.round(e.gapok || 0).toLocaleString('id-ID') + '</td>' +
           '</tr>';
         });
-        tbody.innerHTML = html || '<tr><td colspan="4" class="text-center">Tidak ada pegawai.</td></tr>';
+
+        tbody.innerHTML = html || '<tr><td colspan="5" class="text-center">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
+        if (summaryEl) {
+          summaryEl.innerHTML = 'Periode <strong>' + escHtml(res.periodeLabel || '') + '</strong>: <strong>' + availCount + '</strong> pegawai dapat diusulkan, <strong>' + paidCount + '</strong> pegawai terkunci (sudah menerima gaji pada periode ini).';
+        }
       });
-  });
+  }
+
+  rkaEl.addEventListener('change', loadEmployees);
+  monthEl.addEventListener('change', loadEmployees);
+  yearEl.addEventListener('change', loadEmployees);
 
   document.getElementById('gsSearch').addEventListener('input', function () {
     var q = this.value.trim().toLowerCase();

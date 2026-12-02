@@ -190,7 +190,13 @@ class PegawaiController extends BaseController
                 }
             }
         }
-        $statusAktif = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
+        $statusAktif      = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
+        $isSuperadminOnly = (($this->currentUser['role'] ?? '') === 'superadmin');
+
+        // Keamanan Status Keaktifan: Hanya Superadmin yang berwenang mengaktifkan kembali pegawai non-Aktif
+        if ($existing && ($existing['status_aktif'] ?? 'Aktif') !== 'Aktif' && $statusAktif === 'Aktif' && ! $isSuperadminOnly) {
+            return redirect()->back()->withInput()->with('error', 'Akses ditolak: Mengaktifkan kembali pegawai yang berstatus "' . ($existing['status_aktif'] ?? 'Nonaktif') . '" hanya dapat dilakukan oleh Superadmin.');
+        }
         $sumberDana  = trim((string) $this->request->getPost('sumber_dana'));
         if (! in_array($sumberDana, ['APBD', 'BLUD'], true)) {
             $sumberDana = ($skpdRow['sumber_dana'] ?? 'APBD') === 'BLUD' ? 'BLUD' : 'APBD';
@@ -719,9 +725,18 @@ class PegawaiController extends BaseController
             return redirect()->back()->with('error', 'Pegawai tidak ditemukan atau di luar akses SKPD Anda.');
         }
 
-        $dariSkpdId    = (int) $peg['idskpd'];
-        $statusSebelum = (string) ($peg['status_aktif'] ?? 'Aktif');
-        $skpdModel     = new SkpdModel();
+        $dariSkpdId       = (int) $peg['idskpd'];
+        $statusSebelum    = (string) ($peg['status_aktif'] ?? 'Aktif');
+        $isSuperadminOnly = (($this->currentUser['role'] ?? '') === 'superadmin');
+        $skpdModel        = new SkpdModel();
+
+        // Keamanan Status Keaktifan: Hanya Superadmin yang berwenang mengaktifkan kembali pegawai non-Aktif
+        $akanAktifKembali = ($jenis === 'Mutasi SKPD')
+            ? ($statusSebelum !== 'Aktif')
+            : ($statusSebelum !== 'Aktif' && $statusBaru === 'Aktif');
+        if ($akanAktifKembali && ! $isSuperadminOnly) {
+            return redirect()->back()->with('error', 'Akses ditolak: Mengaktifkan kembali pegawai yang berstatus "' . $statusSebelum . '" hanya dapat dilakukan oleh Superadmin.');
+        }
 
         // Upload berkas SK Pensiun jika diunggah
         $fileSkName = null;

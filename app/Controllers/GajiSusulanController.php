@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\AuditLogger;
 use App\Models\GajiSusulanDetailModel;
 use App\Models\GajiSusulanModel;
+use App\Models\PaymentModel;
 use App\Models\PegawaiModel;
 use App\Models\ReportSettingModel;
 use App\Models\RkaModel;
@@ -59,6 +60,40 @@ class GajiSusulanController extends BaseController
         ]);
     }
 
+    /**
+     * AJAX: Ambil daftar pegawai aktif pada SKPD RKA beserta status apakah sudah menerima
+     * Gaji Bulanan atau Gaji Susulan pada bulan & tahun periode yang akan disusul.
+     */
+    public function employeesForRka()
+    {
+        $rkaId        = (int) $this->request->getGet('rka_id');
+        $periodeMonth = (int) ($this->request->getGet('periode_month') ?: date('n'));
+        $periodeYear  = (int) ($this->request->getGet('periode_year') ?: $this->activeYear);
+
+        $rkaModel = new RkaModel();
+        $rka      = $rkaModel->findDetail($rkaId);
+        if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => 'RKA tidak valid atau di luar akses SKPD Anda.']);
+        }
+
+        $skpdId    = (int) $rka['skpd_id'];
+        $pegModel  = new PegawaiModel();
+        $employees = $pegModel->where('idskpd', $skpdId)
+            ->where('status_aktif', 'Aktif')
+            ->orderBy('nama', 'ASC')
+            ->findAll();
+
+        $paymentModel = new PaymentModel();
+        $alreadyPaid  = $paymentModel->getAlreadyPaidMap($skpdId, $periodeMonth, $periodeYear);
+
+        return $this->response->setJSON([
+            'success'      => true,
+            'employees'    => $employees,
+            'alreadyPaid'  => $alreadyPaid,
+            'periodeLabel' => bulan_indo($periodeMonth) . ' ' . $periodeYear,
+        ]);
+    }
+
     public function store()
     {
         if (! $this->can('create', 'gaji-susulan')) {
@@ -99,6 +134,47 @@ class GajiSusulanController extends BaseController
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
             return redirect()->back()->withInput()->with('error', 'Gagal memproses Gaji Susulan: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+        }
+
+        // Proteksi Anti-Ganda: Maksimal 1x penerimaan gaji per bulan (cek Gaji Bulanan & Gaji Susulan pada periode yang sama)
+        $dupMessages = [];
+
+        $dupMonthly = $db->table('tb_payment_detail d')
+            ->select('d.employee_id, e.nama, e.nip')
+            ->join('tb_payment p', 'p.id = d.payment_id', 'inner')
+            ->join('pegawai_pw e', 'e.id = d.employee_id', 'left')
+            ->whereIn('d.employee_id', $selectedIntIds)
+            ->where('p.month', $periodeMonth)
+            ->where('p.year', $periodeYear)
+            ->get()
+            ->getResultArray();
+
+        foreach ($dupMonthly as $dm) {
+            $dupMessages[(int) $dm['employee_id']] = ($dm['nama'] ?: 'ID#' . $dm['employee_id']) . ' (NIP: ' . ($dm['nip'] ?: '-') . ' — Sudah ada Gaji Bulanan)';
+        }
+
+        $dupSusulan = $db->table('tb_gaji_susulan_detail sd')
+            ->select('sd.employee_id, e.nama, e.nip')
+            ->join('pegawai_pw e', 'e.id = sd.employee_id', 'left')
+            ->whereIn('sd.employee_id', $selectedIntIds)
+            ->where('sd.periode_month', $periodeMonth)
+            ->where('sd.periode_year', $periodeYear)
+            ->get()
+            ->getResultArray();
+
+        foreach ($dupSusulan as $ds) {
+            $eid = (int) $ds['employee_id'];
+            if (! isset($dupMessages[$eid])) {
+                $dupMessages[$eid] = ($ds['nama'] ?: 'ID#' . $eid) . ' (NIP: ' . ($ds['nip'] ?: '-') . ' — Sudah ada Gaji Susulan)';
+            }
+        }
+
+        if (! empty($dupMessages)) {
+            $periodeText = bulan_indo($periodeMonth) . ' ' . $periodeYear;
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Gagal memproses Gaji Susulan: Pegawai hanya dapat menerima penghasilan maksimal 1x pada bulan ' . $periodeText . '. Pegawai berikut sudah terdaftar: ' . implode('; ', array_values($dupMessages))
+            );
         }
 
         $pegawaiModel = new PegawaiModel();

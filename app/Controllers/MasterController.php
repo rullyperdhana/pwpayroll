@@ -49,10 +49,12 @@ class MasterController extends BaseController
         $db    = \Config\Database::connect();
 
         $realRows = $db->query("
-            SELECT skpd_id, SUM(total_amount) AS total_real
-            FROM salary_payments
-            WHERE year = ? AND workflow_status IN ('sp2d', 'paid', 'disbursed')
-            GROUP BY skpd_id
+            SELECT pt.skpd_id, SUM(p.total_amount) AS total_real
+            FROM tb_payment p
+            INNER JOIN rka r ON r.id = p.rka_id
+            INNER JOIN pptk pt ON pt.id = r.pptk_id
+            WHERE p.year = ? AND p.workflow_status IN ('sp2d', 'paid', 'disbursed')
+            GROUP BY pt.skpd_id
         ", [$this->activeYear])->getResultArray();
 
         $realisasiMap = [];

@@ -51,8 +51,8 @@ class MasterController extends BaseController
         $realRows = $db->query("
             SELECT pt.skpd_id, SUM(p.total_amount) AS total_real
             FROM tb_payment p
-            INNER JOIN rka r ON r.id = p.rka_id
-            INNER JOIN pptk pt ON pt.id = r.pptk_id
+            INNER JOIN rka_settings r ON r.id = p.rka_id
+            INNER JOIN pptk_settings pt ON pt.id = r.pptk_id
             WHERE p.year = ? AND p.workflow_status IN ('sp2d', 'paid', 'disbursed')
             GROUP BY pt.skpd_id
         ", [$this->activeYear])->getResultArray();

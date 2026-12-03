@@ -381,10 +381,11 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="<?= base_url('assets/js/apexcharts.min.js?v=' . APP_VERSION) ?>"></script>
 <script>
   (function () {
-    if (typeof ApexCharts === 'undefined') return;
+    function initExecutiveCharts() {
+      if (typeof ApexCharts === 'undefined') return;
 
     var isDark       = document.documentElement.getAttribute('data-theme') === 'dark';
     var labelColor   = isDark ? '#A3A4CC' : '#8592A3';
@@ -506,7 +507,14 @@
         plotOptions: {
           pie: { donut: { size: '68%' } }
         }
-      }).render();
+        }).render();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initExecutiveCharts);
+    } else {
+      initExecutiveCharts();
     }
   })();
 </script>

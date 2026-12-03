@@ -466,68 +466,72 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="<?= base_url('assets/js/apexcharts.min.js?v=' . APP_VERSION) ?>"></script>
 <script>
   (function () {
-    if (typeof ApexCharts === 'undefined') return;
+    function initDashboardCharts() {
+      if (typeof ApexCharts === 'undefined') return;
 
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var labelColor = isDark ? '#A3A4CC' : '#8592A3';
-    var borderColor = isDark ? '#444564' : '#ECEEF1';
-    var headingColor = isDark ? '#CBCBE2' : '#32475C';
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var labelColor = isDark ? '#A3A4CC' : '#8592A3';
+      var borderColor = isDark ? '#444564' : '#ECEEF1';
+      var headingColor = isDark ? '#CBCBE2' : '#32475C';
 
-    var monthlyLabels  = <?= json_encode($monthlyLabels) ?>;
-    var monthlyAmounts = <?= json_encode($monthlyAmounts) ?>;
-    var persenSerap    = <?= json_encode((float) $persenSerap) ?>;
-    var pegApbd        = <?= json_encode((int) ($pegawaiApbd ?? 0)) ?>;
-    var pegBlud        = <?= json_encode((int) ($pegawaiBlud ?? 0)) ?>;
+      var monthlyLabels  = <?= json_encode($monthlyLabels) ?>;
+      var monthlyAmounts = <?= json_encode($monthlyAmounts) ?>;
+      var persenSerap    = <?= json_encode((float) $persenSerap) ?>;
+      var pegApbd        = <?= json_encode((int) ($pegawaiApbd ?? 0)) ?>;
+      var pegBlud        = <?= json_encode((int) ($pegawaiBlud ?? 0)) ?>;
+      var maxMonthly     = Math.max.apply(null, monthlyAmounts.concat([0]));
 
-    // 1. Sneat Bar Chart: Realisasi Gaji Bulanan
-    var barEl = document.getElementById('sneatMonthlyBarChart');
-    if (barEl) {
-      new ApexCharts(barEl, {
-        chart: {
-          type: 'bar',
-          height: 265,
-          toolbar: { show: false },
-          fontFamily: 'Public Sans, Inter, sans-serif'
-        },
-        series: [{
-          name: 'Realisasi (Juta Rp)',
-          data: monthlyAmounts
-        }],
-        plotOptions: {
-          bar: {
-            borderRadius: 6,
-            columnWidth: '45%'
+      // 1. Sneat Bar Chart: Realisasi Gaji Bulanan
+      var barEl = document.getElementById('sneatMonthlyBarChart');
+      if (barEl) {
+        new ApexCharts(barEl, {
+          chart: {
+            type: 'bar',
+            height: 265,
+            toolbar: { show: false },
+            fontFamily: 'Public Sans, Inter, sans-serif'
+          },
+          series: [{
+            name: 'Realisasi (Juta Rp)',
+            data: monthlyAmounts
+          }],
+          plotOptions: {
+            bar: {
+              borderRadius: 6,
+              columnWidth: '45%'
+            }
+          },
+          colors: ['#696CFF'],
+          dataLabels: { enabled: false },
+          grid: {
+            borderColor: borderColor,
+            strokeDashArray: 4,
+            padding: { top: -10, bottom: -5 }
+          },
+          xaxis: {
+            categories: monthlyLabels,
+            axisBorder: { show: false },
+            axisTicks: { show: false },
+            labels: { style: { colors: labelColor, fontSize: '12px' } }
+          },
+          yaxis: {
+            min: 0,
+            max: maxMonthly <= 0 ? 10 : undefined,
+            labels: {
+              style: { colors: labelColor, fontSize: '11px' },
+              formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
+            }
+          },
+          tooltip: {
+            y: {
+              formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
+            }
           }
-        },
-        colors: ['#696CFF'],
-        dataLabels: { enabled: false },
-        grid: {
-          borderColor: borderColor,
-          strokeDashArray: 4,
-          padding: { top: -10, bottom: -5 }
-        },
-        xaxis: {
-          categories: monthlyLabels,
-          axisBorder: { show: false },
-          axisTicks: { show: false },
-          labels: { style: { colors: labelColor, fontSize: '12px' } }
-        },
-        yaxis: {
-          labels: {
-            style: { colors: labelColor, fontSize: '11px' },
-            formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
-          }
-        },
-        tooltip: {
-          y: {
-            formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
-          }
-        }
-      }).render();
-    }
+        }).render();
+      }
 
     // 2. Sneat Radial Gauge: Serapan Pagu RKA
     var radEl = document.getElementById('sneatSerapanRadial');
@@ -625,6 +629,13 @@
           }
         }
       }).render();
+    }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDashboardCharts);
+    } else {
+      initDashboardCharts();
     }
   })();
 </script>

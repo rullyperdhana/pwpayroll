@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.23.1] - 2026-12-04
+
+### 🐞 Perbaikan Grafik Blank di Dashboard & Executive BI (Self-Hosted ApexCharts)
+- **Bundel Lokal `apexcharts.min.js` (v3.49.2)**: Mengganti pemuatan `https://cdn.jsdelivr.net/npm/apexcharts` (yang sering lambat/terblokir di jaringan ISP atau memuat versi tidak kompatibel) dengan file lokal `public/assets/js/apexcharts.min.js` pada Dashboard Utama dan Executive BI Dashboard.
+- **Skala Sumbu Y Stabil**: Menambahkan `min: 0` dan skala default saat seluruh nilai masih 0 agar sumbu dan garis grafik selalu tampil rapi.
+
+---
+
 ## [v2.23.0] - 2026-12-04
 
 ### 📊 Pemisahan Rekon IWP BPJS per Bulan & Jenis Gaji + Penyeragaman Tema Sneat (`/rekon-iwp`)

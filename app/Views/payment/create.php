@@ -47,19 +47,31 @@
       <div class="grid-2">
         <div class="form-group">
           <label class="form-label">Bulan Gaji <span style="color:var(--error);">*</span></label>
-          <select name="month" id="f_month" class="form-select" required>
-            <?php
-              $reqM = (int) ($_GET['month'] ?? 0);
-              $curM = ($reqM >= 1 && $reqM <= 12) ? $reqM : (int) date('n');
-            ?>
-            <?php for ($m = 1; $m <= 12; $m++): ?>
-              <option value="<?= $m ?>" <?= $m === $curM ? 'selected' : '' ?>><?= bulan_indo($m) ?> <?= (int) $activeYear ?></option>
-            <?php endfor; ?>
-          </select>
+          <?php
+            $reqM        = (int) ($_GET['month'] ?? 0);
+            $isMonthLock = ($reqM >= 1 && $reqM <= 12);
+            $curM        = $isMonthLock ? $reqM : (int) date('n');
+            $defaultPayDate = ((int) date('Y') === (int) $activeYear && (int) date('n') === $curM)
+                ? date('Y-m-d')
+                : sprintf('%04d-%02d-01', (int) $activeYear, $curM);
+          ?>
+          <?php if ($isMonthLock): ?>
+            <input type="hidden" name="month" id="f_month" value="<?= $curM ?>">
+            <div class="form-control" style="background:var(--field); font-weight:700; color:var(--text); display:flex; align-items:center; justify-content:space-between; cursor:not-allowed;" title="Bulan pembayaran sudah dikunci sesuai periode yang dipilih">
+              <span><?= bulan_indo($curM) ?> <?= (int) $activeYear ?></span>
+              <span class="badge badge-info" style="font-size:0.68rem;"><i class="bi bi-lock-fill"></i> Terkunci</span>
+            </div>
+          <?php else: ?>
+            <select name="month" id="f_month" class="form-select" required>
+              <?php for ($m = 1; $m <= 12; $m++): ?>
+                <option value="<?= $m ?>" <?= $m === $curM ? 'selected' : '' ?>><?= bulan_indo($m) ?> <?= (int) $activeYear ?></option>
+              <?php endfor; ?>
+            </select>
+          <?php endif; ?>
         </div>
         <div class="form-group">
           <label class="form-label">Tanggal Pembayaran / SPJ <span style="color:var(--error);">*</span></label>
-          <input type="date" name="payment_date" class="form-control" required value="<?= ((int) date('Y') === (int) $activeYear) ? date('Y-m-d') : ((int) $activeYear . '-01-04') ?>">
+          <input type="date" name="payment_date" class="form-control" required value="<?= esc($defaultPayDate) ?>">
         </div>
       </div>
     </div>
@@ -106,7 +118,7 @@
         <h3 style="font-size:1rem; font-weight:700;">2. Daftar Pegawai Aktif Penerima Gaji</h3>
         <div id="rkaSubInfo" style="font-size:0.8rem; color:var(--text-3);"></div>
         <div style="font-size:0.75rem; color:#059669; margin-top:2px;">
-          <i class="bi bi-shield-check"></i> Hanya pegawai berstatus <strong>Aktif</strong> yang ditampilkan. Pegawai berstatus <strong>Pensiun/BUP</strong> otomatis dikunci dan tidak diikutsertakan.
+          <i class="bi bi-shield-check"></i> Hanya pegawai berstatus <strong>Aktif</strong> yang ditampilkan (pegawai <strong>Pensiun/BUP</strong> otomatis dikunci). Nominal gaji, pajak, &amp; IWP ditarik otomatis dari Master Pegawai (<em>read-only</em>).
         </div>
       </div>
 
@@ -123,13 +135,13 @@
           <tr>
             <th style="width:42px;" class="text-center"><input type="checkbox" id="masterCheck"></th>
             <th>Nama Pegawai, NIP & Rekening</th>
-            <th style="width:135px;">Gaji Pokok (Rp)</th>
-            <th style="width:125px;">Tunjangan (Rp)</th>
-            <th style="width:115px;">Pajak (Rp)</th>
-            <th style="width:115px;">IWP/BPJS (Rp)</th>
-            <th style="width:115px;">Potongan (Rp)</th>
-            <th class="text-right" style="width:140px;">Bersih (Rp)</th>
-            <th style="width:150px;">Ket / Status</th>
+            <th class="text-right" style="width:125px;">Gaji Pokok</th>
+            <th class="text-right" style="width:110px;">Tunjangan</th>
+            <th class="text-right" style="width:105px;">Pajak</th>
+            <th class="text-right" style="width:105px;">IWP/BPJS</th>
+            <th class="text-right" style="width:105px;">Potongan</th>
+            <th class="text-right" style="width:135px;">Bersih</th>
+            <th style="width:155px;">Ket / Status</th>
           </tr>
         </thead>
         <tbody id="empTbody"></tbody>
@@ -202,13 +214,7 @@
     var grand = 0;
     tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
       var cb  = tr.querySelector('.emp-cb');
-      var gp  = window.parseAngkaId(tr.querySelector('.in-gapok').value);
-      var tj  = window.parseAngkaId(tr.querySelector('.in-tunj').value);
-      var pjk = window.parseAngkaId(tr.querySelector('.in-pajak').value);
-      var iwp = window.parseAngkaId(tr.querySelector('.in-iwp').value);
-      var pot = window.parseAngkaId(tr.querySelector('.in-pot').value);
-      var net = (gp + tj) - (pjk + iwp + pot);
-      tr.querySelector('.row-net').textContent = fmtIDR(net);
+      var net = parseFloat(tr.getAttribute('data-net') || '0') || 0;
       if (cb && cb.checked && !cb.disabled) {
         count++;
         grand += net;
@@ -283,31 +289,31 @@
             ? ' <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
             : ' <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem;">APBD</span>';
 
-          html += '<tr class="emp-row" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
+          html += '<tr class="emp-row" data-net="' + (e.total || 0) + '" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
             '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
             '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + sdBadge + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
-            '<td><input type="text" inputmode="numeric" name="gapok[' + e.id + ']" class="form-control in-gapok rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.gapok + '" ' + disabled + '></td>' +
-            '<td><input type="text" inputmode="numeric" name="tunjangan[' + e.id + ']" class="form-control in-tunj rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.tunjangan + '" ' + disabled + '></td>' +
-            '<td><input type="text" inputmode="numeric" name="pajak[' + e.id + ']" class="form-control in-pajak rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.pajak + '" ' + disabled + '></td>' +
-            '<td><input type="text" inputmode="numeric" name="iwp[' + e.id + ']" class="form-control in-iwp rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.iwp + '" ' + disabled + '></td>' +
-            '<td><input type="text" inputmode="numeric" name="potongan[' + e.id + ']" class="form-control in-pot rupiah-input" style="padding:5px 8px; font-size:0.8rem;" value="' + e.potongan + '" ' + disabled + '></td>' +
-            '<td class="text-right row-net" style="font-weight:700; color:var(--success);">' + fmtIDR(e.total) + '</td>' +
+            '<td class="text-right" style="font-weight:600; white-space:nowrap;">' + fmtIDR(e.gapok) + '</td>' +
+            '<td class="text-right" style="color:var(--text-2); white-space:nowrap;">' + fmtIDR(e.tunjangan) + '</td>' +
+            '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.pajak) + '</td>' +
+            '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.iwp) + '</td>' +
+            '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.potongan) + '</td>' +
+            '<td class="text-right row-net" style="font-weight:700; color:var(--success); white-space:nowrap;">' + fmtIDR(e.total) + '</td>' +
             '<td>' + statusCell + '</td>' +
           '</tr>';
         });
 
         tbody.innerHTML = html || '<tr><td colspan="9" class="text-center" style="padding:24px;">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
-        if (window.initRupiahInputs) window.initRupiahInputs(tbody);
-        tbody.querySelectorAll('input').forEach(function (inp) {
-          inp.addEventListener('input', recalcAll);
-          inp.addEventListener('change', recalcAll);
+        tbody.querySelectorAll('.emp-cb').forEach(function (cb) {
+          cb.addEventListener('change', recalcAll);
         });
         recalcAll();
       });
   }
 
   rkaEl.addEventListener('change', loadEmployees);
-  monthEl.addEventListener('change', loadEmployees);
+  if (monthEl && monthEl.tagName === 'SELECT') {
+    monthEl.addEventListener('change', loadEmployees);
+  }
 
   document.getElementById('btnCheckAll').addEventListener('click', function () {
     tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {

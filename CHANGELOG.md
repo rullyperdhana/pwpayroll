@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.0] - 2026-12-04
+
+### 🔒 Penguncian Nominal Gaji (Read-Only) & Bulan Gaji pada `/payment/create`
+- **Nominal Gaji Read-Only (UI & Server-Side)**: Menghapus seluruh kolom input manual (`Gaji Pokok`, `Tunjangan`, `Pajak`, `IWP/BPJS`, `Potongan`) pada tabel pembuatan Gaji Bulanan (`/payment/create`) dan menggantinya dengan tampilan nominal *read-only*. Di sisi server (`PaymentController::store`), seluruh nominal ditarik langsung dari Master Pegawai (`pegawai_pw`) agar tidak dapat dimanipulasi.
+- **Kunci Bulan Gaji Sesuai Periode**: Ketika membuat pembayaran dari kartu bulan tertentu di `/payment` (`/payment/create?month=X`), pilihan **Bulan Gaji** otomatis terkunci (*locked*) sehingga tidak dapat dipindah-pindah ke bulan lain, dan tanggal pembayaran default mengikuti bulan terpilih.
+
+---
+
 ## [v2.23.4] - 2026-12-04
 
 ### 📊 Grafik Tren Iuran BPJS per Bulan & Jenis Gaji (`/rekon-iwp`)

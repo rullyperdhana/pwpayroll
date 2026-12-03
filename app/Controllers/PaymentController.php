@@ -234,19 +234,32 @@ class PaymentController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar gaji: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar gaji: ' . implode(', ', $pensiunList));
         }
 
+        // Tarik nominal resmi langsung dari Master Pegawai (pegawai_pw) agar nominal tidak bisa diubah manual saat pembuatan gaji
+        $empRows = $db->table('pegawai_pw')
+            ->select('id, gapok, tunjangan, pajak, iwp, potongan')
+            ->whereIn('id', $selectedIntIds)
+            ->where('idskpd', (int) $rka['skpd_id'])
+            ->where('status_aktif', 'Aktif')
+            ->get()
+            ->getResultArray();
+        $empMap = [];
+        foreach ($empRows as $er) {
+            $empMap[(int) $er['id']] = $er;
+        }
+
         $detailRows = [];
         $grandTotal = 0.0;
 
-        foreach ($selectedIds as $rawId) {
-            $eid = (int) $rawId;
-            if (isset($alreadyPaidMap[$eid])) {
+        foreach ($selectedIntIds as $eid) {
+            if (isset($alreadyPaidMap[$eid]) || ! isset($empMap[$eid])) {
                 continue;
             }
-            $gp  = (float) ($gapokPost[$eid] ?? 0);
-            $tj  = (float) ($tunjPost[$eid] ?? 0);
-            $pjk = (float) ($pajakPost[$eid] ?? 0);
-            $iwp = (float) ($iwpPost[$eid] ?? 0);
-            $pot = (float) ($potPost[$eid] ?? 0);
+            $em  = $empMap[$eid];
+            $gp  = (float) ($em['gapok'] ?? 0);
+            $tj  = (float) ($em['tunjangan'] ?? 0);
+            $pjk = (float) ($em['pajak'] ?? 0);
+            $iwp = (float) ($em['iwp'] ?? 0);
+            $pot = (float) ($em['potongan'] ?? 0);
             $tot = ($gp + $tj) - ($pjk + $iwp + $pot);
 
             $grandTotal += $tot;

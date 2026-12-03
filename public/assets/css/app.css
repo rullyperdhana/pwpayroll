@@ -845,9 +845,12 @@ nav ul.pagination li a:hover { background: var(--field); }
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   padding: 20px 22px;
-  height: 100%;
+  height: auto;
   display: flex;
   flex-direction: column;
+}
+.sneat-row .sneat-card {
+  height: 100%;
 }
 .sneat-kpi-card {
   background: var(--surface);

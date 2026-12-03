@@ -42,7 +42,7 @@
 </div>
 
 <!-- Filter Card (Sneat Theme) -->
-<div class="sneat-card" style="padding:18px 20px; margin-bottom:20px;">
+<div class="sneat-card" style="padding:18px 20px; margin-bottom:20px; height:auto;">
   <form method="get" action="<?= site_url('rekon-iwp') ?>">
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:12px; align-items:flex-end;">
       <div class="form-group" style="margin:0;">
@@ -188,7 +188,7 @@
 </div>
 
 <!-- Tabbed Rekon Card (Sneat Style) -->
-<div class="sneat-card" style="padding:0; overflow:hidden;">
+<div class="sneat-card" style="padding:0; overflow:hidden; height:auto;">
   <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding:14px 20px; flex-wrap:wrap; gap:10px;">
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-sm btn-primary" id="btnTabPeriode" onclick="switchTab('periode')">

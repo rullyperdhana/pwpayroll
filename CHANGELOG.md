@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.23.3] - 2026-12-04
+
+### 🐞 Perbaikan Tinggi Kartu Blank & Footer Tumpang Tindih di `/rekon-iwp`
+- **Perbaikan `.sneat-card` (`app.css` & `rekon_iwp/index.php`)**: Sebelumnya `.sneat-card` memiliki `height: 100%` secara global sehingga kartu filter dan tabel di `/rekon-iwp` (di luar `.sneat-row`) melebar setinggi 100% layar menjadi ruang putih kosong dan menabrak footer. Kini `height: 100%` dibatasi hanya untuk `.sneat-row .sneat-card`, sedangkan `.sneat-card` mandiri memakai `height: auto`.
+
+---
+
 ## [v2.23.2] - 2026-12-04
 
 ### 📐 Proporsi Grid & Dimensi Grafik Dashboard + Executive BI

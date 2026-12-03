@@ -719,9 +719,44 @@ $curTab = $activeTab ?? 'policy';
                     class="form-control"><?= esc($settings['login_announce_text'] ?? $defAnnText) ?></textarea>
             </div>
 
+            <!-- Keamanan Login: Cloudflare Turnstile (Anti-Bot CAPTCHA) -->
+            <?php
+              $tsEnabled = $settings['turnstile_enabled'] ?? '0';
+              $tsSiteKey = $settings['turnstile_site_key'] ?? '';
+              $tsSecret  = $settings['turnstile_secret_key'] ?? '';
+            ?>
+            <div
+                style="font-weight:700; font-size:0.86rem; color:var(--text); margin:18px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+                <i class="bi bi-shield-lock-fill" style="color:#0284c7;"></i> Keamanan Login — Cloudflare Turnstile (CAPTCHA)
+            </div>
+            <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
+                <div style="font-size:0.78rem; color:var(--text-2); margin-bottom:10px; line-height:1.45;">
+                    Aktifkan <strong>Cloudflare Turnstile</strong> untuk melindungi halaman login dari serangan bot/brute-force tanpa mengganggu pengguna. Dapatkan <em>Site Key</em> dan <em>Secret Key</em> gratis di <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener">Cloudflare Dashboard &rarr; Turnstile</a>.
+                </div>
+                <div class="grid-3">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Status Cloudflare Turnstile</label>
+                        <select name="turnstile_enabled" class="form-select">
+                            <option value="0" <?= $tsEnabled !== '1' ? 'selected' : '' ?>>Nonaktif</option>
+                            <option value="1" <?= $tsEnabled === '1' ? 'selected' : '' ?>>Aktif (Wajib saat Login)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Turnstile Site Key</label>
+                        <input type="text" name="turnstile_site_key" class="form-control"
+                            value="<?= esc($tsSiteKey) ?>" placeholder="Contoh: 0x4AAAAAAA...">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Turnstile Secret Key</label>
+                        <input type="password" name="turnstile_secret_key" class="form-control"
+                            value="<?= esc($tsSecret) ?>" placeholder="Contoh: 0x4AAAAAAA...">
+                    </div>
+                </div>
+            </div>
+
             <div style="display:flex; justify-content:flex-end; margin-top:10px;">
                 <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 22px;">
-                    <i class="bi bi-check2-circle"></i> Simpan Konten Halaman Login
+                    <i class="bi bi-check2-circle"></i> Simpan Konten &amp; Keamanan Login
                 </button>
             </div>
         </div>
@@ -1945,11 +1980,24 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.20.0 -->
+            <!-- Versi 2.21.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.20.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.21.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Desain Baru Halaman Login (<code>/login</code>)</strong>: Tema <em>Royal Navy</em> modern dengan animasi partikel kunang-kunang emas, header &amp; footer <em>glassmorphism</em>, jam WITA real-time, serta kartu login berpusat.</li>
+                    <li><strong>Integrasi Cloudflare Turnstile</strong>: Proteksi CAPTCHA modern pada login Operator/Admin &amp; Portal Pegawai dengan konfigurasi Site Key &amp; Secret Key langsung di Pengaturan Sistem.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.20.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.20.0</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Cetak Susulan</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

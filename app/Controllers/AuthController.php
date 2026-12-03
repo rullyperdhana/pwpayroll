@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\TurnstileVerifier;
 use App\Models\SkpdModel;
 use App\Models\SystemSettingModel;
 use App\Models\UserModel;
@@ -32,6 +33,13 @@ class AuthController extends BaseController
 
         if ($username === '' || $password === '') {
             return redirect()->back()->withInput()->with('error', 'Nama pengguna / NIP dan kata sandi wajib diisi.');
+        }
+
+        // Verifikasi Cloudflare Turnstile jika aktif
+        $tsToken = (string) $this->request->getPost('cf-turnstile-response');
+        $tsCheck = TurnstileVerifier::verify($tsToken, $ip);
+        if (! $tsCheck['success']) {
+            return redirect()->back()->withInput()->with('error', $tsCheck['message']);
         }
 
         $db          = \Config\Database::connect();

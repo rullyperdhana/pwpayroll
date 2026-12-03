@@ -94,6 +94,9 @@ class SettingController extends BaseController
             'login_announce_enabled',
             'login_announce_title',
             'login_announce_text',
+            'turnstile_enabled',
+            'turnstile_site_key',
+            'turnstile_secret_key',
         ];
 
         $updated = [];

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\TurnstileVerifier;
 use App\Libraries\WhatsAppGateway;
 use App\Models\BankAccountLogModel;
 use App\Models\BankAccountSubmissionModel;
@@ -33,6 +34,13 @@ class PortalPegawaiController extends BaseController
 
         if ($nip === '' || $credential === '') {
             return $failBack()->withInput()->with('error', 'NIP PPPK-PW dan Tanggal Lahir / NIK wajib diisi.');
+        }
+
+        // Verifikasi Cloudflare Turnstile jika aktif
+        $tsToken = (string) $this->request->getPost('cf-turnstile-response');
+        $tsCheck = TurnstileVerifier::verify($tsToken, $ip);
+        if (! $tsCheck['success']) {
+            return $failBack()->withInput()->with('error', $tsCheck['message']);
         }
 
         $db          = \Config\Database::connect();

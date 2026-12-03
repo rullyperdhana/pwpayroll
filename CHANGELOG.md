@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.21.0] - 2026-12-03
+
+### ✨ Desain Ulang Halaman Login Modern Navy + Integrasi Cloudflare Turnstile
+- **Tampilan Login Modern Navy & Fireflies (`/login`)**: Mengadopsi desain 3-zona vertikal penuh dengan latar gradasi *royal navy*, animasi partikel kunang-kunang emas (`<canvas>`), header & footer *glassmorphism* lengkap dengan jam WITA *real-time*, kartu login putih bersih berpusat, dan tab ganda **Operator/Admin SKPD** & **Pegawai PPPK-PW**.
+- **Cloudflare Turnstile (Anti-Bot CAPTCHA)**:
+  - Menambahkan verifikator server-side [`TurnstileVerifier.php`](app/Libraries/TurnstileVerifier.php) yang memvalidasi `cf-turnstile-response` pada login Operator/Admin (`AuthController`) maupun Portal Pegawai (`PortalPegawaiController`).
+  - Pengaturan **Status Aktif/Nonaktif, Site Key, dan Secret Key Cloudflare Turnstile** tersedia langsung di menu **Pengaturan Sistem → Branding & Login** (`/settings?tab=branding`) serta mendukung variabel `.env` (`TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY`).
+
+---
+
 ## [v2.20.0] - 2026-12-03
 
 ### 🖨️ Lampiran Cetak Lengkap Modul Gaji Susulan (`/gaji-susulan`)

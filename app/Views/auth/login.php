@@ -832,19 +832,30 @@
         resize();
         window.addEventListener('resize', resize);
 
+        var palette = [
+          // Emas hangat
+          { core: '255, 255, 235', inner: '254, 249, 195', mid: '250, 204, 21' },
+          // Hijau bioluminesen kunang-kunang
+          { core: '236, 253, 245', inner: '217, 249, 157', mid: '74, 222, 128' },
+          // Hijau limau lembut
+          { core: '247, 254, 231', inner: '190, 242, 100', mid: '132, 204, 22' }
+        ];
+
         for (var i = 0; i < count; i++) {
           var angle = Math.random() * Math.PI * 2;
-          var baseSpeed = 0.55 + Math.random() * 0.75; // Kecepatan melayang lebih hidup & halus
+          var baseSpeed = 0.22 + Math.random() * 0.30; // Melayang santai & tenang
+          var col = palette[i % palette.length];
           flies.push({
             x: Math.random() * w,
             y: Math.random() * h,
             r: Math.random() * 2.1 + 1.2,
+            color: col,
             baseVx: Math.cos(angle) * baseSpeed,
             baseVy: Math.sin(angle) * baseSpeed,
             vx: Math.cos(angle) * baseSpeed,
             vy: Math.sin(angle) * baseSpeed,
             phase: Math.random() * Math.PI * 2,
-            pulseSpeed: 0.025 + Math.random() * 0.03,
+            pulseSpeed: 0.014 + Math.random() * 0.018,
             driftPhase: Math.random() * Math.PI * 2
           });
         }
@@ -854,23 +865,23 @@
 
           // Aura lembut di sekitar kursor saat bergerak di area latar
           if (mouse.active) {
-            var mGrad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius * 0.75);
-            mGrad.addColorStop(0, 'rgba(253, 224, 71, 0.09)');
-            mGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            var mGrad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius * 0.72);
+            mGrad.addColorStop(0, 'rgba(190, 242, 100, 0.08)');
+            mGrad.addColorStop(1, 'rgba(190, 242, 100, 0)');
             ctx.beginPath();
             ctx.fillStyle = mGrad;
-            ctx.arc(mouse.x, mouse.y, mouse.radius * 0.75, 0, Math.PI * 2);
+            ctx.arc(mouse.x, mouse.y, mouse.radius * 0.72, 0, Math.PI * 2);
             ctx.fill();
           }
 
           for (var i = 0; i < flies.length; i++) {
             var f = flies[i];
             f.phase += f.pulseSpeed;
-            f.driftPhase += 0.015;
+            f.driftPhase += 0.009;
 
             var nearBoost = 0;
 
-            // Interaksi responsif terhadap kursor mouse / sentuhan
+            // Interaksi responsif halus terhadap kursor mouse / sentuhan
             if (mouse.active) {
               var dx = f.x - mouse.x;
               var dy = f.y - mouse.y;
@@ -878,24 +889,23 @@
               if (dist < mouse.radius && dist > 0.001) {
                 var force = (mouse.radius - dist) / mouse.radius;
                 nearBoost = force;
-                // Dorongan halus menjauh + sedikit gerak berputar organik
-                var push = force * 0.85;
-                f.vx += (dx / dist) * push - (dy / dist) * (push * 0.22);
-                f.vy += (dy / dist) * push + (dx / dist) * (push * 0.22);
+                var push = force * 0.38;
+                f.vx += (dx / dist) * push - (dy / dist) * (push * 0.18);
+                f.vy += (dy / dist) * push + (dx / dist) * (push * 0.18);
               }
             }
 
-            // Kembali perlahan ke kecepatan jelajah alami (damping halus)
-            var targetVx = f.baseVx + Math.sin(f.driftPhase) * 0.22;
-            var targetVy = f.baseVy + Math.cos(f.driftPhase) * 0.22;
-            f.vx += (targetVx - f.vx) * 0.045;
-            f.vy += (targetVy - f.vy) * 0.045;
+            // Kembali perlahan ke kecepatan jelajah santai
+            var targetVx = f.baseVx + Math.sin(f.driftPhase) * 0.12;
+            var targetVy = f.baseVy + Math.cos(f.driftPhase) * 0.12;
+            f.vx += (targetVx - f.vx) * 0.035;
+            f.vy += (targetVy - f.vy) * 0.035;
 
-            // Batasi kecepatan maksimum agar tetap elegan
+            // Batasi kecepatan maksimum agar tetap lembut & elegan
             var spd = Math.sqrt(f.vx * f.vx + f.vy * f.vy);
-            if (spd > 4.8) {
-              f.vx = (f.vx / spd) * 4.8;
-              f.vy = (f.vy / spd) * 4.8;
+            if (spd > 2.4) {
+              f.vx = (f.vx / spd) * 2.4;
+              f.vy = (f.vy / spd) * 2.4;
             }
 
             f.x += f.vx;
@@ -907,12 +917,12 @@
             if (f.y > h + 16) f.y = -16;
 
             var alpha = Math.min(1, 0.30 + 0.55 * (0.5 + 0.5 * Math.sin(f.phase)) + nearBoost * 0.4);
-            var glowRadius = f.r * (5.2 + nearBoost * 3.0);
+            var glowRadius = f.r * (5.2 + nearBoost * 2.8);
 
             var grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, glowRadius);
-            grad.addColorStop(0, 'rgba(254, 249, 195, ' + alpha.toFixed(3) + ')');
-            grad.addColorStop(0.32, 'rgba(250, 204, 21, ' + (alpha * 0.45).toFixed(3) + ')');
-            grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            grad.addColorStop(0, 'rgba(' + f.color.inner + ', ' + alpha.toFixed(3) + ')');
+            grad.addColorStop(0.35, 'rgba(' + f.color.mid + ', ' + (alpha * 0.45).toFixed(3) + ')');
+            grad.addColorStop(1, 'rgba(' + f.color.mid + ', 0)');
 
             ctx.beginPath();
             ctx.fillStyle = grad;
@@ -921,8 +931,8 @@
 
             // Inti cahaya kecil agar tampak tajam & berkilau
             ctx.beginPath();
-            ctx.fillStyle = 'rgba(255, 255, 235, ' + Math.min(1, alpha + 0.15).toFixed(3) + ')';
-            ctx.arc(f.x, f.y, f.r * (0.65 + nearBoost * 0.35), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(' + f.color.core + ', ' + Math.min(1, alpha + 0.15).toFixed(3) + ')';
+            ctx.arc(f.x, f.y, f.r * (0.65 + nearBoost * 0.32), 0, Math.PI * 2);
             ctx.fill();
           }
           requestAnimationFrame(draw);

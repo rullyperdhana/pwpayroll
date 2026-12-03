@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.21.2] - 2026-12-03
+
+### ✨ Penyempurnaan Animasi Kunang-Kunang Hijau & Emas (`/login`)
+- **Warna Bioluminesen Hijau + Emas**: Menambahkan variasi warna kunang-kunang **hijau bioluminesen** (`#4ade80` / `#a3e635`) berpadu dengan **kuning emas** (`#facc15`).
+- **Kecepatan Lebih Tenang & Lembut**: Menurunkan kecepatan jelajah (`0.22–0.52` px/frame), dorongan kursor yang lebih halus, serta kecepatan kedipan pendaran yang lebih alami.
+
+---
+
 ## [v2.21.1] - 2026-12-03
 
 ### ✨ Animasi Kunang-Kunang Interaktif terhadap Mouse & Penyetelan Kecepatan (`/login`)

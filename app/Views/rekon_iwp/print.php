@@ -94,12 +94,14 @@
     <thead>
       <tr>
         <th style="width:30px;">No</th>
+        <th style="width:95px;">Bulan</th>
+        <th style="width:85px;">Jenis Gaji</th>
         <th>Nama Jabatan Pegawai</th>
-        <th style="width:55px;">Jiwa</th>
+        <th style="width:50px;">Jiwa</th>
         <th>Penghasilan Bruto (Rp)</th>
-        <th style="width:130px;">IWP 1% Pegawai (Rp)</th>
-        <th style="width:130px;">Iuran 4% Pemda (Rp)</th>
-        <th style="width:140px;">Total Iuran 5% (Rp)</th>
+        <th style="width:120px;">IWP 1% Pegawai (Rp)</th>
+        <th style="width:120px;">Iuran 4% Pemda (Rp)</th>
+        <th style="width:130px;">Total Iuran 5% (Rp)</th>
       </tr>
     </thead>
     <tbody>
@@ -115,6 +117,8 @@
       ?>
       <tr>
         <td class="ctr"><?= $noJ++ ?></td>
+        <td class="ctr" style="white-space:nowrap;"><?= bulan_indo((int) ($rj['month'] ?? 1)) ?> <?= (int) ($rj['year'] ?? $filter['year']) ?></td>
+        <td class="ctr"><?= esc($rj['source_type'] ?? 'Gaji Bulanan') ?></td>
         <td><strong><?= esc($rj['jabatan']) ?></strong></td>
         <td class="ctr"><?= $rj['count'] ?></td>
         <td class="num"><?= rupiah($rj['bruto'], false) ?></td>
@@ -126,7 +130,7 @@
     </tbody>
     <tfoot>
       <tr style="font-weight:bold; background:#F1F5F9;">
-        <td colspan="2" class="ctr">TOTAL KESELURUHAN JABATAN</td>
+        <td colspan="4" class="ctr">TOTAL KESELURUHAN JABATAN</td>
         <td class="ctr"><?= $totPegJ ?></td>
         <td class="num"><?= rupiah($totBrutoJ, false) ?></td>
         <td class="num" style="color:#DC2626; font-weight:800;"><?= rupiah($totIwpPegJ, false) ?></td>
@@ -143,15 +147,17 @@
   <table class="data-grid">
     <thead>
       <tr>
-        <th style="width:30px;">No</th>
-        <th style="width:120px;">Kode SKPD</th>
+        <th style="width:28px;">No</th>
+        <th style="width:88px;">Bulan</th>
+        <th style="width:80px;">Jenis Gaji</th>
+        <th style="width:105px;">Kode SKPD</th>
         <th>Nama Satuan Kerja Perangkat Daerah (SKPD)</th>
-        <th style="width:50px;">Jiwa</th>
+        <th style="width:45px;">Jiwa</th>
         <th>Penghasilan Bruto (Rp)</th>
-        <th style="width:120px;">IWP 1% Pegawai (Rp)</th>
-        <th style="width:120px;">Iuran 4% Pemda (Rp)</th>
-        <th style="width:130px;">Total Iuran 5% (Rp)</th>
-        <th style="width:85px;">Status</th>
+        <th style="width:110px;">IWP 1% Pegawai (Rp)</th>
+        <th style="width:110px;">Iuran 4% Pemda (Rp)</th>
+        <th style="width:120px;">Total Iuran 5% (Rp)</th>
+        <th style="width:75px;">Status</th>
       </tr>
     </thead>
     <tbody>
@@ -167,6 +173,8 @@
       ?>
       <tr>
         <td class="ctr"><?= $noS++ ?></td>
+        <td class="ctr" style="white-space:nowrap;"><?= bulan_indo((int) ($rs['month'] ?? 1)) ?> <?= (int) ($rs['year'] ?? $filter['year']) ?></td>
+        <td class="ctr"><?= esc($rs['source_type'] ?? 'Gaji Bulanan') ?></td>
         <td><code><?= esc($rs['kode_skpd']) ?></code></td>
         <td><strong><?= esc($rs['nama_skpd']) ?></strong> <span style="font-size:7pt; color:#4B5563;">(<?= esc($rs['sumber_dana'] ?? 'APBD') ?>)</span></td>
         <td class="ctr"><?= $rs['count'] ?></td>
@@ -180,7 +188,7 @@
     </tbody>
     <tfoot>
       <tr style="font-weight:bold; background:#F1F5F9;">
-        <td colspan="3" class="ctr">TOTAL KESELURUHAN SKPD</td>
+        <td colspan="5" class="ctr">TOTAL KESELURUHAN SKPD</td>
         <td class="ctr"><?= $totPegS ?></td>
         <td class="num"><?= rupiah($totBrutoS, false) ?></td>
         <td class="num" style="color:#DC2626; font-weight:800;"><?= rupiah($totIwpPegS, false) ?></td>

@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.23.0] - 2026-12-04
+
+### 📊 Pemisahan Rekon IWP BPJS per Bulan & Jenis Gaji + Penyeragaman Tema Sneat (`/rekon-iwp`)
+- **Dipisah per Bulan Pembayaran & Jenis Gaji**: Perhitungan pada `/rekon-iwp` (tampilan web, cetak A4 Landscape, dan ekspor CSV) tidak lagi menggabungkan lintas bulan; seluruh rekap kini dipisah per **Bulan Pembayaran** dan **Jenis Gaji** (**Gaji Bulanan** & **Gaji Susulan / Rapel**) lengkap dengan filter Jenis Gaji serta tab baru **Per Bulan & Jenis Gaji**.
+- **Seragam dengan Tema Dashboard Utama (Sneat UI)**: Memperbarui kartu KPI, filter `.form-select`, dan panel tabel `/rekon-iwp` menggunakan komponen `.sneat-card` & `.sneat-kpi-card` agar konsisten dengan Dashboard Utama pada mode terang maupun gelap.
+
+---
+
 ## [v2.22.1] - 2026-12-04
 
 ### 🧹 Penyederhanaan Form Komponen Gaji Pegawai (`/pegawai/edit` & `/pegawai/create`)

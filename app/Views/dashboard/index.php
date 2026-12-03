@@ -140,12 +140,12 @@
             </div>
             <a href="<?= site_url('executive-dashboard') ?>" class="btn btn-sm btn-secondary">Executive BI</a>
           </div>
-          <div id="sneatMonthlyBarChart" style="min-height:265px;"></div>
+          <div id="sneatMonthlyBarChart" style="width:100%; height:265px;"></div>
         </div>
 
         <div class="sneat-revenue-right">
           <span class="badge badge-info" style="margin-bottom:6px;">Tahun Anggaran <?= (int) $activeYear ?></span>
-          <div id="sneatSerapanRadial" style="min-height:190px; width:100%;"></div>
+          <div id="sneatSerapanRadial" style="width:100%; max-width:220px; height:200px; margin:0 auto;"></div>
           <div style="font-size:0.82rem; font-weight:600; color:var(--text-2); margin-top:-6px; margin-bottom:14px;">
             Sisa Pagu: <strong><?= rupiah($sisaPagu) ?></strong>
           </div>
@@ -220,7 +220,7 @@
           <span class="badge badge-warning" style="margin-top:4px;">TA <?= (int) $activeYear ?></span>
           <div style="font-size:1.22rem; font-weight:700; color:var(--text); margin-top:10px;"><?= rupiah($totalAllReal) ?></div>
         </div>
-        <div id="sneatSparklineChart" style="width:140px; min-height:76px;"></div>
+        <div id="sneatSparklineChart" style="width:130px; height:76px; flex-shrink:0;"></div>
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--border-soft);">
@@ -259,7 +259,7 @@
           <div style="font-size:1.55rem; font-weight:700; color:var(--text); line-height:1.15;"><?= number_format($totalPegawai, 0, ',', '.') ?></div>
           <div style="font-size:0.76rem; color:var(--text-3);">Total Pegawai Aktif</div>
         </div>
-        <div id="sneatSumberDanaDonut" style="width:130px; min-height:115px;"></div>
+        <div id="sneatSumberDanaDonut" style="width:120px; height:120px; flex-shrink:0;"></div>
       </div>
 
       <div>
@@ -487,149 +487,162 @@
       // 1. Sneat Bar Chart: Realisasi Gaji Bulanan
       var barEl = document.getElementById('sneatMonthlyBarChart');
       if (barEl) {
-        new ApexCharts(barEl, {
-          chart: {
-            type: 'bar',
-            height: 265,
-            toolbar: { show: false },
-            fontFamily: 'Public Sans, Inter, sans-serif'
-          },
-          series: [{
-            name: 'Realisasi (Juta Rp)',
-            data: monthlyAmounts
-          }],
-          plotOptions: {
-            bar: {
-              borderRadius: 6,
-              columnWidth: '45%'
-            }
-          },
-          colors: ['#696CFF'],
-          dataLabels: { enabled: false },
-          grid: {
-            borderColor: borderColor,
-            strokeDashArray: 4,
-            padding: { top: -10, bottom: -5 }
-          },
-          xaxis: {
-            categories: monthlyLabels,
-            axisBorder: { show: false },
-            axisTicks: { show: false },
-            labels: { style: { colors: labelColor, fontSize: '12px' } }
-          },
-          yaxis: {
-            min: 0,
-            max: maxMonthly <= 0 ? 10 : undefined,
-            labels: {
-              style: { colors: labelColor, fontSize: '11px' },
-              formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
-            }
-          },
-          tooltip: {
-            y: {
-              formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
-            }
-          }
-        }).render();
-      }
-
-    // 2. Sneat Radial Gauge: Serapan Pagu RKA
-    var radEl = document.getElementById('sneatSerapanRadial');
-    if (radEl) {
-      new ApexCharts(radEl, {
-        chart: {
-          type: 'radialBar',
-          height: 205,
-          fontFamily: 'Public Sans, Inter, sans-serif'
-        },
-        series: [persenSerap],
-        labels: ['Serapan Pagu'],
-        colors: ['#696CFF'],
-        plotOptions: {
-          radialBar: {
-            startAngle: -135,
-            endAngle: 135,
-            hollow: { size: '64%' },
-            track: { background: isDark ? '#32344B' : '#ECEEF1' },
-            dataLabels: {
-              name: { offsetY: 20, color: labelColor, fontSize: '12px', fontWeight: 600 },
-              value: {
-                offsetY: -12,
-                color: headingColor,
-                fontSize: '22px',
-                fontWeight: 700,
-                formatter: function (val) { return val + '%'; }
+        try {
+          new ApexCharts(barEl, {
+            chart: {
+              type: 'bar',
+              width: '100%',
+              height: 265,
+              toolbar: { show: false },
+              fontFamily: 'Public Sans, Inter, sans-serif'
+            },
+            series: [{
+              name: 'Realisasi (Juta Rp)',
+              data: monthlyAmounts
+            }],
+            plotOptions: {
+              bar: {
+                borderRadius: 6,
+                columnWidth: '42%'
+              }
+            },
+            colors: ['#696CFF'],
+            dataLabels: { enabled: false },
+            grid: {
+              borderColor: borderColor,
+              strokeDashArray: 4,
+              padding: { top: -8, bottom: -4 }
+            },
+            xaxis: {
+              categories: monthlyLabels,
+              axisBorder: { show: false },
+              axisTicks: { show: false },
+              labels: { style: { colors: labelColor, fontSize: '12px' } }
+            },
+            yaxis: {
+              min: 0,
+              max: maxMonthly <= 0 ? 10 : undefined,
+              labels: {
+                style: { colors: labelColor, fontSize: '11px' },
+                formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
+              }
+            },
+            tooltip: {
+              y: {
+                formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
               }
             }
-          }
-        },
-        fill: {
-          type: 'gradient',
-          gradient: {
-            shade: 'dark',
-            shadeIntensity: 0.4,
-            gradientToColors: ['#03C3EC'],
-            stops: [0, 100]
-          }
-        },
-        stroke: { dashArray: 4 }
-      }).render();
-    }
+          }).render();
+        } catch (e) { console.error('BarChart error:', e); }
+      }
 
-    // 3. Sneat Sparkline Area: Tren Realisasi Bulanan
-    var sparkEl = document.getElementById('sneatSparklineChart');
-    if (sparkEl) {
-      new ApexCharts(sparkEl, {
-        chart: {
-          type: 'line',
-          height: 82,
-          sparkline: { enabled: true }
-        },
-        series: [{ name: 'Realisasi', data: monthlyAmounts }],
-        colors: ['#FFAB00'],
-        stroke: { width: 3, curve: 'smooth' },
-        tooltip: {
-          fixed: { enabled: false },
-          x: { show: false },
-          y: {
-            title: { formatter: function () { return ''; } },
-            formatter: function (v) { return v.toLocaleString('id-ID') + ' Jt'; }
-          }
-        }
-      }).render();
-    }
+      // 2. Sneat Radial Gauge: Serapan Pagu RKA
+      var radEl = document.getElementById('sneatSerapanRadial');
+      if (radEl) {
+        try {
+          new ApexCharts(radEl, {
+            chart: {
+              type: 'radialBar',
+              width: '100%',
+              height: 200,
+              fontFamily: 'Public Sans, Inter, sans-serif'
+            },
+            series: [Math.min(100, Math.max(0, Number(persenSerap) || 0))],
+            labels: ['Serapan Pagu'],
+            colors: ['#696CFF'],
+            plotOptions: {
+              radialBar: {
+                startAngle: -135,
+                endAngle: 135,
+                hollow: { size: '64%' },
+                track: { background: isDark ? '#32344B' : '#ECEEF1' },
+                dataLabels: {
+                  name: { offsetY: 20, color: labelColor, fontSize: '12px', fontWeight: 600 },
+                  value: {
+                    offsetY: -12,
+                    color: headingColor,
+                    fontSize: '22px',
+                    fontWeight: 700,
+                    formatter: function (val) { return val + '%'; }
+                  }
+                }
+              }
+            },
+            fill: {
+              type: 'gradient',
+              gradient: {
+                shade: 'dark',
+                shadeIntensity: 0.4,
+                gradientToColors: ['#03C3EC'],
+                stops: [0, 100]
+              }
+            },
+            stroke: { dashArray: 4 }
+          }).render();
+        } catch (e) { console.error('RadialChart error:', e); }
+      }
 
-    // 4. Sneat Donut Chart: Komposisi APBD vs BLUD
-    var donutEl = document.getElementById('sneatSumberDanaDonut');
-    if (donutEl) {
-      new ApexCharts(donutEl, {
-        chart: {
-          type: 'donut',
-          height: 120,
-          sparkline: { enabled: true }
-        },
-        series: (pegApbd + pegBlud > 0) ? [pegApbd, pegBlud] : [1, 0],
-        labels: ['APBD', 'BLUD'],
-        colors: ['#696CFF', '#03C3EC'],
-        plotOptions: {
-          pie: {
-            donut: {
-              size: '70%',
-              labels: {
-                show: true,
-                total: {
-                  show: true,
-                  label: 'Pegawai',
-                  fontSize: '10px',
-                  color: labelColor,
-                  formatter: function () { return (pegApbd + pegBlud).toLocaleString('id-ID'); }
+      // 3. Sneat Sparkline Area: Tren Realisasi Bulanan
+      var sparkEl = document.getElementById('sneatSparklineChart');
+      if (sparkEl) {
+        try {
+          new ApexCharts(sparkEl, {
+            chart: {
+              type: 'line',
+              width: 130,
+              height: 76,
+              sparkline: { enabled: true }
+            },
+            series: [{ name: 'Realisasi', data: monthlyAmounts }],
+            colors: ['#FFAB00'],
+            stroke: { width: 3, curve: 'smooth' },
+            yaxis: { min: 0, max: maxMonthly <= 0 ? 10 : undefined },
+            tooltip: {
+              fixed: { enabled: false },
+              x: { show: false },
+              y: {
+                title: { formatter: function () { return ''; } },
+                formatter: function (v) { return v.toLocaleString('id-ID') + ' Jt'; }
+              }
+            }
+          }).render();
+        } catch (e) { console.error('SparklineChart error:', e); }
+      }
+
+      // 4. Sneat Donut Chart: Komposisi APBD vs BLUD
+      var donutEl = document.getElementById('sneatSumberDanaDonut');
+      if (donutEl) {
+        try {
+          new ApexCharts(donutEl, {
+            chart: {
+              type: 'donut',
+              width: 120,
+              height: 120,
+              sparkline: { enabled: true }
+            },
+            series: (pegApbd + pegBlud > 0) ? [pegApbd, pegBlud] : [1, 0],
+            labels: ['APBD', 'BLUD'],
+            colors: ['#696CFF', '#03C3EC'],
+            plotOptions: {
+              pie: {
+                donut: {
+                  size: '70%',
+                  labels: {
+                    show: true,
+                    total: {
+                      show: true,
+                      label: 'Pegawai',
+                      fontSize: '10px',
+                      color: labelColor,
+                      formatter: function () { return (pegApbd + pegBlud).toLocaleString('id-ID'); }
+                    }
+                  }
                 }
               }
             }
-          }
-        }
-      }).render();
-    }
+          }).render();
+        } catch (e) { console.error('DonutChart error:', e); }
+      }
     }
 
     if (document.readyState === 'loading') {

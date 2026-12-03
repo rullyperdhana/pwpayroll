@@ -882,10 +882,13 @@ nav ul.pagination li a:hover { background: var(--field); }
 }
 .sneat-revenue-split {
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.95fr);
+  gap: 20px;
   align-items: center;
   flex: 1;
+}
+.sneat-revenue-split > div {
+  min-width: 0;
 }
 .sneat-revenue-right {
   border-left: 1px solid var(--border-soft);
@@ -894,6 +897,7 @@ nav ul.pagination li a:hover { background: var(--field); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-width: 0;
 }
 .sneat-list-item {
   display: flex;

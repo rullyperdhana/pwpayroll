@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.23.2] - 2026-12-04
+
+### 📐 Proporsi Grid & Dimensi Grafik Dashboard + Executive BI
+- **Perbaikan Grid `.sneat-revenue-split` (`app.css`)**: Menggunakan `minmax(0, 1.55fr) minmax(220px, 0.95fr)` dan `min-width: 0` agar grafik batang dan radial gauge tidak melebar/menyusut tidak proporsional.
+- **Dimensi Eksplisit & Proteksi Data Nol**: Menetapkan `width`/`height`/`flex-shrink: 0` eksplisit pada kontainer grafik Bar, Radial Gauge, Sparkline, dan Donut serta isolasi `try/catch` dan `yaxis.min = 0` (termasuk Stacked Bar Executive BI) agar tidak pernah blank.
+
+---
+
 ## [v2.23.1] - 2026-12-04
 
 ### 🐞 Perbaikan Grafik Blank di Dashboard & Executive BI (Self-Hosted ApexCharts)

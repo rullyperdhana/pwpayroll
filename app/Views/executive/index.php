@@ -145,7 +145,7 @@
           </div>
         </div>
       </div>
-      <div id="execMonthlyApexChart" style="min-height:280px;"></div>
+      <div id="execMonthlyApexChart" style="width:100%; height:280px;"></div>
     </div>
   </div>
 
@@ -155,7 +155,7 @@
         <h3 style="font-size:1.02rem; font-weight:700; margin:0; color:var(--text);">Serapan Pagu &amp; Komposisi SDM</h3>
         <div style="font-size:0.78rem; color:var(--text-3);">Persentase serapan anggaran &amp; sebaran sumber dana</div>
       </div>
-      <div id="execSerapanRadial" style="min-height:195px;"></div>
+      <div id="execSerapanRadial" style="width:100%; max-width:220px; height:200px; margin:0 auto;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border-soft); gap:12px;">
         <div style="font-size:0.8rem;">
           <div style="color:var(--text-3); font-size:0.73rem;">Komposisi Pegawai</div>
@@ -163,7 +163,7 @@
             APBD: <?= number_format((int) ($pegApbd ?? 0)) ?> &middot; BLUD: <?= number_format((int) ($pegBlud ?? 0)) ?>
           </div>
         </div>
-        <div id="execSumberDanaDonut" style="width:95px; height:95px;"></div>
+        <div id="execSumberDanaDonut" style="width:96px; height:96px; flex-shrink:0;"></div>
       </div>
     </div>
   </div>
@@ -400,115 +400,128 @@
     var pegApbd      = <?= json_encode((int) ($pegApbd ?? 0)) ?>;
     var pegBlud      = <?= json_encode((int) ($pegBlud ?? 0)) ?>;
 
+    var maxExec = Math.max.apply(null, gajiSeries.concat(thrSeries, g13Series, [0]));
+
     var barEl = document.getElementById('execMonthlyApexChart');
     if (barEl) {
-      new ApexCharts(barEl, {
-        chart: {
-          type: 'bar',
-          height: 280,
-          stacked: true,
-          toolbar: { show: false },
-          fontFamily: 'Public Sans, Inter, sans-serif',
-          animations: { enabled: true, easing: 'easeinout', speed: 700 }
-        },
-        series: [
-          { name: 'Gaji Rutin', data: gajiSeries },
-          { name: 'THR Keagamaan', data: thrSeries },
-          { name: 'Gaji Ke-13', data: g13Series }
-        ],
-        plotOptions: {
-          bar: { borderRadius: 6, columnWidth: '48%' }
-        },
-        colors: ['#696CFF', '#71DD37', '#FFAB00'],
-        dataLabels: { enabled: false },
-        legend: {
-          position: 'top',
-          horizontalAlign: 'right',
-          labels: { colors: labelColor }
-        },
-        grid: {
-          borderColor: borderColor,
-          strokeDashArray: 4,
-          padding: { top: -8, bottom: -5 }
-        },
-        xaxis: {
-          categories: labels,
-          axisBorder: { show: false },
-          axisTicks: { show: false },
-          labels: { style: { colors: labelColor, fontSize: '12px' } }
-        },
-        yaxis: {
-          labels: {
-            style: { colors: labelColor, fontSize: '11px' },
-            formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
+      try {
+        new ApexCharts(barEl, {
+          chart: {
+            type: 'bar',
+            width: '100%',
+            height: 280,
+            stacked: true,
+            toolbar: { show: false },
+            fontFamily: 'Public Sans, Inter, sans-serif',
+            animations: { enabled: true, easing: 'easeinout', speed: 700 }
+          },
+          series: [
+            { name: 'Gaji Rutin', data: gajiSeries },
+            { name: 'THR Keagamaan', data: thrSeries },
+            { name: 'Gaji Ke-13', data: g13Series }
+          ],
+          plotOptions: {
+            bar: { borderRadius: 6, columnWidth: '45%' }
+          },
+          colors: ['#696CFF', '#71DD37', '#FFAB00'],
+          dataLabels: { enabled: false },
+          legend: {
+            position: 'top',
+            horizontalAlign: 'right',
+            labels: { colors: labelColor }
+          },
+          grid: {
+            borderColor: borderColor,
+            strokeDashArray: 4,
+            padding: { top: -8, bottom: -5 }
+          },
+          xaxis: {
+            categories: labels,
+            axisBorder: { show: false },
+            axisTicks: { show: false },
+            labels: { style: { colors: labelColor, fontSize: '12px' } }
+          },
+          yaxis: {
+            min: 0,
+            max: maxExec <= 0 ? 10 : undefined,
+            labels: {
+              style: { colors: labelColor, fontSize: '11px' },
+              formatter: function (v) { return v > 0 ? (v.toLocaleString('id-ID') + ' Jt') : '0'; }
+            }
+          },
+          tooltip: {
+            y: {
+              formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
+            }
           }
-        },
-        tooltip: {
-          y: {
-            formatter: function (v) { return 'Rp ' + Math.round(v * 1000000).toLocaleString('id-ID'); }
-          }
-        }
-      }).render();
+        }).render();
+      } catch (e) { console.error('ExecBar error:', e); }
     }
 
     var radEl = document.getElementById('execSerapanRadial');
     if (radEl) {
-      new ApexCharts(radEl, {
-        chart: {
-          type: 'radialBar',
-          height: 205,
-          fontFamily: 'Public Sans, Inter, sans-serif'
-        },
-        series: [Math.min(100, persenSerap)],
-        labels: ['Serapan APBD'],
-        colors: ['#696CFF'],
-        plotOptions: {
-          radialBar: {
-            startAngle: -135,
-            endAngle: 135,
-            hollow: { size: '64%' },
-            track: { background: isDark ? '#32344B' : '#ECEEF1' },
-            dataLabels: {
-              name: { offsetY: 20, color: labelColor, fontSize: '12px', fontWeight: 600 },
-              value: {
-                offsetY: -12,
-                color: headingColor,
-                fontSize: '22px',
-                fontWeight: 700,
-                formatter: function (val) { return val + '%'; }
+      try {
+        new ApexCharts(radEl, {
+          chart: {
+            type: 'radialBar',
+            width: '100%',
+            height: 200,
+            fontFamily: 'Public Sans, Inter, sans-serif'
+          },
+          series: [Math.min(100, Math.max(0, Number(persenSerap) || 0))],
+          labels: ['Serapan APBD'],
+          colors: ['#696CFF'],
+          plotOptions: {
+            radialBar: {
+              startAngle: -135,
+              endAngle: 135,
+              hollow: { size: '64%' },
+              track: { background: isDark ? '#32344B' : '#ECEEF1' },
+              dataLabels: {
+                name: { offsetY: 20, color: labelColor, fontSize: '12px', fontWeight: 600 },
+                value: {
+                  offsetY: -12,
+                  color: headingColor,
+                  fontSize: '22px',
+                  fontWeight: 700,
+                  formatter: function (val) { return val + '%'; }
+                }
               }
             }
-          }
-        },
-        fill: {
-          type: 'gradient',
-          gradient: {
-            shade: 'dark',
-            shadeIntensity: 0.4,
-            gradientToColors: ['#03C3EC'],
-            stops: [0, 100]
-          }
-        },
-        stroke: { dashArray: 4 }
-      }).render();
+          },
+          fill: {
+            type: 'gradient',
+            gradient: {
+              shade: 'dark',
+              shadeIntensity: 0.4,
+              gradientToColors: ['#03C3EC'],
+              stops: [0, 100]
+            }
+          },
+          stroke: { dashArray: 4 }
+        }).render();
+      } catch (e) { console.error('ExecRadial error:', e); }
     }
 
     var donutEl = document.getElementById('execSumberDanaDonut');
     if (donutEl) {
-      new ApexCharts(donutEl, {
-        chart: {
-          type: 'donut',
-          height: 95,
-          sparkline: { enabled: true }
-        },
-        series: (pegApbd + pegBlud > 0) ? [pegApbd, pegBlud] : [1, 0],
-        labels: ['APBD', 'BLUD'],
-        colors: ['#696CFF', '#03C3EC'],
-        plotOptions: {
-          pie: { donut: { size: '68%' } }
-        }
+      try {
+        new ApexCharts(donutEl, {
+          chart: {
+            type: 'donut',
+            width: 96,
+            height: 96,
+            sparkline: { enabled: true }
+          },
+          series: (pegApbd + pegBlud > 0) ? [pegApbd, pegBlud] : [1, 0],
+          labels: ['APBD', 'BLUD'],
+          colors: ['#696CFF', '#03C3EC'],
+          plotOptions: {
+            pie: { donut: { size: '68%' } }
+          }
         }).render();
-      }
+      } catch (e) { console.error('ExecDonut error:', e); }
+    }
     }
 
     if (document.readyState === 'loading') {

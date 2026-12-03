@@ -187,6 +187,41 @@
   </div>
 </div>
 
+<!-- Grafik Batang Bertumpuk: Tren Iuran BPJS per Bulan & Jenis Gaji -->
+<?php
+  $chartLabels = [];
+  $chartIwp1   = [];
+  $chartBpjs4  = [];
+  foreach (($rekapPeriode ?? []) as $rp) {
+      $shortMon      = mb_substr(bulan_indo((int) $rp['month']), 0, 3);
+      $shortType     = ($rp['source_key'] ?? '') === 'susulan' ? 'Susulan' : 'Bulanan';
+      $chartLabels[] = $shortMon . ' ' . (int) $rp['year'] . ' (' . $shortType . ')';
+      $chartIwp1[]   = round((float) $rp['iwp_pegawai']);
+      $chartBpjs4[]  = round((float) $rp['iwp_pemda']);
+  }
+?>
+<div class="sneat-card" style="padding:18px 22px; margin-bottom:20px; height:auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+    <div>
+      <h3 style="font-size:1.02rem; font-weight:700; margin:0; color:var(--text);">
+        <i class="bi bi-bar-chart-fill" style="color:var(--accent); margin-right:6px;"></i>Tren Iuran BPJS Kesehatan per Bulan &amp; Jenis Gaji
+      </h3>
+      <div style="font-size:0.77rem; color:var(--text-3); margin-top:2px;">
+        Perbandingan <strong>IWP 1% Pegawai</strong> dan <strong>BPJS 4% Pemda (4&times;1%)</strong> — TA <?= (int) $filter['year'] ?>
+      </div>
+    </div>
+    <span class="badge badge-info" style="font-size:0.72rem;"><?= count($chartLabels) ?> Periode</span>
+  </div>
+  <?php if (empty($chartLabels)): ?>
+    <div style="padding:36px 16px; text-align:center; color:var(--text-3); font-size:0.84rem;">
+      <i class="bi bi-bar-chart" style="font-size:1.8rem; display:block; margin-bottom:6px; opacity:0.5;"></i>
+      Belum ada data pembayaran pada periode filter ini untuk ditampilkan pada grafik.
+    </div>
+  <?php else: ?>
+    <div id="rekonBpjsBarChart" style="width:100%; height:280px;"></div>
+  <?php endif; ?>
+</div>
+
 <!-- Tabbed Rekon Card (Sneat Style) -->
 <div class="sneat-card" style="padding:0; overflow:hidden; height:auto;">
   <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding:14px 20px; flex-wrap:wrap; gap:10px;">
@@ -452,4 +487,94 @@ function switchTab(tab) {
   });
 }
 </script>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?php if (! empty($chartLabels)): ?>
+<script src="<?= base_url('assets/js/apexcharts.min.js?v=' . APP_VERSION) ?>"></script>
+<script>
+(function () {
+  function initRekonChart() {
+    if (typeof ApexCharts === 'undefined') return;
+    var el = document.getElementById('rekonBpjsBarChart');
+    if (!el) return;
+
+    var isDark      = document.documentElement.getAttribute('data-theme') === 'dark';
+    var labelColor  = isDark ? '#A3A4CC' : '#8592A3';
+    var borderColor = isDark ? '#444564' : '#ECEEF1';
+
+    var labels = <?= json_encode($chartLabels, JSON_UNESCAPED_UNICODE) ?>;
+    var sIwp1  = <?= json_encode($chartIwp1) ?>;
+    var sBpjs4 = <?= json_encode($chartBpjs4) ?>;
+
+    try {
+      new ApexCharts(el, {
+        chart: {
+          type: 'bar',
+          width: '100%',
+          height: 280,
+          stacked: true,
+          toolbar: { show: false },
+          fontFamily: 'Public Sans, Inter, sans-serif'
+        },
+        series: [
+          { name: 'IWP 1% (Pegawai)', data: sIwp1 },
+          { name: 'BPJS 4% (Pemda)',  data: sBpjs4 }
+        ],
+        colors: ['#F43F5E', '#696CFF'],
+        plotOptions: {
+          bar: {
+            borderRadius: 6,
+            columnWidth: labels.length <= 4 ? '34%' : '48%'
+          }
+        },
+        dataLabels: { enabled: false },
+        legend: {
+          position: 'top',
+          horizontalAlign: 'right',
+          labels: { colors: labelColor }
+        },
+        grid: {
+          borderColor: borderColor,
+          strokeDashArray: 4,
+          padding: { top: -6, bottom: -4 }
+        },
+        xaxis: {
+          categories: labels,
+          axisBorder: { show: false },
+          axisTicks: { show: false },
+          labels: { style: { colors: labelColor, fontSize: '12px' } }
+        },
+        yaxis: {
+          min: 0,
+          labels: {
+            style: { colors: labelColor, fontSize: '11px' },
+            formatter: function (v) {
+              if (v >= 1000000) return 'Rp ' + (v / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' Jt';
+              if (v >= 1000)    return 'Rp ' + Math.round(v / 1000).toLocaleString('id-ID') + ' Rb';
+              return 'Rp ' + Math.round(v).toLocaleString('id-ID');
+            }
+          }
+        },
+        tooltip: {
+          shared: true,
+          intersect: false,
+          y: {
+            formatter: function (v) { return 'Rp ' + Math.round(v || 0).toLocaleString('id-ID'); }
+          }
+        }
+      }).render();
+    } catch (e) {
+      console.error('RekonBpjsChart error:', e);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initRekonChart);
+  } else {
+    initRekonChart();
+  }
+})();
+</script>
+<?php endif; ?>
 <?= $this->endSection() ?>

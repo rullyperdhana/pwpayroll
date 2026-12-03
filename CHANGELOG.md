@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.23.4] - 2026-12-04
+
+### 📊 Grafik Tren Iuran BPJS per Bulan & Jenis Gaji (`/rekon-iwp`)
+- **Grafik Batang Bertumpuk (Stacked Bar — ApexCharts Lokal)**: Menambahkan visualisasi tren **IWP 1% Pegawai** + **BPJS 4% Pemda (4×1%)** per bulan pembayaran & jenis gaji (**Gaji Bulanan** vs **Gaji Susulan**) di halaman `/rekon-iwp`.
+
+---
+
 ## [v2.23.3] - 2026-12-04
 
 ### 🐞 Perbaikan Tinggi Kartu Blank & Footer Tumpang Tindih di `/rekon-iwp`

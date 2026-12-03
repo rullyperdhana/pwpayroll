@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.21.1] - 2026-12-03
+
+### ✨ Animasi Kunang-Kunang Interaktif terhadap Mouse & Penyetelan Kecepatan (`/login`)
+- **Responsif Mouse & Sentuhan**: Partikel kunang-kunang emas pada latar halaman login kini bereaksi secara organik saat kursor mendekat (menyebar lembut dengan sedikit gerak berputar, berpendar lebih terang, dan dilengkapi aura cahaya lembut di sekitar kursor).
+- **Penyetelan Kecepatan & Kilau**: Kecepatan jelajah ditingkatkan agar lebih hidup namun tetap halus dengan *damping* otomatis kembali ke kecepatan normal.
+
+---
+
 ## [v2.21.0] - 2026-12-03
 
 ### ✨ Desain Ulang Halaman Login Modern Navy + Integrasi Cloudflare Turnstile

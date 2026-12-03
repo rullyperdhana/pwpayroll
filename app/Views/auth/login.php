@@ -789,14 +789,41 @@
       tickClock();
       setInterval(tickClock, 1000);
 
-      // 5. Bioluminescent Golden Fireflies Canvas Animation
+      // 5. Bioluminescent Golden Fireflies Canvas Animation (Interactive Mouse & Tuned Speed)
       var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var canvas = document.getElementById('fireflies-canvas');
       if (canvas && !prefersReduced) {
         var ctx = canvas.getContext('2d');
         var w = 0, h = 0;
         var flies = [];
-        var count = window.innerWidth < 640 ? 22 : 42;
+        var count = window.innerWidth < 640 ? 28 : 56;
+        var mouse = { x: -9999, y: -9999, radius: 165, active: false };
+
+        window.addEventListener('mousemove', function (e) {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          mouse.active = true;
+        }, { passive: true });
+
+        window.addEventListener('mouseleave', function () {
+          mouse.active = false;
+          mouse.x = -9999;
+          mouse.y = -9999;
+        });
+
+        window.addEventListener('touchmove', function (e) {
+          if (e.touches && e.touches[0]) {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+            mouse.active = true;
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchend', function () {
+          mouse.active = false;
+          mouse.x = -9999;
+          mouse.y = -9999;
+        });
 
         function resize() {
           w = canvas.width = window.innerWidth;
@@ -806,38 +833,96 @@
         window.addEventListener('resize', resize);
 
         for (var i = 0; i < count; i++) {
+          var angle = Math.random() * Math.PI * 2;
+          var baseSpeed = 0.55 + Math.random() * 0.75; // Kecepatan melayang lebih hidup & halus
           flies.push({
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 2.2 + 1.1,
-            vx: (Math.random() - 0.5) * 0.45,
-            vy: (Math.random() - 0.5) * 0.45,
+            r: Math.random() * 2.1 + 1.2,
+            baseVx: Math.cos(angle) * baseSpeed,
+            baseVy: Math.sin(angle) * baseSpeed,
+            vx: Math.cos(angle) * baseSpeed,
+            vy: Math.sin(angle) * baseSpeed,
             phase: Math.random() * Math.PI * 2,
-            speed: Math.random() * 0.02 + 0.01
+            pulseSpeed: 0.025 + Math.random() * 0.03,
+            driftPhase: Math.random() * Math.PI * 2
           });
         }
 
         function draw() {
           ctx.clearRect(0, 0, w, h);
+
+          // Aura lembut di sekitar kursor saat bergerak di area latar
+          if (mouse.active) {
+            var mGrad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius * 0.75);
+            mGrad.addColorStop(0, 'rgba(253, 224, 71, 0.09)');
+            mGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.beginPath();
+            ctx.fillStyle = mGrad;
+            ctx.arc(mouse.x, mouse.y, mouse.radius * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           for (var i = 0; i < flies.length; i++) {
             var f = flies[i];
+            f.phase += f.pulseSpeed;
+            f.driftPhase += 0.015;
+
+            var nearBoost = 0;
+
+            // Interaksi responsif terhadap kursor mouse / sentuhan
+            if (mouse.active) {
+              var dx = f.x - mouse.x;
+              var dy = f.y - mouse.y;
+              var dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < mouse.radius && dist > 0.001) {
+                var force = (mouse.radius - dist) / mouse.radius;
+                nearBoost = force;
+                // Dorongan halus menjauh + sedikit gerak berputar organik
+                var push = force * 0.85;
+                f.vx += (dx / dist) * push - (dy / dist) * (push * 0.22);
+                f.vy += (dy / dist) * push + (dx / dist) * (push * 0.22);
+              }
+            }
+
+            // Kembali perlahan ke kecepatan jelajah alami (damping halus)
+            var targetVx = f.baseVx + Math.sin(f.driftPhase) * 0.22;
+            var targetVy = f.baseVy + Math.cos(f.driftPhase) * 0.22;
+            f.vx += (targetVx - f.vx) * 0.045;
+            f.vy += (targetVy - f.vy) * 0.045;
+
+            // Batasi kecepatan maksimum agar tetap elegan
+            var spd = Math.sqrt(f.vx * f.vx + f.vy * f.vy);
+            if (spd > 4.8) {
+              f.vx = (f.vx / spd) * 4.8;
+              f.vy = (f.vy / spd) * 4.8;
+            }
+
             f.x += f.vx;
             f.y += f.vy;
-            f.phase += f.speed;
-            if (f.x < -10) f.x = w + 10;
-            if (f.x > w + 10) f.x = -10;
-            if (f.y < -10) f.y = h + 10;
-            if (f.y > h + 10) f.y = -10;
 
-            var alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(f.phase));
-            var grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 5);
-            grad.addColorStop(0, 'rgba(253, 224, 71, ' + alpha.toFixed(3) + ')');
-            grad.addColorStop(0.4, 'rgba(250, 204, 21, ' + (alpha * 0.35).toFixed(3) + ')');
+            if (f.x < -16) f.x = w + 16;
+            if (f.x > w + 16) f.x = -16;
+            if (f.y < -16) f.y = h + 16;
+            if (f.y > h + 16) f.y = -16;
+
+            var alpha = Math.min(1, 0.30 + 0.55 * (0.5 + 0.5 * Math.sin(f.phase)) + nearBoost * 0.4);
+            var glowRadius = f.r * (5.2 + nearBoost * 3.0);
+
+            var grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, glowRadius);
+            grad.addColorStop(0, 'rgba(254, 249, 195, ' + alpha.toFixed(3) + ')');
+            grad.addColorStop(0.32, 'rgba(250, 204, 21, ' + (alpha * 0.45).toFixed(3) + ')');
             grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
 
             ctx.beginPath();
             ctx.fillStyle = grad;
-            ctx.arc(f.x, f.y, f.r * 5, 0, Math.PI * 2);
+            ctx.arc(f.x, f.y, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inti cahaya kecil agar tampak tajam & berkilau
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(255, 255, 235, ' + Math.min(1, alpha + 0.15).toFixed(3) + ')';
+            ctx.arc(f.x, f.y, f.r * (0.65 + nearBoost * 0.35), 0, Math.PI * 2);
             ctx.fill();
           }
           requestAnimationFrame(draw);

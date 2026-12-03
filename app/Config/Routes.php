@@ -114,6 +114,9 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('gaji-susulan/employees-for-rka', 'GajiSusulanController::employeesForRka');
     $routes->post('gaji-susulan/store', 'GajiSusulanController::store');
     $routes->get('gaji-susulan/detail/(:num)', 'GajiSusulanController::detail/$1');
+    $routes->get('gaji-susulan/print-daftar/(:num)', 'GajiSusulanController::printDaftar/$1');
+    $routes->get('gaji-susulan/print-rekap/(:num)', 'GajiSusulanController::printRekap/$1');
+    $routes->get('gaji-susulan/print-kwitansi/(:num)', 'GajiSusulanController::printKwitansi/$1');
     $routes->post('gaji-susulan/delete/(:num)', 'GajiSusulanController::delete/$1');
 
     // Master PPTK, RKA, Kegiatan AJAX & Pengaturan Cetak

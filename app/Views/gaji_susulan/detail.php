@@ -6,9 +6,17 @@
     <h1 class="page-title">Rincian Pembayaran Gaji Susulan</h1>
     <p class="page-desc"><?= esc($header['nama_skpd']) ?> · <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?></p>
   </div>
-  <div style="display:flex; gap:8px;">
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('gaji-susulan') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
-    <button type="button" onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i> Cetak Halaman</button>
+    <a href="<?= site_url('gaji-susulan/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
+      <i class="bi bi-printer"></i> Daftar Gaji
+    </a>
+    <a href="<?= site_url('gaji-susulan/print-rekap/' . $header['id']) ?>" target="_blank" class="btn btn-primary" style="background:#4338CA; border-color:#4338CA;">
+      <i class="bi bi-file-earmark-bar-graph"></i> Rekap Kulit
+    </a>
+    <a href="<?= site_url('gaji-susulan/print-kwitansi/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
+      <i class="bi bi-receipt"></i> Cetak Kwitansi
+    </a>
   </div>
 </div>
 

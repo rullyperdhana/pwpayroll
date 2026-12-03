@@ -277,4 +277,161 @@ class GajiSusulanController extends BaseController
 
         return redirect()->to('/gaji-susulan')->with('success', 'Data Gaji Susulan berhasil dihapus.');
     }
+
+    /**
+     * Cetak Daftar Pembayaran Gaji Susulan (A4 Landscape).
+     */
+    public function printDaftar(int $id)
+    {
+        $data = $this->loadAuthorizedSusulan($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        return view('gaji_susulan/print_daftar', $data);
+    }
+
+    /**
+     * Cetak Rekapitulasi Pembayaran Gaji Susulan / Kulit Gaji (A4 Landscape).
+     */
+    public function printRekap(int $id)
+    {
+        $data = $this->loadAuthorizedSusulan($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        $data = array_merge($data, $this->buildRekapSummary($data['details']));
+        return view('gaji_susulan/print_rekap', $data);
+    }
+
+    /**
+     * Cetak Kuitansi Pembayaran Gaji Susulan (A4 Portrait).
+     */
+    public function printKwitansi(int $id)
+    {
+        $data = $this->loadAuthorizedSusulan($id);
+        if ($data instanceof \CodeIgniter\HTTP\RedirectResponse) {
+            return $data;
+        }
+        $data = array_merge($data, $this->buildRekapSummary($data['details']));
+        return view('gaji_susulan/print_kwitansi', $data);
+    }
+
+    private function loadAuthorizedSusulan(int $id)
+    {
+        $model  = new GajiSusulanModel();
+        $header = $model->getFullHeader($id);
+        if (! $header) {
+            return redirect()->to('/gaji-susulan')->with('error', 'Data Gaji Susulan tidak ditemukan.');
+        }
+        if (! $this->canAccessSkpd((int) $header['skpd_id'])) {
+            return redirect()->to('/gaji-susulan')->with('error', 'Akses ditolak ke SKPD lain.');
+        }
+
+        $details  = $model->getDetails($id);
+        $repModel = new ReportSettingModel();
+
+        $periodes = [];
+        foreach ($details as $d) {
+            $key = sprintf('%04d-%02d', (int) ($d['periode_year'] ?? $header['year']), (int) ($d['periode_month'] ?? 1));
+            $periodes[$key] = bulan_indo((int) ($d['periode_month'] ?? 1)) . ' ' . (int) ($d['periode_year'] ?? $header['year']);
+        }
+        ksort($periodes);
+        $header['periode_label'] = ! empty($periodes)
+            ? implode(', ', array_values($periodes))
+            : ('TA ' . (int) $header['year']);
+
+        return [
+            'header'        => $header,
+            'details'       => $details,
+            'reportSetting' => $repModel->getBySkpd((int) $header['skpd_id']),
+        ];
+    }
+
+    private function buildRekapSummary(array $details): array
+    {
+        $rekapGolru   = [];
+        $rekapJabatan = [];
+        $rekapSatker  = [];
+        $totGp = 0.0; $totTj = 0.0; $totPjk = 0.0; $totIwp = 0.0; $totPot = 0.0; $totNet = 0.0;
+
+        foreach ($details as $d) {
+            $g   = trim((string) ($d['golru'] ?: '-'));
+            $j   = trim((string) ($d['jabatan'] ?: 'Tenaga Administrasi / Umum'));
+            $s   = trim((string) ($d['satker'] ?: ($d['upt'] ?: 'Induk SKPD')));
+            $gp  = (float) ($d['gaji_pokok'] ?? 0);
+            $tj  = (float) ($d['tunjangan'] ?? 0);
+            $br  = $gp + $tj;
+            $pjk = (float) ($d['pajak'] ?? 0);
+            $iwp = (float) ($d['iwp'] ?? 0);
+            $pot = (float) ($d['potongan'] ?? 0);
+            $net = (float) ($d['total_amount'] ?? 0);
+
+            $totGp  += $gp;
+            $totTj  += $tj;
+            $totPjk += $pjk;
+            $totIwp += $iwp;
+            $totPot += $pot;
+            $totNet += $net;
+
+            if (! isset($rekapGolru[$g])) {
+                $rekapGolru[$g] = [
+                    'golru' => $g, 'count' => 0, 'gp' => 0, 'tj' => 0,
+                    'bruto' => 0, 'pajak' => 0, 'iwp' => 0, 'pot' => 0, 'net' => 0,
+                ];
+            }
+            $rekapGolru[$g]['count']++;
+            $rekapGolru[$g]['gp']    += $gp;
+            $rekapGolru[$g]['tj']    += $tj;
+            $rekapGolru[$g]['bruto'] += $br;
+            $rekapGolru[$g]['pajak'] += $pjk;
+            $rekapGolru[$g]['iwp']   += $iwp;
+            $rekapGolru[$g]['pot']   += $pot;
+            $rekapGolru[$g]['net']   += $net;
+
+            if (! isset($rekapJabatan[$j])) {
+                $rekapJabatan[$j] = [
+                    'jabatan' => $j, 'count' => 0, 'gp' => 0, 'tj' => 0, 'bruto' => 0,
+                    'iwp_pegawai' => 0, 'iwp_pemda' => 0, 'total_iuran' => 0, 'pajak' => 0, 'net' => 0,
+                ];
+            }
+            $iwpPemda = round(min($br, 12000000.0) * 0.04);
+            $rekapJabatan[$j]['count']++;
+            $rekapJabatan[$j]['gp']          += $gp;
+            $rekapJabatan[$j]['tj']          += $tj;
+            $rekapJabatan[$j]['bruto']       += $br;
+            $rekapJabatan[$j]['iwp_pegawai'] += $iwp;
+            $rekapJabatan[$j]['iwp_pemda']   += $iwpPemda;
+            $rekapJabatan[$j]['total_iuran'] += ($iwp + $iwpPemda);
+            $rekapJabatan[$j]['pajak']       += $pjk;
+            $rekapJabatan[$j]['net']         += $net;
+
+            if (! isset($rekapSatker[$s])) {
+                $rekapSatker[$s] = ['satker' => $s, 'count' => 0, 'net' => 0, 'iwp' => 0];
+            }
+            $rekapSatker[$s]['count']++;
+            $rekapSatker[$s]['net'] += $net;
+            $rekapSatker[$s]['iwp'] += $iwp;
+        }
+
+        ksort($rekapGolru);
+        ksort($rekapJabatan);
+        ksort($rekapSatker);
+
+        return [
+            'summary' => [
+                'tot_gp'          => $totGp,
+                'tot_tj'          => $totTj,
+                'tot_bruto'       => $totGp + $totTj,
+                'tot_pajak'       => $totPjk,
+                'tot_iwp'         => $totIwp,
+                'tot_iwp_pemda'   => array_sum(array_column($rekapJabatan, 'iwp_pemda')),
+                'tot_total_iuran' => array_sum(array_column($rekapJabatan, 'total_iuran')),
+                'tot_pot'         => $totPot,
+                'tot_net'         => $totNet,
+                'rekapGolru'      => $rekapGolru,
+                'rekapJabatan'    => $rekapJabatan,
+                'rekapSatker'     => $rekapSatker,
+            ],
+        ];
+    }
 }

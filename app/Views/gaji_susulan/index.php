@@ -65,11 +65,14 @@
             <td class="text-center"><span class="badge badge-info"><?= (int) $row['total_employees'] ?> org</span></td>
             <td class="text-right" style="font-weight:800; color:var(--success);"><?= rupiah($row['total_amount']) ?></td>
             <td class="text-center">
-              <div style="display:inline-flex; gap:5px;">
-                <a href="<?= site_url('gaji-susulan/detail/' . $row['id']) ?>" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> Detail</a>
+              <div style="display:inline-flex; gap:5px; flex-wrap:wrap; justify-content:center;">
+                <a href="<?= site_url('gaji-susulan/detail/' . $row['id']) ?>" class="btn btn-sm btn-primary" title="Lihat Rincian"><i class="bi bi-eye"></i> Detail</a>
+                <a href="<?= site_url('gaji-susulan/print-daftar/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji Susulan"><i class="bi bi-printer"></i></a>
+                <a href="<?= site_url('gaji-susulan/print-rekap/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Rekap Kulit (Kulit Gaji)"><i class="bi bi-file-earmark-bar-graph"></i></a>
+                <a href="<?= site_url('gaji-susulan/print-kwitansi/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Kwitansi"><i class="bi bi-receipt"></i></a>
                 <form action="<?= site_url('gaji-susulan/delete/' . $row['id']) ?>" method="post" onsubmit="return confirm('Hapus pembayaran gaji susulan ini?');" style="margin:0;">
                   <?= csrf_field() ?>
-                  <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                  <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>
                 </form>
               </div>
             </td>

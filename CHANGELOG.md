@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.20.0] - 2026-12-03
+
+### 🖨️ Lampiran Cetak Lengkap Modul Gaji Susulan (`/gaji-susulan`)
+- **Daftar Gaji Susulan (`/gaji-susulan/print-daftar/{id}`)**: Format resmi A4 Landscape lengkap dengan Kop Surat SKPD, Periode Susulan, Dasar Pembayaran, rincian Gaji Pokok/Pajak/IWP/Potongan/Bersih, Terbilang, dan 3 kolom tanda tangan (PA/KPA, PPTK, Bendahara Pengeluaran).
+- **Rekap Kulit / Kulit Gaji Susulan (`/gaji-susulan/print-rekap/{id}`)**: Format resmi A4 Landscape berisi Ikhtisar Komponen Penghasilan & Potongan, Total Bersih & Terbilang, Rekap per Golongan Ruang, dan Rekap IWP 1% per Jabatan.
+- **Cetak Kwitansi Gaji Susulan (`/gaji-susulan/print-kwitansi/{id}`)**: Format resmi A4 Portrait lengkap dengan kontrol No. BKU, Tanggal BKU, pemilih pegawai penerima, rincian per jabatan/Pajak/IWP, dan blok tanda tangan 4 pihak (2×2).
+- **Akses Cepat**: Tombol cetak tersedia langsung di halaman daftar `/gaji-susulan` maupun halaman rincian `/gaji-susulan/detail/{id}`.
+
+---
+
 ## [v2.19.3] - 2026-12-03
 
 ### 🐞 Perbaikan Transaksi Penetapan Pensiun & Sinkronisasi Kolom `riwayat_mutasi_pegawai`

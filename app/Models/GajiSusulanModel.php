@@ -55,7 +55,7 @@ class GajiSusulanModel extends Model
     public function getDetails(int $susulanId): array
     {
         return $this->db->table('tb_gaji_susulan_detail d')
-            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.sumber_dana')
+            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.sumber_dana, e.upt, e.satker, e.no_rekening, e.nama_bank')
             ->join('pegawai_pw e', 'e.id = d.employee_id', 'inner')
             ->where('d.susulan_id', $susulanId)
             ->orderBy('e.nama', 'ASC')

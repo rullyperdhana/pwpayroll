@@ -475,6 +475,52 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                 </div>
 
+                <!-- Referensi UMP/UMR & Plafon BPJS Kesehatan (JKN) -->
+                <?php
+                  $bpjsUmrVal = (float) ($settings['bpjs_umr'] ?? \App\Libraries\TaxCalculator::UMR_DEFAULT);
+                  $bpjsCapVal = (float) ($settings['bpjs_max_cap'] ?? \App\Libraries\TaxCalculator::BPJS_MAX_CAP);
+                  $bpjsSkVal  = (string) ($settings['bpjs_sk_dasar'] ?? '');
+                  $minIwp1    = round($bpjsUmrVal * 0.01);
+                  $minBpjs4   = round($minIwp1 * 4);
+                ?>
+                <div class="card" style="border-left: 4px solid #059669;">
+                    <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">
+                        <i class="bi bi-heart-pulse-fill" style="color:#059669;"></i> Referensi UMP/UMR &amp; Plafon BPJS Kesehatan (JKN)
+                    </h3>
+                    <div style="font-size:0.79rem; color:var(--text-2); margin-bottom:12px; line-height:1.45;">
+                        Ubah nilai <strong>UMP/UMR Acuan</strong> di sini apabila ada kenaikan tahunan tanpa perlu mengedit satu per satu pegawai.
+                        Rumus otomatis: <strong>IWP 1%</strong> = <code>1% &times; UMR</code> (jika gaji &le; UMR) atau <code>1% &times; min(Bruto, Plafon)</code>; <strong>BPJS 4% Pemda</strong> = <code>4 &times; IWP 1%</code>.
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Nilai UMP/UMR Acuan BPJS (Rp)</label>
+                            <input type="number" name="bpjs_umr" id="set_bpjs_umr" class="form-control" min="100000" step="1000"
+                                value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Plafon Batas Atas BPJS (Rp)</label>
+                            <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control" min="1000000" step="100000"
+                                value="<?= (int) $bpjsCapVal ?>">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Dasar SK UMP/UMR (Opsional)</label>
+                        <input type="text" name="bpjs_sk_dasar" id="set_bpjs_sk" class="form-control"
+                            value="<?= esc($bpjsSkVal) ?>" placeholder="Contoh: SK Gubernur Kalsel tentang UMP Tahun 2027">
+                    </div>
+                    <div id="bpjsRefPreview" style="background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:8px; padding:10px 12px; font-size:0.8rem; margin-bottom:12px; line-height:1.5;">
+                        <div><i class="bi bi-calculator"></i> <strong>Simulasi Minimal (&le; UMR):</strong></div>
+                        <div>&bull; Potongan IWP 1% Pegawai: <strong id="prev_iwp1">Rp <?= number_format($minIwp1, 0, ',', '.') ?></strong></div>
+                        <div>&bull; Kontribusi BPJS 4% Pemda (4 &times; IWP 1%): <strong id="prev_bpjs4">Rp <?= number_format($minBpjs4, 0, ',', '.') ?></strong></div>
+                        <div>&bull; Total Iuran 5% BPJS Kesehatan: <strong id="prev_bpjs5">Rp <?= number_format($minIwp1 + $minBpjs4, 0, ',', '.') ?></strong></div>
+                    </div>
+                    <button type="submit" formaction="<?= site_url('settings/sync-bpjs-iwp') ?>"
+                        class="btn btn-success" style="width:100%; justify-content:center; font-weight:700;"
+                        onclick="return confirm('Simpan nilai UMP/UMR terbaru dan sinkronkan ulang potongan IWP BPJS 1% seluruh pegawai aktif sekarang?');">
+                        <i class="bi bi-arrow-repeat"></i> Simpan UMR &amp; Sinkronkan IWP Seluruh Pegawai Aktif
+                    </button>
+                </div>
+
                 <!-- Pendaftaran Akun Operator SKPD -->
                 <div class="card" style="border-left: 4px solid var(--accent);">
                     <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-person-plus"></i>
@@ -1980,11 +2026,24 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.21.2 -->
+            <!-- Versi 2.22.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.21.2</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.22.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Referensi UMP/UMR &amp; Plafon BPJS Terpusat (<code>/settings</code>)</strong>: Ubah nilai UMR saat ada kenaikan tahunan + tombol 1-klik <strong>Sinkronkan IWP Seluruh Pegawai Aktif</strong> tanpa edit 1 per 1.</li>
+                    <li><strong>Kontribusi BPJS 4% Pemda = 4 &times; IWP 1%</strong>: Diseragamkan di seluruh sistem (Rekon IWP, Kulit Gaji, dan Perencanaan Anggaran).</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.21.2 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.21.2</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Animasi Login</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
@@ -2558,6 +2617,18 @@ $curTab = $activeTab ?? 'policy';
         win.document.write(container.innerHTML);
         win.document.write('<script>window.onload=function(){window.print();};<\/script></body></html>');
         win.document.close();
+    }
+
+    function updateBpjsPreview() {
+        var umr = parseFloat((document.getElementById('set_bpjs_umr') || {}).value || 0) || 0;
+        var iwp1 = Math.round(umr * 0.01);
+        var bpjs4 = Math.round(iwp1 * 4);
+        var el1 = document.getElementById('prev_iwp1');
+        var el4 = document.getElementById('prev_bpjs4');
+        var el5 = document.getElementById('prev_bpjs5');
+        if (el1) el1.textContent = 'Rp ' + iwp1.toLocaleString('id-ID');
+        if (el4) el4.textContent = 'Rp ' + bpjs4.toLocaleString('id-ID');
+        if (el5) el5.textContent = 'Rp ' + (iwp1 + bpjs4).toLocaleString('id-ID');
     }
 </script>
 <?= $this->endSection() ?>

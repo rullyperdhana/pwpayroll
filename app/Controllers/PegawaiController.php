@@ -112,7 +112,8 @@ class PegawaiController extends BaseController
             'ptkpOptions'       => TaxCalculator::PTKP_OPTIONS,
             'golruOptions'      => TaxCalculator::GOLRU_OPTIONS,
             'ijazahOptions'     => TaxCalculator::IJAZAH_OPTIONS,
-            'umrAcuan'          => TaxCalculator::UMR_DEFAULT,
+            'umrAcuan'          => TaxCalculator::getActiveUmr(),
+            'bpjsCap'           => TaxCalculator::getActiveBpjsCap(),
             'refGajiList'       => $refGajiModel->getActiveList(),
             'gajiHistory'       => $id ? $refGajiModel->getGajiHistory((int) $id) : [],
             'allowSkIndividuOp' => $allowSkOp ? '1' : '0',
@@ -2019,20 +2020,24 @@ class PegawaiController extends BaseController
                   )
             ");
 
-            // 3. Sinkronisasi IWP 1% sesuai ketentuan UMR Rp 3.725.000 (Gaji <= 3.725.000 -> 37.250; Gaji > 3.725.000 -> 1%)
-            $db->query("
-                UPDATE pegawai_pw
-                SET iwp = CASE
-                    WHEN (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= 3725000 THEN 37250
-                    ELSE ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), 12000000) * 0.01)
-                END
-                WHERE (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 0
-                  AND (
-                    ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= 3725000 AND COALESCE(iwp, 0) != 37250)
-                    OR
-                    ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 3725000 AND COALESCE(iwp, 0) != ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), 12000000) * 0.01))
-                  )
-            ");
+            // 3. Sinkronisasi IWP 1% sesuai referensi UMR & Plafon BPJS aktif
+            $umrVal = TaxCalculator::getActiveUmr();
+            $capVal = TaxCalculator::getActiveBpjsCap();
+            $minIwp = round($umrVal * 0.01);
+            $db->query(
+                "UPDATE pegawai_pw
+                 SET iwp = CASE
+                     WHEN (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= ? THEN ?
+                     ELSE ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), ?) * 0.01)
+                 END
+                 WHERE (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 0
+                   AND (
+                     ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= ? AND COALESCE(iwp, 0) != ?)
+                     OR
+                     ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > ? AND COALESCE(iwp, 0) != ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), ?) * 0.01))
+                   )",
+                [$umrVal, $minIwp, $capVal, $umrVal, $minIwp, $umrVal, $capVal]
+            );
         } catch (\Throwable $e) {
             log_message('error', 'syncPegawaiStandards error: ' . $e->getMessage());
         }

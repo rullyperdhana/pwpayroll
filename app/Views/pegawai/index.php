@@ -427,7 +427,8 @@
         <div class="form-group" style="margin-bottom:0;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem; font-weight:600;">
             <input type="checkbox" name="recalc_iwp" value="1" checked>
-            <span>Sekaligus seragamkan potongan IWP / BPJS 1% (Gaji &le; UMR Rp 3.725.000 &rarr; Rp 37.250; Gaji &gt; UMR &rarr; 1% dari Bruto)</span>
+            <?php $activeUmrDisp = \App\Libraries\TaxCalculator::getActiveUmr(); $activeIwpDisp = round($activeUmrDisp * 0.01); ?>
+            <span>Sekaligus seragamkan potongan IWP / BPJS 1% (Gaji &le; UMR Rp <?= number_format($activeUmrDisp, 0, ',', '.') ?> &rarr; Rp <?= number_format($activeIwpDisp, 0, ',', '.') ?>; Gaji &gt; UMR &rarr; 1% dari Bruto)</span>
           </label>
         </div>
       </div>

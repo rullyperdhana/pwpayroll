@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.22.0] - 2026-12-04
+
+### 🏥 Referensi Dinamis UMP/UMR BPJS Kesehatan & Kontribusi Pemda 4×1% (`/settings`)
+- **Referensi UMP/UMR & Plafon BPJS Terpusat (`/settings?tab=policy`)**: Superadmin kini dapat mengubah nilai **UMP/UMR Acuan BPJS**, **Plafon Batas Atas BPJS**, dan **Dasar SK UMP/UMR** langsung dari Pengaturan Sistem lengkap dengan simulasi otomatis.
+- **Tombol 1-Klik Sinkron Massal IWP Seluruh Pegawai Aktif (`POST /settings/sync-bpjs-iwp`)**: Saat terjadi kenaikan UMP/UMR, cukup isi nominal baru lalu klik 1 tombol untuk memperbarui potongan IWP 1% seluruh pegawai aktif secara massal tanpa edit satu per satu.
+- **Rumus Seragam BPJS 4% Pemda = 4 × IWP 1% Pegawai**: Seluruh perhitungan di `TaxCalculator`, Rekon IWP (`RekonIwpController`), Rekap Kulit Gaji (`PaymentController` & `GajiSusulanController`), serta `PerencanaanAnggaranModel` kini terpusat dan menghitung porsi 4% Pemda sebesar `4 × pembayaran IWP 1%` berdasarkan referensi UMR & Plafon aktif.
+
+---
+
 ## [v2.21.2] - 2026-12-03
 
 ### ✨ Penyempurnaan Animasi Kunang-Kunang Hijau & Emas (`/login`)

@@ -97,6 +97,9 @@ class SettingController extends BaseController
             'turnstile_enabled',
             'turnstile_site_key',
             'turnstile_secret_key',
+            'bpjs_umr',
+            'bpjs_max_cap',
+            'bpjs_sk_dasar',
         ];
 
         $updated = [];
@@ -104,10 +107,19 @@ class SettingController extends BaseController
             $val = $this->request->getPost($k);
             if ($val !== null) {
                 $clean = trim((string) $val);
+                if (in_array($k, ['bpjs_umr', 'bpjs_max_cap'], true)) {
+                    $numVal = (float) preg_replace('/[^\d]/', '', $clean);
+                    if ($numVal > 0) {
+                        $clean = (string) round($numVal);
+                    } else {
+                        continue;
+                    }
+                }
                 $model->setVal($k, $clean);
                 $updated[$k] = $clean;
             }
         }
+        \App\Libraries\TaxCalculator::clearRuntimeCache();
 
         // Upload Logo Resmi Pemerintah Daerah (Pemprov Kalsel)
         if ($this->request->getPost('reset_logo') === '1') {
@@ -139,6 +151,73 @@ class SettingController extends BaseController
         AuditLogger::log('UPDATE_SETTINGS', 'Memperbarui parameter sistem global dan logo daerah', 'system_settings', null, null, $updated);
 
         return redirect()->to('/settings?tab=' . $activeTab)->with('success', 'Pengaturan sistem berhasil diperbarui.');
+    }
+
+    /**
+     * Sinkronisasi massal IWP / BPJS Kesehatan 1% seluruh pegawai aktif berdasarkan Referensi UMR & Plafon aktif.
+     */
+    public function syncBpjsIwp()
+    {
+        if (! $this->can('edit', 'settings')) {
+            return redirect()->to('/settings?tab=policy')->with('error', 'Akses ditolak: Anda tidak memiliki izin menjalankan sinkronisasi BPJS.');
+        }
+
+        $model = new SystemSettingModel();
+
+        // Jika form mengirimkan nilai baru sekaligus sinkronkan, simpan terlebih dahulu
+        $postUmr = $this->request->getPost('bpjs_umr');
+        $postCap = $this->request->getPost('bpjs_max_cap');
+        $postSk  = $this->request->getPost('bpjs_sk_dasar');
+        if ($postUmr !== null) {
+            $numUmr = (float) preg_replace('/[^\d]/', '', (string) $postUmr);
+            if ($numUmr > 0) {
+                $model->setVal('bpjs_umr', (string) round($numUmr));
+            }
+        }
+        if ($postCap !== null) {
+            $numCap = (float) preg_replace('/[^\d]/', '', (string) $postCap);
+            if ($numCap > 0) {
+                $model->setVal('bpjs_max_cap', (string) round($numCap));
+            }
+        }
+        if ($postSk !== null) {
+            $model->setVal('bpjs_sk_dasar', trim((string) $postSk));
+        }
+
+        \App\Libraries\TaxCalculator::clearRuntimeCache();
+        $umr    = \App\Libraries\TaxCalculator::getActiveUmr();
+        $cap    = \App\Libraries\TaxCalculator::getActiveBpjsCap();
+        $minIwp = round($umr * 0.01);
+
+        $db = \Config\Database::connect();
+        $db->query(
+            "UPDATE pegawai_pw
+             SET iwp = CASE
+                 WHEN (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= ? THEN ?
+                 ELSE ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), ?) * 0.01)
+             END,
+             updated_at = ?
+             WHERE status_aktif = 'Aktif'
+               AND (COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > 0
+               AND (
+                 ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) <= ? AND COALESCE(iwp, 0) != ?)
+                 OR
+                 ((COALESCE(gapok, 0) + COALESCE(tunjangan, 0)) > ? AND COALESCE(iwp, 0) != ROUND(LEAST(COALESCE(gapok, 0) + COALESCE(tunjangan, 0), ?) * 0.01))
+               )",
+            [$umr, $minIwp, $cap, date('Y-m-d H:i:s'), $umr, $minIwp, $umr, $cap]
+        );
+        $affected = $db->affectedRows();
+
+        AuditLogger::log(
+            'SYNC_BPJS_IWP',
+            "Sinkronisasi massal IWP BPJS 1% seluruh pegawai aktif (UMR: Rp " . number_format($umr, 0, ',', '.') . ", Plafon: Rp " . number_format($cap, 0, ',', '.') . ") — {$affected} pegawai diperbarui",
+            'pegawai_pw'
+        );
+
+        return redirect()->to('/settings?tab=policy')->with(
+            'success',
+            'Sinkronisasi BPJS selesai! ' . number_format($affected, 0, ',', '.') . ' pegawai aktif diperbarui sesuai UMP/UMR Rp ' . number_format($umr, 0, ',', '.') . ' (IWP 1% Min: Rp ' . number_format($minIwp, 0, ',', '.') . ', BPJS 4% Pemda Min: Rp ' . number_format($minIwp * 4, 0, ',', '.') . ').'
+        );
     }
 
     /**

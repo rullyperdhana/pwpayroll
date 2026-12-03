@@ -394,7 +394,7 @@ class GajiSusulanController extends BaseController
                     'iwp_pegawai' => 0, 'iwp_pemda' => 0, 'total_iuran' => 0, 'pajak' => 0, 'net' => 0,
                 ];
             }
-            $iwpPemda = round(min($br, 12000000.0) * 0.04);
+            $iwpPemda = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br, $iwp);
             $rekapJabatan[$j]['count']++;
             $rekapJabatan[$j]['gp']          += $gp;
             $rekapJabatan[$j]['tj']          += $tj;

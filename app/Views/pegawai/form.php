@@ -1272,7 +1272,7 @@
     function calcStandardIwp(bruto) {
       if (bruto <= 0) return 0;
       if (bruto <= UMR_ACUAN) return UMR_IWP_MIN;
-      return Math.round(Math.min(bruto, 12000000) * 0.01);
+      return Math.round(Math.min(bruto, <?= (float) ($bpjsCap ?? \App\Libraries\TaxCalculator::getActiveBpjsCap()) ?>) * 0.01);
     }
 
     function updateIwpHint(bruto, curIwp) {

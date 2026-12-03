@@ -779,7 +779,7 @@ class PaymentController extends BaseController
                     'net'         => 0,
                 ];
             }
-            $iwpPemda = round(min($br, 12000000.0) * 0.04);
+            $iwpPemda = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br, $iwp);
             $rekapJabatan[$j]['count']++;
             $rekapJabatan[$j]['gp']          += $gp;
             $rekapJabatan[$j]['tj']          += $tj;

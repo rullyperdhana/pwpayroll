@@ -355,8 +355,8 @@ class PerencanaanAnggaranModel extends Model
             $tj = (float) ($p['tunjangan'] ?? 0);
             $br = $gp + $tj;
 
-            // BPJS 4% Pemda (dibatasi batas plafon upah 12jt sesuai Perpres 64/2020)
-            $bpjs4_bln = round(min($br, 12000000.0) * 0.04);
+            // BPJS 4% Pemda = 4 x IWP 1% pegawai (mengikuti referensi UMR & plafon BPJS aktif)
+            $bpjs4_bln = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br);
             // JKK 0.24% Pemda
             $jkk_bln   = round($gp * 0.0024);
             // JKM 0.72% Pemda

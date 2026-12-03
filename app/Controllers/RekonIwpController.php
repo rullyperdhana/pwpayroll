@@ -207,8 +207,8 @@ class RekonIwpController extends BaseController
             $tj   = (float) ($r['tunjangan'] ?? 0);
             $br   = $gp + $tj;
             $iwp1 = (float) $r['iwp'];
-            // 4% Pemda dibatasi plafon 12jt sesuai Perpres 75/2019 & 64/2020
-            $iwp4 = round(min($br, 12000000.0) * 0.04);
+            // Kontribusi 4% Pemda = 4 x pembayaran IWP 1% pegawai (mengikuti referensi UMR & plafon BPJS aktif)
+            $iwp4 = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br, $iwp1);
             $iwp5 = $iwp1 + $iwp4;
 
             $uniqueEmps[$eid] = true;

@@ -11,6 +11,54 @@ class TaxCalculator
     public const UMR_DEFAULT  = 3725000.0;
     public const BPJS_MAX_CAP = 12000000.0;
 
+    private static ?float $cachedUmr = null;
+    private static ?float $cachedCap = null;
+
+    /**
+     * Ambil nilai UMP/UMR acuan BPJS Kesehatan aktif dari system_settings (fallback UMR_DEFAULT).
+     */
+    public static function getActiveUmr(): float
+    {
+        if (self::$cachedUmr !== null) {
+            return self::$cachedUmr;
+        }
+        try {
+            $val = (new \App\Models\SystemSettingModel())->getVal('bpjs_umr', '');
+            $num = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $val));
+            self::$cachedUmr = $num > 0 ? $num : self::UMR_DEFAULT;
+        } catch (\Throwable $e) {
+            self::$cachedUmr = self::UMR_DEFAULT;
+        }
+        return self::$cachedUmr;
+    }
+
+    /**
+     * Ambil plafon batas atas gaji BPJS Kesehatan aktif dari system_settings (fallback BPJS_MAX_CAP).
+     */
+    public static function getActiveBpjsCap(): float
+    {
+        if (self::$cachedCap !== null) {
+            return self::$cachedCap;
+        }
+        try {
+            $val = (new \App\Models\SystemSettingModel())->getVal('bpjs_max_cap', '');
+            $num = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $val));
+            self::$cachedCap = $num > 0 ? $num : self::BPJS_MAX_CAP;
+        } catch (\Throwable $e) {
+            self::$cachedCap = self::BPJS_MAX_CAP;
+        }
+        return self::$cachedCap;
+    }
+
+    /**
+     * Bersihkan cache runtime setelah pengaturan UMR/plafon diperbarui.
+     */
+    public static function clearRuntimeCache(): void
+    {
+        self::$cachedUmr = null;
+        self::$cachedCap = null;
+    }
+
     public const PTKP_OPTIONS = [
         'TK/0' => 'TK/0 — Tidak Kawin, 0 Tanggungan (TER A)',
         'TK/1' => 'TK/1 — Tidak Kawin, 1 Tanggungan (TER A)',
@@ -84,20 +132,37 @@ class TaxCalculator
     }
 
     /**
-     * Hitung potongan IWP / BPJS Kesehatan 1% dengan ketentuan:
-     * - Apabila gaji (bruto) di bawah/sama dengan UMR (Rp 3.725.000), maka nilai potongan IWP adalah Rp 37.250 (1% dari UMR).
-     * - Apabila nilai gaji di atas UMR, maka dihitung 1% dari gaji (dengan batas atas Rp 12.000.000).
+     * Hitung potongan IWP / BPJS Kesehatan 1% dengan ketentuan referensi dinamis:
+     * - Apabila gaji (bruto) di bawah/sama dengan UMR aktif, maka nilai potongan IWP adalah 1% dari UMR.
+     * - Apabila nilai gaji di atas UMR, maka dihitung 1% dari gaji (dengan batas atas plafon BPJS aktif).
      */
-    public static function calculateIwp1Percent(float $bruto, float $umr = self::UMR_DEFAULT): float
+    public static function calculateIwp1Percent(float $bruto, ?float $umr = null, ?float $maxCap = null): float
     {
         if ($bruto <= 0) {
             return 0.0;
         }
-        if ($bruto <= $umr) {
-            return round($umr * 0.01);
+        $umrVal = ($umr !== null && $umr > 0) ? $umr : self::getActiveUmr();
+        $capVal = ($maxCap !== null && $maxCap > 0) ? $maxCap : self::getActiveBpjsCap();
+
+        if ($bruto <= $umrVal) {
+            return round($umrVal * 0.01);
         }
-        $dasarBpjs = min($bruto, self::BPJS_MAX_CAP);
+        $dasarBpjs = min($bruto, $capVal);
         return round($dasarBpjs * 0.01);
+    }
+
+    /**
+     * Hitung kontribusi BPJS Kesehatan 4% Pemda = 4 × pembayaran IWP 1% pegawai.
+     */
+    public static function calculateBpjs4Percent(float $bruto, ?float $iwp1 = null, ?float $umr = null, ?float $maxCap = null): float
+    {
+        $baseIwp1 = ($iwp1 !== null && $iwp1 > 0)
+            ? $iwp1
+            : self::calculateIwp1Percent($bruto, $umr, $maxCap);
+        if ($baseIwp1 <= 0) {
+            return 0.0;
+        }
+        return round($baseIwp1 * 4.0);
     }
 
     public static function getTerCategory(string $ptkp): string
@@ -206,9 +271,11 @@ class TaxCalculator
         $rate  = self::getTerRatePercent($bruto, $ptkp);
         $pajak = floor($bruto * ($rate / 100.0));
 
-        // IWP / JKN BPJS Kesehatan Pekerja 1%:
-        // Gaji di bawah UMR (Rp 3.725.000) -> Rp 37.250; Gaji di atas UMR -> 1% dari Bruto (maks Rp 12.000.000)
-        $iwp = self::calculateIwp1Percent($bruto);
+        // IWP / JKN BPJS Kesehatan Pekerja 1% & Kontribusi Pemda 4% (= 4 x 1%) mengikuti referensi UMR & Plafon aktif
+        $umrVal    = self::getActiveUmr();
+        $capVal    = self::getActiveBpjsCap();
+        $iwp       = self::calculateIwp1Percent($bruto, $umrVal, $capVal);
+        $bpjsPemda = self::calculateBpjs4Percent($bruto, $iwp, $umrVal, $capVal);
 
         $bersih = $bruto - ($pajak + $iwp + $potonganLain);
 
@@ -218,9 +285,11 @@ class TaxCalculator
             'tarif_ter_persen' => $rate,
             'pajak'            => $pajak,
             'iwp'              => $iwp,
+            'bpjs_pemda'       => $bpjsPemda,
             'bersih'           => $bersih,
-            'umr'              => self::UMR_DEFAULT,
-            'is_under_umr'     => ($bruto > 0 && $bruto <= self::UMR_DEFAULT),
+            'umr'              => $umrVal,
+            'bpjs_cap'         => $capVal,
+            'is_under_umr'     => ($bruto > 0 && $bruto <= $umrVal),
         ];
     }
 }

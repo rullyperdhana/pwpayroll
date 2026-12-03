@@ -199,6 +199,7 @@ $routes->group('', ['filter' => 'auth:superadmin'], static function (RouteCollec
 
     $routes->get('settings', 'SettingController::index');
     $routes->post('settings/save', 'SettingController::save');
+    $routes->post('settings/sync-bpjs-iwp', 'SettingController::syncBpjsIwp');
     $routes->post('settings/reset-logo', 'SettingController::resetLogo');
     $routes->post('settings/test-wa', 'SettingController::testWa');
     $routes->get('settings/backup-db', 'SettingController::backupDb');

@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.22.1] - 2026-12-04
+
+### 🧹 Penyederhanaan Form Komponen Gaji Pegawai (`/pegawai/edit` & `/pegawai/create`)
+- **Ringkasan Otomatis (*Read-Only*) pada Mode Standar**: Saat metode penetapan gaji adalah **Ikut Tabel Referensi Standar**, kolom input manual `Gaji Pokok`, `Tunjangan`, `PPh 21`, `IWP/BPJS 1%`, dan `Potongan Lainnya` disembunyikan dan diganti kotak ringkasan otomatis (*read-only*) agar lebih ringkas dan bebas salah ketik.
+- **Input Manual Khusus SK Individu**: Kolom input nominal hanya ditampilkan kembali apabila metode diubah ke **Override SK Kontrak Individu**.
+
+---
+
 ## [v2.22.0] - 2026-12-04
 
 ### 🏥 Referensi Dinamis UMP/UMR BPJS Kesehatan & Kontribusi Pemda 4×1% (`/settings`)

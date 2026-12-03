@@ -599,35 +599,71 @@
       </div>
     </div>
 
-    <div class="grid-3">
-      <div class="form-group">
-        <label class="form-label">Gaji Pokok / Upah PPPK-PW (Rp)</label>
-        <input type="text" inputmode="numeric" name="gapok" id="f_gapok" class="form-control calc-input rupiah-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+    <!-- Ringkasan Otomatis (Read-Only) saat Mode Ikut Tabel Referensi Standar -->
+    <div id="wrap_auto_gaji_summary" style="display:<?= $curMetodeGaji === 'sk_individu' ? 'none' : 'block' ?>; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="font-size:0.82rem; font-weight:700; color:var(--text);">
+          <i class="bi bi-shield-check" style="color:#059669;"></i> Ringkasan Otomatis Komponen Gaji (Mengikuti Tabel Referensi &amp; UMP/UMR BPJS)
+        </div>
+        <span style="font-size:0.72rem; color:var(--text-3);">Read-only — ubah via Tabel Referensi di atas</span>
       </div>
-      <div class="form-group">
-        <label class="form-label">Tunjangan (Rp)</label>
-        <input type="text" inputmode="numeric" name="tunjangan" id="f_tunjangan" class="form-control calc-input rupiah-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
+          <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">Gaji Pokok</div>
+          <div id="sum_gapok" style="font-size:0.95rem; font-weight:800; color:var(--text); margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
+          <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">Tunjangan</div>
+          <div id="sum_tunj" style="font-size:0.95rem; font-weight:800; color:var(--text); margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
+          <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">PPh 21 (TER)</div>
+          <div id="sum_pajak" style="font-size:0.95rem; font-weight:800; color:var(--error); margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
+          <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">IWP / BPJS 1%</div>
+          <div id="sum_iwp" style="font-size:0.95rem; font-weight:800; color:var(--error); margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:var(--success-bg); border:1px solid #a7f3d0; border-radius:8px; padding:9px 12px;">
+          <div style="font-size:0.71rem; color:#065f46; font-weight:700;">Estimasi Gaji Bersih</div>
+          <div id="sum_bersih" style="font-size:1rem; font-weight:900; color:var(--success); margin-top:2px;">Rp 0</div>
+        </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Potongan Pajak PPh 21 (Rp)</label>
-        <input type="text" inputmode="numeric" name="pajak" id="f_pajak" class="form-control calc-input rupiah-input" value="<?= (float) old('pajak', $p['pajak'] ?? 0) ?>">
-      </div>
+      <div id="sum_iwp_hint" style="font-size:0.73rem; color:var(--primary); font-weight:600; margin-top:8px;"></div>
     </div>
 
-    <div class="grid-3">
-      <div class="form-group">
-        <label class="form-label">Potongan IWP / BPJS 1% (Rp)</label>
-        <input type="text" inputmode="numeric" name="iwp" id="f_iwp" class="form-control calc-input rupiah-input" value="<?= (float) old('iwp', $p['iwp'] ?? 0) ?>">
-        <div id="iwpRuleHint" style="font-size:0.72rem; color:var(--primary); font-weight:600; margin-top:3px;"></div>
+    <!-- Input Manual Komponen Gaji (Hanya tampil pada mode Override SK Kontrak Individu) -->
+    <div id="wrap_manual_gaji_inputs" style="display:<?= $curMetodeGaji === 'sk_individu' ? 'block' : 'none' ?>;">
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Gaji Pokok / Upah PPPK-PW (Rp)</label>
+          <input type="text" inputmode="numeric" name="gapok" id="f_gapok" class="form-control calc-input rupiah-input" value="<?= (float) old('gapok', $p['gapok'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tunjangan (Rp)</label>
+          <input type="text" inputmode="numeric" name="tunjangan" id="f_tunjangan" class="form-control calc-input rupiah-input" value="<?= (float) old('tunjangan', $p['tunjangan'] ?? 0) ?>" <?= $isLockedStd ? 'readonly' : '' ?>>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Potongan Pajak PPh 21 (Rp)</label>
+          <input type="text" inputmode="numeric" name="pajak" id="f_pajak" class="form-control calc-input rupiah-input" value="<?= (float) old('pajak', $p['pajak'] ?? 0) ?>">
+        </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Potongan Lainnya (Rp)</label>
-        <input type="text" inputmode="numeric" name="potongan" id="f_potongan" class="form-control calc-input rupiah-input" value="<?= (float) old('potongan', $p['potongan'] ?? 0) ?>">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Estimasi Gaji Bersih Diterima</label>
-        <div id="f_bersih" style="padding:9px 13px; border-radius:var(--radius-sm); background:var(--success-bg); color:var(--success); font-weight:800; font-size:1rem;">
-          Rp 0
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Potongan IWP / BPJS 1% (Rp)</label>
+          <input type="text" inputmode="numeric" name="iwp" id="f_iwp" class="form-control calc-input rupiah-input" value="<?= (float) old('iwp', $p['iwp'] ?? 0) ?>">
+          <div id="iwpRuleHint" style="font-size:0.72rem; color:var(--primary); font-weight:600; margin-top:3px;"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Potongan Lainnya (Rp)</label>
+          <input type="text" inputmode="numeric" name="potongan" id="f_potongan" class="form-control calc-input rupiah-input" value="<?= (float) old('potongan', $p['potongan'] ?? 0) ?>">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estimasi Gaji Bersih Diterima</label>
+          <div id="f_bersih" style="padding:9px 13px; border-radius:var(--radius-sm); background:var(--success-bg); color:var(--success); font-weight:800; font-size:1rem;">
+            Rp 0
+          </div>
         </div>
       </div>
     </div>
@@ -1276,16 +1312,17 @@
     }
 
     function updateIwpHint(bruto, curIwp) {
-      if (!iwpHint) return;
-      if (bruto <= 0) {
-        iwpHint.textContent = '';
-        return;
+      var msg = '';
+      if (bruto > 0) {
+        if (bruto <= UMR_ACUAN) {
+          msg = '✓ Gaji ≤ UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% ditetapkan Rp ' + UMR_IWP_MIN.toLocaleString('id-ID');
+        } else {
+          msg = '✓ Gaji > UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% dari Bruto = Rp ' + Math.round(curIwp).toLocaleString('id-ID');
+        }
       }
-      if (bruto <= UMR_ACUAN) {
-        iwpHint.textContent = '✓ Gaji ≤ UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% ditetapkan Rp ' + UMR_IWP_MIN.toLocaleString('id-ID');
-      } else {
-        iwpHint.textContent = '✓ Gaji > UMR (Rp ' + UMR_ACUAN.toLocaleString('id-ID') + ') → Potongan IWP 1% dari Bruto = Rp ' + Math.round(curIwp).toLocaleString('id-ID');
-      }
+      if (iwpHint) iwpHint.textContent = msg;
+      var sumHint = document.getElementById('sum_iwp_hint');
+      if (sumHint) sumHint.textContent = msg;
     }
 
     function recalc(autoUpdateIwp) {
@@ -1302,7 +1339,21 @@
       var pot = window.parseAngkaId(potEl.value);
       var net = bruto - (pjk + iwp + pot);
 
-      document.getElementById('f_bersih').textContent = 'Rp ' + Math.round(net).toLocaleString('id-ID');
+      var fmt = function (v) { return 'Rp ' + Math.round(v || 0).toLocaleString('id-ID'); };
+      var fBersih = document.getElementById('f_bersih');
+      if (fBersih) fBersih.textContent = fmt(net);
+
+      var sGp = document.getElementById('sum_gapok');
+      var sTj = document.getElementById('sum_tunj');
+      var sPj = document.getElementById('sum_pajak');
+      var sIw = document.getElementById('sum_iwp');
+      var sNt = document.getElementById('sum_bersih');
+      if (sGp) sGp.textContent = fmt(gp);
+      if (sTj) sTj.textContent = fmt(tj);
+      if (sPj) sPj.textContent = fmt(pjk);
+      if (sIw) sIw.textContent = fmt(iwp);
+      if (sNt) sNt.textContent = fmt(net);
+
       updateIwpHint(bruto, iwp);
     }
 
@@ -1385,6 +1436,10 @@
       if (wrapSkEl) {
         wrapSkEl.style.display = metode === 'sk_individu' ? 'block' : 'none';
       }
+      var wrapAutoSum = document.getElementById('wrap_auto_gaji_summary');
+      var wrapManual  = document.getElementById('wrap_manual_gaji_inputs');
+      if (wrapAutoSum) wrapAutoSum.style.display = metode === 'sk_individu' ? 'none' : 'block';
+      if (wrapManual)  wrapManual.style.display  = metode === 'sk_individu' ? 'block' : 'none';
       if (noSkEl) {
         noSkEl.required = (metode === 'sk_individu');
       }

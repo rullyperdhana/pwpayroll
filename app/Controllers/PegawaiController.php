@@ -117,7 +117,7 @@ class PegawaiController extends BaseController
             'gajiHistory'       => $id ? $refGajiModel->getGajiHistory((int) $id) : [],
             'allowSkIndividuOp' => '0',
             'canEditCustomGaji' => false,
-            'canMutasi'         => $this->can('create', 'mutasi'),
+            'canMutasi'         => $this->can('create', 'mutasi') || $this->can('edit', 'pegawai'),
         ], $dropdownData));
     }
 
@@ -712,8 +712,8 @@ class PegawaiController extends BaseController
             return $redir->with($ok ? 'success' : 'error', $msg);
         };
 
-        if (! $this->can('create', 'mutasi')) {
-            return $respond(false, 'Akses ditolak: Anda tidak memiliki izin memproses mutasi pegawai.', '/mutasi');
+        if (! $this->can('create', 'mutasi') && ! $this->can('edit', 'pegawai')) {
+            return $respond(false, 'Akses ditolak: Anda tidak memiliki izin memproses mutasi atau perubahan status pegawai.', '/mutasi');
         }
 
         $pegId        = (int) $this->request->getPost('pegawai_id');

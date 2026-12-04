@@ -282,7 +282,7 @@ class PermissionManager
                 if (in_array($mKey, ['dashboard', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'pptk'], true)) {
+                if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'pptk'], true)) {
                     $row['can_create'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'pptk', 'report-settings'], true)) {

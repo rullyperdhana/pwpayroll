@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.3] - 2026-12-04
+
+### 🐞 Perbaikan Pop-Out Mutasi / Ubah Status Keaktifan Tidak Muncul untuk Operator
+- **Hak Akses Operator (`PegawaiController` & `PermissionManager`)**: Sebelumnya pop-out **Mutasi SKPD / Ubah Status Keaktifan** di halaman edit pegawai hanya memeriksa `can('create', 'mutasi')` yang secara default `0` untuk role `operator`, sehingga tombol **Mutasi / Status** dan modal pop-out tidak muncul saat diklik. Kini pengguna dengan izin `edit` pada `pegawai` maupun `create` pada `mutasi` langsung dapat membuka dan menyimpan perubahan status/mutasi (termasuk penyesuaian default RBAC `mutasi.can_create = 1` untuk `operator`).
+
+---
+
 ## [v2.24.2] - 2026-12-04
 
 ### 🔄 Pop-Out Mutasi SKPD / Ubah Status Keaktifan Langsung dari Form Edit Pegawai

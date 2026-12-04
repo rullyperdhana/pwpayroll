@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.6] - 2026-12-04
+
+### 🎨 Penggabungan Panel Kontrol Pagu RKA ke Bagian 2 (`/payment/create`)
+- **Satu Panel Ringkasan Terpadu (`payment/create.php`)**: Memindahkan informasi **Kontrol Pagu RKA** (Pagu, Realisasi Sebelumnya, Sisa Pagu Tersedia, dan *progress bar* serapan) dari kartu bagian **1** ke dalam panel ringkasan bagian **2. Daftar Pegawai Aktif Penerima Gaji**, bergabung langsung dengan jumlah **Pegawai Tercentang**, **Total Bruto (Anggaran Keluar)**, dan **Total Pencairan Bersih**.
+
+---
+
 ## [v2.24.5] - 2026-12-04
 
 ### 📊 Ringkasan Cepat Pegawai Tercentang & Anggaran Keluar di Atas Tabel Gaji

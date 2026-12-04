@@ -90,21 +90,6 @@
         <input type="text" name="notes" id="f_notes" class="form-control" placeholder="Honorarium Paruh Waktu ub. ...">
       </div>
     </div>
-
-    <!-- Real-time Pagu RKA Guard Box -->
-    <div id="budgetGuardBox" style="display:none; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-top:4px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.82rem;">
-        <div>
-          <strong>Kontrol Pagu RKA:</strong> Pagu <span id="bgPagu">Rp 0</span>
-          &bull; Realisasi Sebelumnya <span id="bgUsed">Rp 0</span>
-          &bull; Sisa Pagu Tersedia: <strong id="bgSisa" style="color:var(--success);">Rp 0</strong>
-        </div>
-        <div id="bgStatusBadge" class="badge badge-success">Aman dalam Pagu</div>
-      </div>
-      <div style="height:8px; background:var(--surface); border-radius:99px; overflow:hidden; border:1px solid var(--border); margin-top:8px;">
-        <div id="bgBar" style="height:100%; width:0%; background:var(--success); transition:width .2s ease;"></div>
-      </div>
-    </div>
   </div>
 
   <div id="dupAlert" class="alert alert-warning" style="display:none; justify-content:space-between; flex-wrap:wrap;">
@@ -129,33 +114,51 @@
       </div>
     </div>
 
-    <!-- Ringkasan Cepat Pegawai Tercentang & Anggaran Keluar (Selalu Terlihat di Atas Tabel) -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:14px;">
-      <div style="background:var(--accent-soft); border:1px solid rgba(105,108,255,0.22); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
-        <div style="width:34px; height:34px; border-radius:8px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
-          <i class="bi bi-people-fill"></i>
+    <!-- Panel Terpadu: Ringkasan Pegawai Tercentang, Anggaran Keluar & Kontrol Pagu RKA -->
+    <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:14px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+        <div style="background:var(--surface); border:1px solid rgba(105,108,255,0.22); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; border-radius:8px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Pegawai Tercentang</div>
+            <div style="font-size:1rem; font-weight:800; color:var(--accent);"><span id="topSumCount">0</span> <span style="font-size:0.76rem; font-weight:600; color:var(--text-3);">/ <span id="topTotalAvail">0</span> tersedia</span></div>
+          </div>
         </div>
-        <div>
-          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Pegawai Tercentang</div>
-          <div style="font-size:1rem; font-weight:800; color:var(--accent);"><span id="topSumCount">0</span> <span style="font-size:0.76rem; font-weight:600; color:var(--text-3);">/ <span id="topTotalAvail">0</span> tersedia</span></div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; border-radius:8px; background:#0ea5e91a; color:#0284c7; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+            <i class="bi bi-wallet2"></i>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Total Bruto (Anggaran Keluar)</div>
+            <div id="topSumBruto" style="font-size:1rem; font-weight:800; color:var(--text);">Rp 0</div>
+          </div>
+        </div>
+        <div style="background:var(--success-bg); border:1px solid rgba(16,185,129,0.25); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; border-radius:8px; background:#10b98122; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+            <i class="bi bi-cash-stack"></i>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:#065f46; font-weight:600;">Total Pencairan Bersih</div>
+            <div id="topSumTotal" style="font-size:1rem; font-weight:800; color:var(--success);">Rp 0</div>
+          </div>
         </div>
       </div>
-      <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
-        <div style="width:34px; height:34px; border-radius:8px; background:#0ea5e91a; color:#0284c7; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
-          <i class="bi bi-wallet2"></i>
+
+      <!-- Kontrol Pagu RKA Real-time (Tergabung di Bagian 2) -->
+      <div id="budgetGuardBox" style="display:none; margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.82rem;">
+          <div>
+            <strong><i class="bi bi-shield-check" style="color:var(--accent);"></i> Kontrol Pagu RKA:</strong>
+            Pagu <strong id="bgPagu">Rp 0</strong>
+            &bull; Realisasi Sebelumnya <strong id="bgUsed">Rp 0</strong>
+            &bull; Sisa Pagu Tersedia: <strong id="bgSisa" style="color:var(--success);">Rp 0</strong>
+          </div>
+          <div id="bgStatusBadge" class="badge badge-success">Aman dalam Pagu</div>
         </div>
-        <div>
-          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Total Bruto (Anggaran Keluar)</div>
-          <div id="topSumBruto" style="font-size:1rem; font-weight:800; color:var(--text);">Rp 0</div>
-        </div>
-      </div>
-      <div style="background:var(--success-bg); border:1px solid rgba(16,185,129,0.25); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
-        <div style="width:34px; height:34px; border-radius:8px; background:#10b98122; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
-          <i class="bi bi-cash-stack"></i>
-        </div>
-        <div>
-          <div style="font-size:0.72rem; color:#065f46; font-weight:600;">Total Pencairan Bersih</div>
-          <div id="topSumTotal" style="font-size:1rem; font-weight:800; color:var(--success);">Rp 0</div>
+        <div style="height:8px; background:var(--surface); border-radius:99px; overflow:hidden; border:1px solid var(--border); margin-top:8px;">
+          <div id="bgBar" style="height:100%; width:0%; background:var(--success); transition:width .2s ease;"></div>
         </div>
       </div>
     </div>

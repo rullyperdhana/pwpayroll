@@ -129,6 +129,37 @@
       </div>
     </div>
 
+    <!-- Ringkasan Cepat Pegawai Tercentang & Anggaran Keluar (Selalu Terlihat di Atas Tabel) -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:14px;">
+      <div style="background:var(--accent-soft); border:1px solid rgba(105,108,255,0.22); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Pegawai Tercentang</div>
+          <div style="font-size:1rem; font-weight:800; color:var(--accent);"><span id="topSumCount">0</span> <span style="font-size:0.76rem; font-weight:600; color:var(--text-3);">/ <span id="topTotalAvail">0</span> tersedia</span></div>
+        </div>
+      </div>
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:#0ea5e91a; color:#0284c7; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Total Bruto (Anggaran Keluar)</div>
+          <div id="topSumBruto" style="font-size:1rem; font-weight:800; color:var(--text);">Rp 0</div>
+        </div>
+      </div>
+      <div style="background:var(--success-bg); border:1px solid rgba(16,185,129,0.25); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:#10b98122; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:#065f46; font-weight:600;">Total Pencairan Bersih</div>
+          <div id="topSumTotal" style="font-size:1rem; font-weight:800; color:var(--success);">Rp 0</div>
+        </div>
+      </div>
+    </div>
+
     <div class="table-responsive" style="max-height:540px; overflow-y:auto;">
       <table class="table" id="empTable">
         <thead style="position:sticky; top:0; z-index:5;">
@@ -211,17 +242,38 @@
 
   function recalcAll() {
     var count = 0;
+    var avail = 0;
+    var grandBruto = 0;
     var grand = 0;
     tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
-      var cb  = tr.querySelector('.emp-cb');
-      var net = parseFloat(tr.getAttribute('data-net') || '0') || 0;
-      if (cb && cb.checked && !cb.disabled) {
-        count++;
-        grand += net;
+      var cb    = tr.querySelector('.emp-cb');
+      var net   = parseFloat(tr.getAttribute('data-net') || '0') || 0;
+      var bruto = parseFloat(tr.getAttribute('data-bruto') || '0') || 0;
+      if (cb && !cb.disabled) {
+        avail++;
+        if (cb.checked) {
+          count++;
+          grandBruto += bruto;
+          grand += net;
+        }
       }
     });
-    document.getElementById('sumCount').textContent = count.toLocaleString('id-ID');
-    document.getElementById('sumTotal').textContent = fmtIDR(grand);
+    var cntStr = count.toLocaleString('id-ID');
+    var avlStr = avail.toLocaleString('id-ID');
+    var netStr = fmtIDR(grand);
+    var brtStr = fmtIDR(grandBruto);
+
+    document.getElementById('sumCount').textContent = cntStr;
+    document.getElementById('sumTotal').textContent = netStr;
+    var topCnt = document.getElementById('topSumCount');
+    var topAvl = document.getElementById('topTotalAvail');
+    var topBrt = document.getElementById('topSumBruto');
+    var topNet = document.getElementById('topSumTotal');
+    if (topCnt) topCnt.textContent = cntStr;
+    if (topAvl) topAvl.textContent = avlStr;
+    if (topBrt) topBrt.textContent = brtStr;
+    if (topNet) topNet.textContent = netStr;
+
     updateBudgetIndicator(grand);
   }
 
@@ -289,7 +341,8 @@
             ? ' <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
             : ' <span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem;">APBD</span>';
 
-          html += '<tr class="emp-row" data-net="' + (e.total || 0) + '" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
+          var rowBruto = (parseFloat(e.gapok) || 0) + (parseFloat(e.tunjangan) || 0);
+          html += '<tr class="emp-row" data-bruto="' + rowBruto + '" data-net="' + (e.total || 0) + '" style="' + rowStyle + '" data-search="' + (e.nama + ' ' + e.nip + ' ' + (e.jabatan || '') + ' ' + (e.sumber_dana || 'APBD')).toLowerCase().replace(/"/g, '') + '">' +
             '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
             '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + sdBadge + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
             '<td class="text-right" style="font-weight:600; white-space:nowrap;">' + fmtIDR(e.gapok) + '</td>' +

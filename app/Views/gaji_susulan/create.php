@@ -88,14 +88,49 @@
         <h3 style="font-size:1rem; font-weight:700; margin:0;">2. Pilih Pegawai Penerima Gaji Susulan</h3>
         <div id="gsSummary" style="font-size:0.78rem; color:var(--text-3); margin-top:2px;"></div>
       </div>
-      <input type="text" id="gsSearch" class="form-control" style="max-width:240px;" placeholder="Cari nama / NIP...">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="gsSearch" class="form-control" style="max-width:220px;" placeholder="Cari nama / NIP...">
+        <button type="button" class="btn btn-sm btn-secondary" id="gsBtnCheckAll">Pilih Semua Tersedia</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="gsBtnUncheckAll">Kosongkan</button>
+      </div>
+    </div>
+
+    <!-- Ringkasan Cepat Pegawai Tercentang & Anggaran Keluar (Selalu Terlihat di Atas Tabel) -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:14px;">
+      <div style="background:var(--accent-soft); border:1px solid rgba(105,108,255,0.22); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Pegawai Tercentang</div>
+          <div style="font-size:1rem; font-weight:800; color:var(--accent);"><span id="gsTopCount">0</span> <span style="font-size:0.76rem; font-weight:600; color:var(--text-3);">/ <span id="gsTopAvail">0</span> tersedia</span></div>
+        </div>
+      </div>
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:#0ea5e91a; color:#0284c7; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-3); font-weight:600;">Total Bruto (Anggaran Keluar)</div>
+          <div id="gsTopBruto" style="font-size:1rem; font-weight:800; color:var(--text);">Rp 0</div>
+        </div>
+      </div>
+      <div style="background:var(--success-bg); border:1px solid rgba(16,185,129,0.25); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:10px;">
+        <div style="width:34px; height:34px; border-radius:8px; background:#10b98122; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+          <div style="font-size:0.72rem; color:#065f46; font-weight:600;">Estimasi Pencairan Bersih</div>
+          <div id="gsTopNet" style="font-size:1rem; font-weight:800; color:var(--success);">Rp 0</div>
+        </div>
+      </div>
     </div>
 
     <div class="table-responsive" style="max-height:460px; overflow-y:auto;">
       <table class="table">
         <thead>
           <tr>
-            <th style="width:42px;" class="text-center">#</th>
+            <th style="width:42px;" class="text-center"><input type="checkbox" id="gsMasterCheck"></th>
             <th>Nama Pegawai & NIP</th>
             <th>Jabatan</th>
             <th>Status Periode</th>
@@ -106,7 +141,12 @@
       </table>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+      <div>
+        <span style="font-size:0.85rem; color:var(--text-2);">Pegawai Dipilih: <strong id="gsBotCount">0</strong> orang</span>
+        <span style="margin:0 10px; color:var(--border);">|</span>
+        <span style="font-size:0.95rem; font-weight:800; color:var(--success);">Estimasi Pencairan: <span id="gsBotNet">Rp 0</span></span>
+      </div>
       <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pembayaran Gaji Susulan</button>
     </div>
   </div>
@@ -125,6 +165,38 @@
 
   function escHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function fmtIDR(n) {
+    return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+  }
+
+  function recalcGsSummary() {
+    var count = 0;
+    var avail = 0;
+    var bruto = 0;
+    var net   = 0;
+    tbody.querySelectorAll('tr.gs-row').forEach(function (tr) {
+      var cb = tr.querySelector('.gs-cb');
+      if (cb && !cb.disabled) {
+        avail++;
+        if (cb.checked) {
+          count++;
+          bruto += parseFloat(tr.getAttribute('data-bruto') || '0') || 0;
+          net   += parseFloat(tr.getAttribute('data-net') || '0') || 0;
+        }
+      }
+    });
+    var cStr = count.toLocaleString('id-ID');
+    var aStr = avail.toLocaleString('id-ID');
+    var bStr = fmtIDR(bruto);
+    var nStr = fmtIDR(net);
+    if (document.getElementById('gsTopCount')) document.getElementById('gsTopCount').textContent = cStr;
+    if (document.getElementById('gsTopAvail')) document.getElementById('gsTopAvail').textContent = aStr;
+    if (document.getElementById('gsTopBruto')) document.getElementById('gsTopBruto').textContent = bStr;
+    if (document.getElementById('gsTopNet'))   document.getElementById('gsTopNet').textContent   = nStr;
+    if (document.getElementById('gsBotCount')) document.getElementById('gsBotCount').textContent = cStr;
+    if (document.getElementById('gsBotNet'))   document.getElementById('gsBotNet').textContent   = nStr;
   }
 
   function loadEmployees() {
@@ -151,20 +223,35 @@
           var isPaid = !!paidReason;
           if (isPaid) { paidCount++; } else { availCount++; }
 
+          var gp    = parseFloat(e.gapok || 0) || 0;
+          var tj    = parseFloat(e.tunjangan || 0) || 0;
+          var pjk   = parseFloat(e.pajak || 0) || 0;
+          var iwp   = parseFloat(e.iwp || 0) || 0;
+          var pot   = parseFloat(e.potongan || 0) || 0;
+          var bruto = gp + tj;
+          var net   = Math.max(0, bruto - (pjk + iwp + pot));
+
           var statusBadge = isPaid
             ? '<span class="badge badge-danger" style="font-size:0.72rem;" title="' + escHtml(paidReason) + '"><i class="bi bi-lock-fill"></i> Sudah Dibayar (' + escHtml(paidReason) + ')</span>'
             : '<span class="badge badge-success" style="font-size:0.72rem;"><i class="bi bi-check-circle"></i> Belum Ada Gaji</span>';
 
-          html += '<tr class="gs-row" data-q="' + escHtml((e.nama + ' ' + e.nip).toLowerCase()) + '"' + (isPaid ? ' style="opacity:0.6; background:var(--field);"' : '') + '>' +
-            '<td class="text-center"><input type="checkbox" name="emp_ids[]" value="' + e.id + '"' + (isPaid ? ' disabled title="Sudah menerima penghasilan pada periode ini"' : '') + '></td>' +
+          html += '<tr class="gs-row" data-bruto="' + bruto + '" data-net="' + net + '" data-q="' + escHtml((e.nama + ' ' + e.nip).toLowerCase()) + '"' + (isPaid ? ' style="opacity:0.6; background:var(--field);"' : '') + '>' +
+            '<td class="text-center"><input type="checkbox" class="gs-cb" name="emp_ids[]" value="' + e.id + '"' + (isPaid ? ' disabled title="Sudah menerima penghasilan pada periode ini"' : '') + '></td>' +
             '<td><div style="font-weight:700;">' + escHtml(e.nama) + '</div><div style="font-size:0.75rem; color:var(--text-3);">' + escHtml(e.nip) + '</div></td>' +
             '<td>' + escHtml(e.jabatan || '-') + '</td>' +
             '<td>' + statusBadge + '</td>' +
-            '<td class="text-right">Rp ' + Math.round(e.gapok || 0).toLocaleString('id-ID') + '</td>' +
+            '<td class="text-right">Rp ' + Math.round(gp).toLocaleString('id-ID') + '</td>' +
           '</tr>';
         });
 
         tbody.innerHTML = html || '<tr><td colspan="5" class="text-center">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
+        tbody.querySelectorAll('.gs-cb').forEach(function (cb) {
+          cb.addEventListener('change', recalcGsSummary);
+        });
+        if (document.getElementById('gsMasterCheck')) {
+          document.getElementById('gsMasterCheck').checked = false;
+        }
+        recalcGsSummary();
         if (summaryEl) {
           summaryEl.innerHTML = 'Periode <strong>' + escHtml(res.periodeLabel || '') + '</strong>: <strong>' + availCount + '</strong> pegawai dapat diusulkan, <strong>' + paidCount + '</strong> pegawai terkunci (sudah menerima gaji pada periode ini).';
         }
@@ -174,6 +261,39 @@
   rkaEl.addEventListener('change', loadEmployees);
   monthEl.addEventListener('change', loadEmployees);
   yearEl.addEventListener('change', loadEmployees);
+
+  var gsMaster = document.getElementById('gsMasterCheck');
+  if (gsMaster) {
+    gsMaster.addEventListener('change', function () {
+      var chk = this.checked;
+      tbody.querySelectorAll('tr.gs-row').forEach(function (tr) {
+        if (tr.style.display === 'none') return;
+        var cb = tr.querySelector('.gs-cb');
+        if (cb && !cb.disabled) cb.checked = chk;
+      });
+      recalcGsSummary();
+    });
+  }
+  var gsBtnAll = document.getElementById('gsBtnCheckAll');
+  if (gsBtnAll) {
+    gsBtnAll.addEventListener('click', function () {
+      tbody.querySelectorAll('tr.gs-row').forEach(function (tr) {
+        if (tr.style.display === 'none') return;
+        var cb = tr.querySelector('.gs-cb');
+        if (cb && !cb.disabled) cb.checked = true;
+      });
+      if (gsMaster) gsMaster.checked = true;
+      recalcGsSummary();
+    });
+  }
+  var gsBtnNone = document.getElementById('gsBtnUncheckAll');
+  if (gsBtnNone) {
+    gsBtnNone.addEventListener('click', function () {
+      tbody.querySelectorAll('.gs-cb').forEach(function (cb) { cb.checked = false; });
+      if (gsMaster) gsMaster.checked = false;
+      recalcGsSummary();
+    });
+  }
 
   document.getElementById('gsSearch').addEventListener('input', function () {
     var q = this.value.trim().toLowerCase();

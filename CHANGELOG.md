@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.5] - 2026-12-04
+
+### 📊 Ringkasan Cepat Pegawai Tercentang & Anggaran Keluar di Atas Tabel Gaji
+- **Gaji Bulanan (`/payment/create`)**: Menambahkan panel ringkasan *real-time* tepat di atas tabel bagian **2. Daftar Pegawai Aktif Penerima Gaji** yang menampilkan jumlah **Pegawai Tercentang** (dibanding total tersedia), **Total Bruto (Anggaran Keluar)**, dan **Total Pencairan Bersih** agar operator langsung melihat angka tanpa harus scroll ke bawah.
+- **Gaji Susulan (`/gaji-susulan/create`)**: Menambahkan panel ringkasan *real-time* serupa di atas & bawah tabel bagian **2. Pilih Pegawai Penerima Gaji Susulan**, lengkap dengan tombol **Pilih Semua Tersedia**, **Kosongkan**, dan *master checkbox*.
+
+---
+
 ## [v2.24.4] - 2026-12-04
 
 ### 🧹 Penyederhanaan Pilihan Jenis Perubahan pada Modal Ubah Status Keaktifan

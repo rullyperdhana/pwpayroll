@@ -177,7 +177,6 @@
             <th style="width:42px;" class="text-center"><input type="checkbox" id="masterCheck"></th>
             <th>Nama Pegawai, NIP & Rekening</th>
             <th class="text-right" style="width:125px;">Gaji Pokok</th>
-            <th class="text-right" style="width:110px;">Tunjangan</th>
             <th class="text-right" style="width:105px;">Pajak</th>
             <th class="text-right" style="width:105px;">IWP/BPJS</th>
             <th class="text-right" style="width:105px;">Potongan</th>
@@ -357,7 +356,7 @@
       return;
     }
 
-    tbody.innerHTML = '<tr><td colspan="9" class="text-center" style="padding:24px;">Memuat data pegawai aktif & pagu RKA...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:24px;">Memuat data pegawai aktif & pagu RKA...</td></tr>';
     empCard.style.display = 'block';
 
     var url = '<?= site_url('payment/employees-for-rka') ?>?rka_id=' + encodeURIComponent(rkaId) + '&month=' + encodeURIComponent(month) + '&year=' + encodeURIComponent(year);
@@ -415,7 +414,6 @@
             '<td class="text-center"><input type="checkbox" class="emp-cb" name="emp_ids[]" value="' + e.id + '" ' + disabled + ' ' + checked + '></td>' +
             '<td><div style="font-weight:700; font-size:0.82rem;">' + e.nama + sdBadge + '</div><div style="font-size:0.74rem; color:var(--text-3);">' + e.nip + (e.golru ? ' · Gol ' + e.golru : '') + rekInfo + '</div></td>' +
             '<td class="text-right" style="font-weight:600; white-space:nowrap;">' + fmtIDR(e.gapok) + '</td>' +
-            '<td class="text-right" style="color:var(--text-2); white-space:nowrap;">' + fmtIDR(e.tunjangan) + '</td>' +
             '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.pajak) + '</td>' +
             '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.iwp) + '</td>' +
             '<td class="text-right" style="color:var(--error); white-space:nowrap;">' + fmtIDR(e.potongan) + '</td>' +
@@ -424,7 +422,7 @@
           '</tr>';
         });
 
-        tbody.innerHTML = html || '<tr><td colspan="9" class="text-center" style="padding:24px;">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
+        tbody.innerHTML = html || '<tr><td colspan="8" class="text-center" style="padding:24px;">Tidak ada pegawai aktif pada SKPD ini.</td></tr>';
         tbody.querySelectorAll('.emp-cb').forEach(function (cb) {
           cb.addEventListener('change', recalcAll);
         });

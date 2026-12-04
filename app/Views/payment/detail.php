@@ -288,7 +288,6 @@
           <th>Nama Pegawai, NIP & Rekening</th>
           <th>Jabatan / Gol</th>
           <th class="text-right">Gaji Pokok</th>
-          <th class="text-right">Tunjangan</th>
           <th class="text-right">Pajak</th>
           <th class="text-right">IWP / BPJS</th>
           <th class="text-right">Potongan Lain</th>
@@ -332,7 +331,6 @@
             <?php endif; ?>
           </td>
           <td class="text-right"><?= rupiah($d['gaji_pokok']) ?></td>
-          <td class="text-right"><?= rupiah($d['tunjangan']) ?></td>
           <td class="text-right"><?= rupiah($d['pajak']) ?></td>
           <td class="text-right"><?= rupiah($d['iwp']) ?></td>
           <td class="text-right"><?= rupiah($d['potongan']) ?></td>
@@ -349,7 +347,6 @@
         <tr style="background:var(--field); font-weight:800;">
           <td colspan="3" class="text-right">JUMLAH TOTAL</td>
           <td class="text-right"><?= rupiah($sGapok) ?></td>
-          <td class="text-right"><?= rupiah($sTunj) ?></td>
           <td class="text-right"><?= rupiah($sPjk) ?></td>
           <td class="text-right"><?= rupiah($sIwp) ?></td>
           <td class="text-right"><?= rupiah($sPot) ?></td>

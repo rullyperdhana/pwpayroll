@@ -619,10 +619,6 @@
           <div id="sum_gapok" style="font-size:0.95rem; font-weight:800; color:var(--text); margin-top:2px;">Rp 0</div>
         </div>
         <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
-          <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">Tunjangan</div>
-          <div id="sum_tunj" style="font-size:0.95rem; font-weight:800; color:var(--text); margin-top:2px;">Rp 0</div>
-        </div>
-        <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
           <div style="font-size:0.71rem; color:var(--text-3); font-weight:600;">PPh 21 (TER)</div>
           <div id="sum_pajak" style="font-size:0.95rem; font-weight:800; color:var(--error); margin-top:2px;">Rp 0</div>
         </div>
@@ -673,7 +669,7 @@
           <i class="bi bi-clock-history" style="color:var(--accent);"></i> 4. Riwayat Perubahan Gaji (Audit Trail)
         </h3>
         <div style="font-size:0.76rem; color:var(--text-3); margin-top:2px;">
-          Mencatat setiap perubahan nominal gaji pokok, tunjangan, pajak, IWP, metode penetapan, maupun sinkronisasi referensi secara otomatis.
+          Mencatat setiap perubahan nominal gaji pokok, pajak, IWP, metode penetapan, maupun sinkronisasi referensi secara otomatis.
         </div>
       </div>
       <span class="badge badge-info"><?= count($gajiHistory ?? []) ?> Catatan</span>
@@ -691,7 +687,6 @@
               <th>Waktu</th>
               <th>Sumber / Metode</th>
               <th class="text-right">Gaji Pokok (Lama &rarr; Baru)</th>
-              <th class="text-right">Tunjangan</th>
               <th>Catatan / Alasan &amp; No. SK</th>
               <th>Diubah Oleh</th>
               <?php if (! empty($isAdminGajiRole)): ?>
@@ -726,9 +721,6 @@
                     &rarr;
                   <?php endif; ?>
                   <strong style="color:var(--text);">Rp <?= number_format((float) $gh['gapok_baru'], 0, ',', '.') ?></strong>
-                </td>
-                <td class="text-right" style="font-size:0.8rem;">
-                  Rp <?= number_format((float) $gh['tunjangan_baru'], 0, ',', '.') ?>
                 </td>
                 <td style="font-size:0.79rem;">
                   <div><?= esc($gh['alasan_perubahan'] ?: '-') ?></div>
@@ -795,23 +787,18 @@
             <input type="text" name="no_sk_gaji" id="gl_sk" class="form-control" placeholder="Nomor SK Kontrak">
           </div>
         </div>
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Gaji Pokok (Rp)</label>
-            <input type="text" inputmode="numeric" name="gapok_baru" id="gl_gapok" class="form-control rupiah-input" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Tunjangan (Rp)</label>
-            <input type="text" inputmode="numeric" name="tunjangan_baru" id="gl_tunj" class="form-control rupiah-input" value="0">
-          </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Pokok (Rp)</label>
+          <input type="text" inputmode="numeric" name="gapok_baru" id="gl_gapok" class="form-control rupiah-input" required>
         </div>
+        <input type="hidden" name="tunjangan_baru" id="gl_tunj" value="0">
         <div class="form-group">
           <label class="form-label">Catatan / Alasan Koreksi</label>
           <input type="text" name="alasan_perubahan" id="gl_alasan" class="form-control" required>
         </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;">
           <input type="checkbox" name="sync_to_pegawai" value="1" checked>
-          <span>Sinkronkan koreksi ini ke data gaji aktif pegawai (TMT, Gapok, Tunjangan, Pajak &amp; IWP)</span>
+          <span>Sinkronkan koreksi ini ke data gaji aktif pegawai (TMT, Gapok, Pajak &amp; IWP)</span>
         </label>
       </div>
       <div class="modal-footer">
@@ -855,13 +842,12 @@
               <th>Gol</th>
               <th>Dana</th>
               <th class="text-right">Gaji Pokok</th>
-              <th class="text-right">Tunjangan</th>
               <th class="text-center">Aksi</th>
             </tr>
           </thead>
           <tbody>
             <?php if (empty($refGajiList)): ?>
-              <tr><td colspan="7" class="text-center" style="padding:24px; color:var(--text-3);">Belum ada item Referensi Standar Gaji yang aktif.</td></tr>
+              <tr><td colspan="6" class="text-center" style="padding:24px; color:var(--text-3);">Belum ada item Referensi Standar Gaji yang aktif.</td></tr>
             <?php else: ?>
               <?php foreach ($refGajiList as $rg): ?>
                 <?php
@@ -894,7 +880,6 @@
                   <td><?= ! empty($rg['golru']) ? '<span class="badge badge-info">Gol ' . esc($rg['golru']) . '</span>' : '<span style="color:var(--text-3);">-</span>' ?></td>
                   <td><span class="badge" style="background:var(--field); color:var(--text-2); border:1px solid var(--border);"><?= esc($rg['sumber_dana'] ?? 'SEMUA') ?></span></td>
                   <td class="text-right" style="font-weight:700; white-space:nowrap;">Rp <?= number_format((float) $rg['gapok_referensi'], 0, ',', '.') ?></td>
-                  <td class="text-right" style="white-space:nowrap;">Rp <?= number_format((float) $rg['tunjangan_referensi'], 0, ',', '.') ?></td>
                   <td class="text-center">
                     <button type="button" class="btn btn-sm btn-primary" onclick='selectRefGajiRow(<?= json_encode([
                         'id'        => (int) $rg['id'],
@@ -1547,7 +1532,7 @@
       }
       if (rangeHint) {
         rangeHint.textContent = refObj
-          ? ('Gaji Pokok Acuan: Rp ' + Math.round(refObj.gapok).toLocaleString('id-ID') + (refObj.tunjangan > 0 ? ' · Tunjangan: Rp ' + Math.round(refObj.tunjangan).toLocaleString('id-ID') : ''))
+          ? ('Gaji Pokok Acuan: Rp ' + Math.round(refObj.gapok).toLocaleString('id-ID'))
           : 'Pilih standar gaji dari Tabel Referensi Admin BPKAD.';
       }
 

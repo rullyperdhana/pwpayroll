@@ -4,7 +4,7 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Referensi Standar Gaji PPPK-PW (Kontrol Terpusat)</h1>
-    <p class="page-desc">Tabel acuan nominal gaji pokok, tunjangan, dan batas plafon yang dikelola khusus oleh Admin BPKAD / Superadmin</p>
+    <p class="page-desc">Tabel acuan nominal gaji pokok dan batas plafon yang dikelola khusus oleh Admin BPKAD / Superadmin</p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <form action="<?= site_url('referensi-gaji/generate-existing') ?>" method="post" style="margin:0;" onsubmit="return confirm('Pindai daftar gaji pegawai eksisting dan tambahkan nominal yang belum terdaftar sebagai referensi?');">
@@ -107,9 +107,6 @@
             </td>
             <td class="text-right">
               <div style="font-weight:800; color:var(--text);"><?= rupiah($r['gapok_referensi']) ?></div>
-              <?php if ((float) ($r['tunjangan_referensi'] ?? 0) > 0): ?>
-                <div style="font-size:0.73rem; color:var(--text-3);">+ Tunj: <?= rupiah($r['tunjangan_referensi']) ?></div>
-              <?php endif; ?>
             </td>
             <td class="text-right" style="font-size:0.78rem; color:var(--text-2);">
               <?php if ($r['batas_min'] !== null || $r['batas_maks'] !== null): ?>
@@ -206,16 +203,11 @@
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Gaji Pokok Acuan (Rp) <span style="color:var(--error);">*</span></label>
-            <input type="text" inputmode="numeric" name="gapok_referensi" id="rf_gapok" class="form-control rupiah-input" required value="0">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Tunjangan Default (Rp)</label>
-            <input type="text" inputmode="numeric" name="tunjangan_referensi" id="rf_tunj" class="form-control rupiah-input" value="0">
-          </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Pokok Acuan (Rp) <span style="color:var(--error);">*</span></label>
+          <input type="text" inputmode="numeric" name="gapok_referensi" id="rf_gapok" class="form-control rupiah-input" required value="0">
         </div>
+        <input type="hidden" name="tunjangan_referensi" id="rf_tunj" value="0">
 
         <div class="grid-2">
           <div class="form-group">

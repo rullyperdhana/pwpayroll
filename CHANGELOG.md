@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.8] - 2026-12-04
+
+### 🧹 Penghapusan Informasi & Inputan Kolom Tunjangan
+- **Pembuatan & Detail Gaji Bulanan (`payment/create.php` & `payment/detail.php`)**: Menghilangkan kolom **Tunjangan** dari tabel pembuatan pembayaran gaji bulanan maupun rincian detail pembayaran gaji.
+- **Form Pegawai & Riwayat Gaji (`pegawai/form.php`)**: Menghilangkan kartu ringkasan **Tunjangan**, kolom **Tunjangan** pada tabel Riwayat Perubahan Gaji & modal Pemilih Referensi Standar Gaji, serta inputan **Tunjangan (Rp)** pada modal koreksi riwayat gaji.
+- **Referensi Standar Gaji (`referensi_gaji/index.php`)**: Menghilangkan inputan **Tunjangan Default (Rp)** pada modal tambah/ubah referensi dan sub-label `+ Tunj` pada tabel referensi.
+
+---
+
 ## [v2.24.7] - 2026-12-04
 
 ### 🚨 Peringatan & Pop-Out Blokir Saat Usulan Melebihi Sisa Pagu (`/payment/create`)

@@ -477,45 +477,54 @@ $curTab = $activeTab ?? 'policy';
 
                 <!-- Referensi UMP/UMR & Plafon BPJS Kesehatan (JKN) -->
                 <?php
-                  $bpjsUmrVal = (float) ($settings['bpjs_umr'] ?? \App\Libraries\TaxCalculator::UMR_DEFAULT);
-                  $bpjsCapVal = (float) ($settings['bpjs_max_cap'] ?? \App\Libraries\TaxCalculator::BPJS_MAX_CAP);
-                  $bpjsSkVal  = (string) ($settings['bpjs_sk_dasar'] ?? '');
-                  $minIwp1    = round($bpjsUmrVal * 0.01);
-                  $minBpjs4   = round($minIwp1 * 4);
+                $bpjsUmrVal = (float) ($settings['bpjs_umr'] ?? \App\Libraries\TaxCalculator::UMR_DEFAULT);
+                $bpjsCapVal = (float) ($settings['bpjs_max_cap'] ?? \App\Libraries\TaxCalculator::BPJS_MAX_CAP);
+                $bpjsSkVal = (string) ($settings['bpjs_sk_dasar'] ?? '');
+                $minIwp1 = round($bpjsUmrVal * 0.01);
+                $minBpjs4 = round($minIwp1 * 4);
                 ?>
                 <div class="card" style="border-left: 4px solid #059669;">
                     <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">
-                        <i class="bi bi-heart-pulse-fill" style="color:#059669;"></i> Referensi UMP/UMR &amp; Plafon BPJS Kesehatan (JKN)
+                        <i class="bi bi-heart-pulse-fill" style="color:#059669;"></i> Referensi UMP/UMR &amp; Plafon
+                        BPJS Kesehatan (JKN)
                     </h3>
                     <div style="font-size:0.79rem; color:var(--text-2); margin-bottom:12px; line-height:1.45;">
-                        Ubah nilai <strong>UMP/UMR Acuan</strong> di sini apabila ada kenaikan tahunan tanpa perlu mengedit satu per satu pegawai.
-                        Rumus otomatis: <strong>IWP 1%</strong> = <code>1% &times; UMR</code> (jika gaji &le; UMR) atau <code>1% &times; min(Bruto, Plafon)</code>; <strong>BPJS 4% Pemda</strong> = <code>4 &times; IWP 1%</code>.
+                        Ubah nilai <strong>UMP/UMR Acuan</strong> di sini apabila ada kenaikan tahunan tanpa perlu
+                        mengedit satu per satu pegawai.
+                        Rumus otomatis: <strong>IWP 1%</strong> = <code>1% &times; UMR</code> (jika gaji &le; UMR) atau
+                        <code>1% &times; min(Bruto, Plafon)</code>; <strong>BPJS 4% Pemda</strong> =
+                        <code>4 &times; IWP 1%</code>.
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label">Nilai UMP/UMR Acuan BPJS (Rp)</label>
-                            <input type="number" name="bpjs_umr" id="set_bpjs_umr" class="form-control" min="100000" step="1000"
-                                value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
+                            <input type="number" name="bpjs_umr" id="set_bpjs_umr" class="form-control" min="100000"
+                                step="1000" value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Plafon Batas Atas BPJS (Rp)</label>
-                            <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control" min="1000000" step="100000"
-                                value="<?= (int) $bpjsCapVal ?>">
+                            <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control"
+                                min="1000000" step="100000" value="<?= (int) $bpjsCapVal ?>">
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Dasar SK UMP/UMR (Opsional)</label>
                         <input type="text" name="bpjs_sk_dasar" id="set_bpjs_sk" class="form-control"
-                            value="<?= esc($bpjsSkVal) ?>" placeholder="Contoh: SK Gubernur Kalsel tentang UMP Tahun 2027">
+                            value="<?= esc($bpjsSkVal) ?>"
+                            placeholder="Contoh: SK Gubernur Kalsel tentang UMP Tahun 2027">
                     </div>
-                    <div id="bpjsRefPreview" style="background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:8px; padding:10px 12px; font-size:0.8rem; margin-bottom:12px; line-height:1.5;">
+                    <div id="bpjsRefPreview"
+                        style="background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:8px; padding:10px 12px; font-size:0.8rem; margin-bottom:12px; line-height:1.5;">
                         <div><i class="bi bi-calculator"></i> <strong>Simulasi Minimal (&le; UMR):</strong></div>
-                        <div>&bull; Potongan IWP 1% Pegawai: <strong id="prev_iwp1">Rp <?= number_format($minIwp1, 0, ',', '.') ?></strong></div>
-                        <div>&bull; Kontribusi BPJS 4% Pemda (4 &times; IWP 1%): <strong id="prev_bpjs4">Rp <?= number_format($minBpjs4, 0, ',', '.') ?></strong></div>
-                        <div>&bull; Total Iuran 5% BPJS Kesehatan: <strong id="prev_bpjs5">Rp <?= number_format($minIwp1 + $minBpjs4, 0, ',', '.') ?></strong></div>
+                        <div>&bull; Potongan IWP 1% Pegawai: <strong id="prev_iwp1">Rp
+                                <?= number_format($minIwp1, 0, ',', '.') ?></strong></div>
+                        <div>&bull; Kontribusi BPJS 4% Pemda (4 &times; IWP 1%): <strong id="prev_bpjs4">Rp
+                                <?= number_format($minBpjs4, 0, ',', '.') ?></strong></div>
+                        <div>&bull; Total Iuran 5% BPJS Kesehatan: <strong id="prev_bpjs5">Rp
+                                <?= number_format($minIwp1 + $minBpjs4, 0, ',', '.') ?></strong></div>
                     </div>
-                    <button type="submit" formaction="<?= site_url('settings/sync-bpjs-iwp') ?>"
-                        class="btn btn-success" style="width:100%; justify-content:center; font-weight:700;"
+                    <button type="submit" formaction="<?= site_url('settings/sync-bpjs-iwp') ?>" class="btn btn-success"
+                        style="width:100%; justify-content:center; font-weight:700;"
                         onclick="return confirm('Simpan nilai UMP/UMR terbaru dan sinkronkan ulang potongan IWP BPJS 1% seluruh pegawai aktif sekarang?');">
                         <i class="bi bi-arrow-repeat"></i> Simpan UMR &amp; Sinkronkan IWP Seluruh Pegawai Aktif
                     </button>
@@ -767,17 +776,22 @@ $curTab = $activeTab ?? 'policy';
 
             <!-- Keamanan Login: Cloudflare Turnstile (Anti-Bot CAPTCHA) -->
             <?php
-              $tsEnabled = $settings['turnstile_enabled'] ?? '0';
-              $tsSiteKey = $settings['turnstile_site_key'] ?? '';
-              $tsSecret  = $settings['turnstile_secret_key'] ?? '';
+            $tsEnabled = $settings['turnstile_enabled'] ?? '0';
+            $tsSiteKey = $settings['turnstile_site_key'] ?? '';
+            $tsSecret = $settings['turnstile_secret_key'] ?? '';
             ?>
             <div
                 style="font-weight:700; font-size:0.86rem; color:var(--text); margin:18px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
-                <i class="bi bi-shield-lock-fill" style="color:#0284c7;"></i> Keamanan Login — Cloudflare Turnstile (CAPTCHA)
+                <i class="bi bi-shield-lock-fill" style="color:#0284c7;"></i> Keamanan Login — Cloudflare Turnstile
+                (CAPTCHA)
             </div>
-            <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
+            <div
+                style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
                 <div style="font-size:0.78rem; color:var(--text-2); margin-bottom:10px; line-height:1.45;">
-                    Aktifkan <strong>Cloudflare Turnstile</strong> untuk melindungi halaman login dari serangan bot/brute-force tanpa mengganggu pengguna. Dapatkan <em>Site Key</em> dan <em>Secret Key</em> gratis di <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener">Cloudflare Dashboard &rarr; Turnstile</a>.
+                    Aktifkan <strong>Cloudflare Turnstile</strong> untuk melindungi halaman login dari serangan
+                    bot/brute-force tanpa mengganggu pengguna. Dapatkan <em>Site Key</em> dan <em>Secret Key</em> gratis
+                    di <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank"
+                        rel="noopener">Cloudflare Dashboard &rarr; Turnstile</a>.
                 </div>
                 <div class="grid-3">
                     <div class="form-group" style="margin-bottom:0;">
@@ -789,8 +803,8 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Turnstile Site Key</label>
-                        <input type="text" name="turnstile_site_key" class="form-control"
-                            value="<?= esc($tsSiteKey) ?>" placeholder="Contoh: 0x4AAAAAAA...">
+                        <input type="text" name="turnstile_site_key" class="form-control" value="<?= esc($tsSiteKey) ?>"
+                            placeholder="Contoh: 0x4AAAAAAA...">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Turnstile Secret Key</label>
@@ -2026,16 +2040,52 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.24.0 -->
+            <!-- Versi 2.24.2 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.2</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Nominal Gaji Read-Only (<code>/payment/create</code>)</strong>: Menghapus input manual Gaji Pokok/Tunjangan/Pajak/IWP/Potongan di tabel pembuatan gaji dan menarik nominal langsung dari Master Pegawai di server.</li>
-                    <li><strong>Kunci Bulan Gaji</strong>: Bulan pembayaran yang dipilih dari kartu timeline di <code>/payment</code> kini otomatis terkunci agar tidak berpindah bulan.</li>
+                    <li><strong>Pop-Out Mutasi / Ubah Status dari Form Edit Pegawai (<code>/pegawai/edit/{id}</code>)</strong>: Mengubah <strong>Status Keaktifan</strong> pada halaman edit pegawai kini langsung memunculkan pop-out <em>Mutasi SKPD / Ubah Status Keaktifan</em> (termasuk unggah SK Pensiun &amp; pencatatan riwayat mutasi otomatis) agar tidak membingungkan operator.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.24.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Standar Gaji</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Wajib Tabel Referensi Standar Gaji (<code>/pegawai</code>)</strong>: Menghapus opsi
+                        <em>Override SK Kontrak Individu</em> dan input nominal manual; seluruh penetapan gaji pegawai
+                        kini terkunci mengikuti <strong>Tabel Referensi Standar Gaji</strong> (UI &amp; server-side).
+                    </li>
+                    <li><strong>Kebijakan Terpusat (<code>/referensi-gaji</code>)</strong>: Menghapus toggle izin
+                        override SK Individu dan memastikan sinkronisasi massal berlaku seragam bagi seluruh pegawai
+                        aktif.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.24.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.0</strong>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kunci
+                        Gaji</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Nominal Gaji Read-Only (<code>/payment/create</code>)</strong>: Menghapus input manual
+                        Gaji Pokok/Tunjangan/Pajak/IWP/Potongan di tabel pembuatan gaji dan menarik nominal langsung
+                        dari Master Pegawai di server.</li>
+                    <li><strong>Kunci Bulan Gaji</strong>: Bulan pembayaran yang dipilih dari kartu timeline di
+                        <code>/payment</code> kini otomatis terkunci agar tidak berpindah bulan.
+                    </li>
                 </ul>
             </div>
 
@@ -2043,11 +2093,15 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.23.4</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Grafik BPJS</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Grafik
+                        BPJS</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Grafik Tren Iuran BPJS (<code>/rekon-iwp</code>)</strong>: Menambahkan grafik batang bertumpuk (IWP 1% Pegawai + BPJS 4% Pemda) per bulan &amp; jenis gaji menggunakan ApexCharts lokal.</li>
+                    <li><strong>Grafik Tren Iuran BPJS (<code>/rekon-iwp</code>)</strong>: Menambahkan grafik batang
+                        bertumpuk (IWP 1% Pegawai + BPJS 4% Pemda) per bulan &amp; jenis gaji menggunakan ApexCharts
+                        lokal.</li>
                 </ul>
             </div>
 
@@ -2055,11 +2109,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.23.3</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix Layout</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix
+                        Layout</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Perbaikan Layout Kartu Blank di <code>/rekon-iwp</code></strong>: Membatasi <code>height: 100%</code> hanya untuk <code>.sneat-row .sneat-card</code> agar kartu filter &amp; tabel di <code>/rekon-iwp</code> tidak melebar kosong dan tidak menabrak footer.</li>
+                    <li><strong>Perbaikan Layout Kartu Blank di <code>/rekon-iwp</code></strong>: Membatasi
+                        <code>height: 100%</code> hanya untuk <code>.sneat-row .sneat-card</code> agar kartu filter
+                        &amp; tabel di <code>/rekon-iwp</code> tidak melebar kosong dan tidak menabrak footer.
+                    </li>
                 </ul>
             </div>
 
@@ -2067,11 +2126,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.23.2</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Proporsi Grafik</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Proporsi
+                        Grafik</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Proporsi &amp; Dimensi Grafik Dashboard / Executive BI</strong>: Memperbaiki CSS grid <code>.sneat-revenue-split</code> (<code>minmax(0, ...)</code>), dimensi eksplisit Donut/Sparkline/Radial, serta skala sumbu Y untuk Stacked Bar saat data masih 0.</li>
+                    <li><strong>Proporsi &amp; Dimensi Grafik Dashboard / Executive BI</strong>: Memperbaiki CSS grid
+                        <code>.sneat-revenue-split</code> (<code>minmax(0, ...)</code>), dimensi eksplisit
+                        Donut/Sparkline/Radial, serta skala sumbu Y untuk Stacked Bar saat data masih 0.
+                    </li>
                 </ul>
             </div>
 
@@ -2079,11 +2143,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.23.1</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">ApexCharts Lokal</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">ApexCharts
+                        Lokal</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Perbaikan Grafik Blank (Dashboard &amp; Executive BI)</strong>: Memindahkan library <code>ApexCharts v3.49.2</code> ke aset lokal (<code>public/assets/js/apexcharts.min.js</code>) agar tidak lagi bergantung pada CDN eksternal <code>jsDelivr</code>.</li>
+                    <li><strong>Perbaikan Grafik Blank (Dashboard &amp; Executive BI)</strong>: Memindahkan library
+                        <code>ApexCharts v3.49.2</code> ke aset lokal (<code>public/assets/js/apexcharts.min.js</code>)
+                        agar tidak lagi bergantung pada CDN eksternal <code>jsDelivr</code>.
+                    </li>
                 </ul>
             </div>
 
@@ -2091,12 +2160,18 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.23.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Rekon IWP</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Rekon
+                        IWP</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Rekon IWP BPJS per Bulan &amp; Jenis Gaji (<code>/rekon-iwp</code>)</strong>: Memisahkan perhitungan per Bulan Pembayaran dan Jenis Gaji (Gaji Bulanan &amp; Gaji Susulan) di tabel, cetak PDF, serta ekspor CSV.</li>
-                    <li><strong>Penyeragaman Tema Sneat</strong>: Tampilan kartu KPI, filter, dan tabel <code>/rekon-iwp</code> kini seragam dengan Dashboard Utama.</li>
+                    <li><strong>Rekon IWP BPJS per Bulan &amp; Jenis Gaji (<code>/rekon-iwp</code>)</strong>: Memisahkan
+                        perhitungan per Bulan Pembayaran dan Jenis Gaji (Gaji Bulanan &amp; Gaji Susulan) di tabel,
+                        cetak PDF, serta ekspor CSV.</li>
+                    <li><strong>Penyeragaman Tema Sneat</strong>: Tampilan kartu KPI, filter, dan tabel
+                        <code>/rekon-iwp</code> kini seragam dengan Dashboard Utama.
+                    </li>
                 </ul>
             </div>
 
@@ -2104,11 +2179,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.22.1</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Form Pegawai</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Form
+                        Pegawai</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Form Gaji Pegawai Lebih Ringkas (<code>/pegawai</code>)</strong>: Pada mode <em>Referensi Standar</em>, input manual komponen gaji diganti kartu ringkasan otomatis (<em>read-only</em>); input manual hanya muncul pada mode <em>Override SK Individu</em>.</li>
+                    <li><strong>Form Gaji Pegawai Lebih Ringkas (<code>/pegawai</code>)</strong>: Pada mode
+                        <em>Referensi Standar</em>, input manual komponen gaji diganti kartu ringkasan otomatis
+                        (<em>read-only</em>); input manual hanya muncul pada mode <em>Override SK Individu</em>.
+                    </li>
                 </ul>
             </div>
 
@@ -2116,12 +2196,17 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.22.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Ref UMR BPJS</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Ref
+                        UMR BPJS</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Referensi UMP/UMR &amp; Plafon BPJS Terpusat (<code>/settings</code>)</strong>: Ubah nilai UMR saat ada kenaikan tahunan + tombol 1-klik <strong>Sinkronkan IWP Seluruh Pegawai Aktif</strong> tanpa edit 1 per 1.</li>
-                    <li><strong>Kontribusi BPJS 4% Pemda = 4 &times; IWP 1%</strong>: Diseragamkan di seluruh sistem (Rekon IWP, Kulit Gaji, dan Perencanaan Anggaran).</li>
+                    <li><strong>Referensi UMP/UMR &amp; Plafon BPJS Terpusat (<code>/settings</code>)</strong>: Ubah
+                        nilai UMR saat ada kenaikan tahunan + tombol 1-klik <strong>Sinkronkan IWP Seluruh Pegawai
+                            Aktif</strong> tanpa edit 1 per 1.</li>
+                    <li><strong>Kontribusi BPJS 4% Pemda = 4 &times; IWP 1%</strong>: Diseragamkan di seluruh sistem
+                        (Rekon IWP, Kulit Gaji, dan Perencanaan Anggaran).</li>
                 </ul>
             </div>
 
@@ -2129,11 +2214,15 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.21.2</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Animasi Login</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Animasi
+                        Login</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Kunang-Kunang Hijau &amp; Emas Lebih Lembut (<code>/login</code>)</strong>: Menambahkan warna kunang-kunang hijau bioluminesen dan memperlambat gerak serta dorongan mouse agar lebih tenang dan elegan.</li>
+                    <li><strong>Kunang-Kunang Hijau &amp; Emas Lebih Lembut (<code>/login</code>)</strong>: Menambahkan
+                        warna kunang-kunang hijau bioluminesen dan memperlambat gerak serta dorongan mouse agar lebih
+                        tenang dan elegan.</li>
                 </ul>
             </div>
 
@@ -2141,11 +2230,15 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.21.1</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Animasi Interaktif</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Animasi
+                        Interaktif</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Animasi Login Interaktif (<code>/login</code>)</strong>: Partikel kunang-kunang emas kini responsif terhadap gerakan mouse/sentuhan dengan pendaran lebih terang dan kecepatan jelajah yang lebih hidup &amp; halus.</li>
+                    <li><strong>Animasi Login Interaktif (<code>/login</code>)</strong>: Partikel kunang-kunang emas
+                        kini responsif terhadap gerakan mouse/sentuhan dengan pendaran lebih terang dan kecepatan
+                        jelajah yang lebih hidup &amp; halus.</li>
                 </ul>
             </div>
 
@@ -2153,12 +2246,18 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.21.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Login &amp; Turnstile</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Login
+                        &amp; Turnstile</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Desain Baru Halaman Login (<code>/login</code>)</strong>: Tema <em>Royal Navy</em> modern dengan animasi partikel kunang-kunang emas, header &amp; footer <em>glassmorphism</em>, jam WITA real-time, serta kartu login berpusat.</li>
-                    <li><strong>Integrasi Cloudflare Turnstile</strong>: Proteksi CAPTCHA modern pada login Operator/Admin &amp; Portal Pegawai dengan konfigurasi Site Key &amp; Secret Key langsung di Pengaturan Sistem.</li>
+                    <li><strong>Desain Baru Halaman Login (<code>/login</code>)</strong>: Tema <em>Royal Navy</em>
+                        modern dengan animasi partikel kunang-kunang emas, header &amp; footer <em>glassmorphism</em>,
+                        jam WITA real-time, serta kartu login berpusat.</li>
+                    <li><strong>Integrasi Cloudflare Turnstile</strong>: Proteksi CAPTCHA modern pada login
+                        Operator/Admin &amp; Portal Pegawai dengan konfigurasi Site Key &amp; Secret Key langsung di
+                        Pengaturan Sistem.</li>
                 </ul>
             </div>
 
@@ -2166,11 +2265,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.20.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Cetak Susulan</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Cetak
+                        Susulan</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Lampiran Cetak Lengkap Gaji Susulan (<code>/gaji-susulan</code>)</strong>: Menambahkan cetak resmi <strong>Daftar Gaji</strong> (A4 Landscape), <strong>Rekap Kulit / Kulit Gaji</strong> (A4 Landscape), dan <strong>Kwitansi</strong> (A4 Portrait) yang seragam dengan lampiran Gaji Bulanan.</li>
+                    <li><strong>Lampiran Cetak Lengkap Gaji Susulan (<code>/gaji-susulan</code>)</strong>: Menambahkan
+                        cetak resmi <strong>Daftar Gaji</strong> (A4 Landscape), <strong>Rekap Kulit / Kulit
+                            Gaji</strong> (A4 Landscape), dan <strong>Kwitansi</strong> (A4 Portrait) yang seragam
+                        dengan lampiran Gaji Bulanan.</li>
                 </ul>
             </div>
 
@@ -2178,11 +2282,17 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.19.3</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix Pensiun</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix
+                        Pensiun</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Perbaikan Transaksi Penetapan Pensiun/BUP</strong>: Menambahkan validasi <code>transStatus()</code> dan sinkronisasi kolom <code>riwayat_mutasi_pegawai.tgl_sk</code> &amp; <code>file_sk</code> agar perubahan status <code>Pensiun/BUP</code> tersimpan pasti dan pegawai tidak lagi muncul di daftar pembuatan gaji.</li>
+                    <li><strong>Perbaikan Transaksi Penetapan Pensiun/BUP</strong>: Menambahkan validasi
+                        <code>transStatus()</code> dan sinkronisasi kolom <code>riwayat_mutasi_pegawai.tgl_sk</code>
+                        &amp; <code>file_sk</code> agar perubahan status <code>Pensiun/BUP</code> tersimpan pasti dan
+                        pegawai tidak lagi muncul di daftar pembuatan gaji.
+                    </li>
                 </ul>
             </div>
 
@@ -2190,11 +2300,17 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.19.2</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kunci Pensiun</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kunci
+                        Pensiun</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Kunci Total Data Pegawai Pensiun/BUP</strong>: Operator &amp; Koordinator tidak dapat mengubah, memutasi, menghapus, atau memperbarui rekening pegawai berstatus <code>Pensiun/BUP</code>. Perubahan hanya dapat dilakukan oleh <strong>Admin / Superadmin</strong>.</li>
+                    <li><strong>Kunci Total Data Pegawai Pensiun/BUP</strong>: Operator &amp; Koordinator tidak dapat
+                        mengubah, memutasi, menghapus, atau memperbarui rekening pegawai berstatus
+                        <code>Pensiun/BUP</code>. Perubahan hanya dapat dilakukan oleh <strong>Admin /
+                            Superadmin</strong>.
+                    </li>
                 </ul>
             </div>
 
@@ -2202,12 +2318,17 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.19.1</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Upload SK Pensiun</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Upload
+                        SK Pensiun</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Progres &amp; Notifikasi Upload SK Pensiun (<code>/mutasi</code>)</strong>: Menampilkan validasi file langsung, progress bar unggah real-time (0%–100%), dan notifikasi status simpan/unggah.</li>
-                    <li><strong>Batas Upload SK Pensiun Maksimal 2 MB</strong>: Validasi 2 MB diterapkan di sisi klien maupun server (<code>/mutasi</code> &amp; <code>/pegawai</code>).</li>
+                    <li><strong>Progres &amp; Notifikasi Upload SK Pensiun (<code>/mutasi</code>)</strong>: Menampilkan
+                        validasi file langsung, progress bar unggah real-time (0%–100%), dan notifikasi status
+                        simpan/unggah.</li>
+                    <li><strong>Batas Upload SK Pensiun Maksimal 2 MB</strong>: Validasi 2 MB diterapkan di sisi klien
+                        maupun server (<code>/mutasi</code> &amp; <code>/pegawai</code>).</li>
                 </ul>
             </div>
 
@@ -2215,14 +2336,22 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.19.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Tata Kelola</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Tata
+                        Kelola</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">03 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Kunci Aktivasi Kembali Pegawai (Superadmin Only)</strong>: Operator &amp; Koordinator tidak dapat mengaktifkan kembali pegawai yang sudah non-Aktif (Pensiun/Berhenti/Nonaktif).</li>
-                    <li><strong>Kunci Status Verifikasi Gaji</strong>: Daftar Gaji Bulanan, THR, dan Gaji-13 yang sudah berstatus <code>Terverifikasi SKPD</code> otomatis terkunci bagi Operator/Koordinator dan hanya dapat dibuka kembali oleh Admin/Superadmin.</li>
-                    <li><strong>Anti-Ganda Gaji Bulanan &harr; Gaji Susulan</strong>: Validasi maksimal 1x penerimaan penghasilan per bulan secara dua arah antara Gaji Bulanan dan Gaji Susulan (UI &amp; Server).</li>
-                    <li><strong>Cetakan Rekap Kulit (Kulit Gaji) Landscape</strong>: Orientasi cetak Rekap Kulit diubah ke <strong>A4 Landscape</strong>.</li>
+                    <li><strong>Kunci Aktivasi Kembali Pegawai (Superadmin Only)</strong>: Operator &amp; Koordinator
+                        tidak dapat mengaktifkan kembali pegawai yang sudah non-Aktif (Pensiun/Berhenti/Nonaktif).</li>
+                    <li><strong>Kunci Status Verifikasi Gaji</strong>: Daftar Gaji Bulanan, THR, dan Gaji-13 yang sudah
+                        berstatus <code>Terverifikasi SKPD</code> otomatis terkunci bagi Operator/Koordinator dan hanya
+                        dapat dibuka kembali oleh Admin/Superadmin.</li>
+                    <li><strong>Anti-Ganda Gaji Bulanan &harr; Gaji Susulan</strong>: Validasi maksimal 1x penerimaan
+                        penghasilan per bulan secara dua arah antara Gaji Bulanan dan Gaji Susulan (UI &amp; Server).
+                    </li>
+                    <li><strong>Cetakan Rekap Kulit (Kulit Gaji) Landscape</strong>: Orientasi cetak Rekap Kulit diubah
+                        ke <strong>A4 Landscape</strong>.</li>
                 </ul>
             </div>
 
@@ -2230,11 +2359,15 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.18.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Laporan SKPD</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Laporan
+                        SKPD</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">02 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Laporan Rekapitulasi SKPD (PDF &amp; Excel)</strong>: Tombol <code>Laporan PDF</code> dan <code>Export Excel</code> di <code>/skpd</code> yang menampilkan hierarki SKPD, sumber dana, status penggajian, pegawai, PPTK, Pagu RKA, dan Realisasi SP2D.</li>
+                    <li><strong>Laporan Rekapitulasi SKPD (PDF &amp; Excel)</strong>: Tombol <code>Laporan PDF</code>
+                        dan <code>Export Excel</code> di <code>/skpd</code> yang menampilkan hierarki SKPD, sumber dana,
+                        status penggajian, pegawai, PPTK, Pagu RKA, dan Realisasi SP2D.</li>
                 </ul>
             </div>
 
@@ -2242,11 +2375,16 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.17.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">SKPD 2-Arah</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">SKPD
+                        2-Arah</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">02 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Tombol Dua Arah di Master SKPD (<code>/skpd</code>)</strong>: Menambahkan tombol <code>Pusatkan ke Induk</code> (memindahkan pegawai Sub-Unit ke Induk) serta <code>Jadikan Mandiri</code> universal (1-klik otomatis &amp; modal pemilih pegawai).</li>
+                    <li><strong>Tombol Dua Arah di Master SKPD (<code>/skpd</code>)</strong>: Menambahkan tombol
+                        <code>Pusatkan ke Induk</code> (memindahkan pegawai Sub-Unit ke Induk) serta
+                        <code>Jadikan Mandiri</code> universal (1-klik otomatis &amp; modal pemilih pegawai).
+                    </li>
                 </ul>
             </div>
 
@@ -2254,11 +2392,15 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.16.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">SKPD Mandiri</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">SKPD
+                        Mandiri</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">02 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Tombol 1-Klik <code>Jadikan Mandiri</code> di Master SKPD (<code>/skpd</code>)</strong>: Memindahkan seluruh pegawai Sub-Unit dari SKPD Induk ke Sub-Unit secara otomatis apabila Sub-Unit menyusun daftar penggajian sendiri.</li>
+                    <li><strong>Tombol 1-Klik <code>Jadikan Mandiri</code> di Master SKPD (<code>/skpd</code>)</strong>:
+                        Memindahkan seluruh pegawai Sub-Unit dari SKPD Induk ke Sub-Unit secara otomatis apabila
+                        Sub-Unit menyusun daftar penggajian sendiri.</li>
                 </ul>
             </div>
 
@@ -2266,12 +2408,18 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.15.2</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">UI &amp; Routing</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">UI
+                        &amp; Routing</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">02 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
-                    <li><strong>Akses Langsung Domain Root</strong>: Rewrite internal <code>.htaccess</code> root &amp; fallback <code>index.php</code> agar URL utama langsung mengarah ke login tanpa mengetik <code>/public/login</code>.</li>
-                    <li><strong>Penegasan Kategori &amp; Submenu Sidebar</strong>: Header kategori beraksen kiri serta indentasi submenu dengan garis pandu vertikal.</li>
+                    <li><strong>Akses Langsung Domain Root</strong>: Rewrite internal <code>.htaccess</code> root &amp;
+                        fallback <code>index.php</code> agar URL utama langsung mengarah ke login tanpa mengetik
+                        <code>/public/login</code>.
+                    </li>
+                    <li><strong>Penegasan Kategori &amp; Submenu Sidebar</strong>: Header kategori beraksen kiri serta
+                        indentasi submenu dengan garis pandu vertikal.</li>
                 </ul>
             </div>
 
@@ -2279,7 +2427,8 @@ $curTab = $activeTab ?? 'policy';
             <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <strong style="font-size:1rem; color:var(--text);">Versi 2.15.0</strong>
-                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Security</span>
+                    <span class="badge"
+                        style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Security</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">01 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

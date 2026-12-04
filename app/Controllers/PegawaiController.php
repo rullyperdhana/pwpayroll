@@ -107,6 +107,7 @@ class PegawaiController extends BaseController
             'activeMenu'        => 'pegawai',
             'pegawai'           => $pegawai,
             'skpdList'          => $this->getScopedSkpdDropdown(),
+            'allSkpdList'       => (new SkpdModel())->getOrderedForDropdown(),
             'ptkpOptions'       => TaxCalculator::PTKP_OPTIONS,
             'golruOptions'      => TaxCalculator::GOLRU_OPTIONS,
             'ijazahOptions'     => TaxCalculator::IJAZAH_OPTIONS,
@@ -116,6 +117,7 @@ class PegawaiController extends BaseController
             'gajiHistory'       => $id ? $refGajiModel->getGajiHistory((int) $id) : [],
             'allowSkIndividuOp' => '0',
             'canEditCustomGaji' => false,
+            'canMutasi'         => $this->can('create', 'mutasi'),
         ], $dropdownData));
     }
 

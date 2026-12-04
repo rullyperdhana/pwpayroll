@@ -258,23 +258,40 @@
       <div class="form-group">
         <label class="form-label">Status Keaktifan</label>
         <?php
-          $origStatus    = (string) ($p['status_aktif'] ?? 'Aktif');
-          $stAkt         = old('status_aktif', $origStatus);
-          $isSuperadmin  = (($currentUser['role'] ?? '') === 'superadmin');
+          $origStatus     = (string) ($p['status_aktif'] ?? 'Aktif');
+          $stAkt          = old('status_aktif', $origStatus);
+          $isSuperadmin   = (($currentUser['role'] ?? '') === 'superadmin');
           $lockReactivate = ! empty($p['id']) && $origStatus !== 'Aktif' && ! $isSuperadmin;
+          $stBadgeClass   = $origStatus === 'Aktif' ? 'badge-success' : ($origStatus === 'Pensiun/BUP' ? 'badge-danger' : 'badge-warning');
         ?>
-        <select name="status_aktif" id="f_status_aktif" class="form-select">
-          <?php foreach (['Aktif', 'Mutasi', 'Pensiun/BUP', 'PPPK Penuh Waktu', 'Mengundurkan Diri', 'Nonaktif'] as $st): ?>
-            <?php $optDisabled = ($st === 'Aktif' && $lockReactivate); ?>
-            <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?> <?= $optDisabled ? 'disabled' : '' ?>>
-              <?= $st ?><?= $optDisabled ? ' (Khusus Superadmin)' : '' ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <?php if ($lockReactivate): ?>
-          <div style="font-size:0.72rem; color:var(--warning); margin-top:3px;">
-            <i class="bi bi-shield-lock-fill"></i> Pegawai berstatus <strong><?= esc($origStatus) ?></strong> hanya dapat diaktifkan kembali oleh <strong>Superadmin</strong>.
+        <?php if (! empty($p['id'])): ?>
+          <input type="hidden" name="status_aktif" id="f_status_aktif" value="<?= esc($origStatus) ?>">
+          <div style="display:flex; gap:6px; align-items:stretch;">
+            <div class="form-control" style="flex:1; display:flex; align-items:center; justify-content:space-between; background:var(--surface); min-height:38px; <?= ! empty($canMutasi) ? 'cursor:pointer;' : '' ?>" <?= ! empty($canMutasi) ? 'onclick="openFormMutasiModal()"' : '' ?>>
+              <span class="badge <?= $stBadgeClass ?>" style="font-size:0.78rem;"><?= esc($origStatus) ?></span>
+              <?php if (! empty($canMutasi)): ?>
+                <span style="font-size:0.74rem; color:var(--accent); font-weight:600;"><i class="bi bi-arrow-left-right"></i> Ubah</span>
+              <?php endif; ?>
+            </div>
+            <?php if (! empty($canMutasi)): ?>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openFormMutasiModal()" title="Mutasi SKPD / Ubah Status Keaktifan" style="white-space:nowrap;">
+                <i class="bi bi-arrow-left-right"></i> Mutasi / Status
+              </button>
+            <?php endif; ?>
           </div>
+          <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">
+            <?php if ($lockReactivate): ?>
+              <span style="color:var(--warning);"><i class="bi bi-shield-lock-fill"></i> Status <strong><?= esc($origStatus) ?></strong> hanya dapat diaktifkan kembali oleh <strong>Superadmin</strong>.</span>
+            <?php else: ?>
+              Klik untuk membuka pop-out <strong>Mutasi SKPD / Ubah Status Keaktifan</strong>.
+            <?php endif; ?>
+          </div>
+        <?php else: ?>
+          <select name="status_aktif" id="f_status_aktif" class="form-select">
+            <?php foreach (['Aktif', 'Mutasi', 'Pensiun/BUP', 'PPPK Penuh Waktu', 'Mengundurkan Diri', 'Nonaktif'] as $st): ?>
+              <option value="<?= $st ?>" <?= $stAkt === $st ? 'selected' : '' ?>><?= $st ?></option>
+            <?php endforeach; ?>
+          </select>
         <?php endif; ?>
       </div>
       <div class="form-group">
@@ -904,6 +921,134 @@
     </div>
   </div>
 </div>
+
+<?php if (! empty($p['id']) && ! empty($canMutasi)): ?>
+<!-- Modal Mutasi SKPD / Ubah Status Keaktifan (Langsung dari Halaman Edit Pegawai) -->
+<div class="modal-backdrop" id="mutasiModal">
+  <div class="modal-box" style="max-width:560px;">
+    <form id="mutasiForm" action="<?= site_url('pegawai/mutasi') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <input type="hidden" name="pegawai_id" id="mut_id" value="<?= (int) $p['id'] ?>">
+      <div class="modal-header">
+        <span><i class="bi bi-arrow-left-right"></i> Mutasi SKPD / Ubah Status Keaktifan</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('mutasiModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px;">
+          <div style="font-weight:700;" id="mut_nama"><?= esc(($p['nama'] ?? '-') . ' (' . ($p['nip'] ?? '-') . ')') ?></div>
+          <div style="font-size:0.78rem; color:var(--text-3);" id="mut_info">SKPD Saat Ini: <?= esc($p['skpd'] ?? '-') ?> · Status: <?= esc($p['status_aktif'] ?? 'Aktif') ?></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Jenis Perubahan <span style="color:var(--error);">*</span></label>
+          <select name="jenis_perubahan" id="mut_jenis" class="form-select" onchange="syncMutasiForm()">
+            <option value="Perubahan Status">Perubahan Status Keaktifan (Pensiun/BUP / Berhenti / PPPK Penuh Waktu)</option>
+            <option value="Mutasi SKPD">Mutasi / Pindah Tugas Antar-SKPD / Sub-Unit</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="wrap_mut_skpd" style="display:none;">
+          <label class="form-label">SKPD / Sub-Unit Tujuan <span style="color:var(--error);">*</span></label>
+          <select name="ke_skpd_id" id="mut_ke_skpd" class="form-select">
+            <option value="">-- Pilih SKPD / Unit Kerja Tujuan --</option>
+            <?php foreach (($allSkpdList ?? []) as $s): ?>
+              <option value="<?= (int) $s['id_skpd'] ?>" <?= (int) ($p['idskpd'] ?? 0) === (int) $s['id_skpd'] ? 'selected' : '' ?>>
+                <?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group" id="wrap_mut_status">
+          <label class="form-label">Status Keaktifan Baru <span style="color:var(--error);">*</span></label>
+          <select name="status_baru" id="mut_status" class="form-select" onchange="syncMutasiForm()">
+            <option value="Pensiun/BUP">Pensiun / Mencapai BUP</option>
+            <option value="PPPK Penuh Waktu">Diangkat PPPK Penuh Waktu</option>
+            <option value="Mengundurkan Diri">Mengundurkan Diri / Putus Kontrak</option>
+            <option value="Nonaktif">Nonaktif Sementara</option>
+            <?php if (($currentUser['role'] ?? '') === 'superadmin'): ?>
+              <option value="Aktif">Aktif Kembali (Khusus Superadmin)</option>
+            <?php endif; ?>
+          </select>
+        </div>
+
+        <!-- Khusus Pensiun / BUP: Inputan & Upload SK Pensiun -->
+        <div id="wrap_pensiun_fields" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px; margin-bottom:14px;">
+          <div style="font-weight:700; color:#991b1b; font-size:0.88rem; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+            <i class="bi bi-file-earmark-lock-fill"></i> Data &amp; Berkas Penetapan SK Pensiun
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Nomor SK Pensiun / BUP</label>
+              <input type="text" name="no_sk_pensiun" id="mut_no_sk_pensiun" class="form-control" value="<?= esc($p['no_sk_pensiun'] ?? '') ?>" placeholder="Contoh: 800.1.2/145/BKD/2027">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Tanggal Surat Keputusan (SK)</label>
+              <input type="date" name="tgl_sk_pensiun" id="mut_tgl_sk_pensiun" class="form-control" value="<?= esc($p['tgl_sk_pensiun'] ?? '') ?>">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">TMT Pensiun / Mulai Berlaku <span style="color:var(--error);">*</span></label>
+              <input type="date" name="tmt_pensiun" id="mut_tmt_pensiun" class="form-control" value="<?= esc($p['tmt_pensiun'] ?? date('Y-m-d')) ?>">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#7f1d1d; font-size:0.8rem;">Unggah Berkas SK Pensiun</label>
+              <input type="file" name="file_sk_pensiun" id="mut_file_sk_pensiun" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+              <div style="font-size:0.71rem; color:#b91c1c; margin-top:2px;">Format PDF, JPG, atau PNG (Maks <strong>2 MB</strong>)</div>
+              <div id="mut_file_feedback" style="display:none; font-size:0.74rem; margin-top:5px; padding:5px 8px; border-radius:5px;"></div>
+            </div>
+          </div>
+          <?php if (! empty($p['file_sk_pensiun'])): ?>
+            <div id="mut_existing_file" style="font-size:0.76rem; margin-top:4px; padding:6px 10px; background:#fff; border:1px solid #fca5a5; border-radius:4px;">
+              <span style="color:#059669;"><i class="bi bi-file-earmark-check-fill"></i> Berkas SK telah ada: <strong><?= esc($p['file_sk_pensiun']) ?></strong></span>
+              · <a href="<?= site_url('pegawai/sk-pensiun/' . urlencode($p['file_sk_pensiun'])) ?>" target="_blank" style="color:#2563EB; font-weight:700;">Buka / Unduh Berkas</a>
+            </div>
+          <?php endif; ?>
+          <div style="font-size:0.75rem; color:#991b1b; margin-top:8px; line-height:1.4;">
+            <i class="bi bi-shield-lock-fill"></i> <strong>Proteksi Otomatis:</strong> Pegawai yang berstatus <strong>Pensiun/BUP</strong> akan langsung dikunci dan tidak dapat dibuatkan daftar Gaji Bulanan, Gaji 13, THR, maupun Gaji Susulan.
+          </div>
+        </div>
+
+        <!-- Generic SK untuk Mutasi SKPD / Status Lainnya -->
+        <div id="wrap_generic_sk" style="display:none;">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Nomor SK / Dokumen Dasar</label>
+              <input type="text" name="no_sk" id="mut_no_sk" class="form-control" placeholder="Contoh: 800.1.2/145/BKD/2027">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Efektif Berlaku</label>
+              <input type="date" name="tgl_efektif" id="mut_tgl_efektif" class="form-control" value="<?= date('Y-m-d') ?>">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Keterangan / Catatan Alasan</label>
+          <input type="text" name="keterangan" id="mut_keterangan" class="form-control" placeholder="Catatan alasan pensiun / mutasi / pemberhentian...">
+        </div>
+
+        <!-- Panel Progres & Notifikasi Perubahan Data / Upload SK Pensiun -->
+        <div id="mut_progress_wrap" style="display:none; margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid #BFDBFE; background:#EFF6FF;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700; color:#1E40AF; margin-bottom:6px;">
+            <span id="mut_progress_label"><i class="bi bi-cloud-arrow-up-fill"></i> Mengunggah berkas &amp; menyimpan perubahan...</span>
+            <span id="mut_progress_pct">0%</span>
+          </div>
+          <div style="width:100%; height:8px; background:#DBEAFE; border-radius:999px; overflow:hidden;">
+            <div id="mut_progress_bar" style="width:0%; height:100%; background:#2563EB; transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div id="mut_result_alert" style="display:none; margin-top:12px; padding:10px 14px; border-radius:8px; font-size:0.82rem; font-weight:600;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="mut_cancel_btn" onclick="document.getElementById('mutasiModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary" id="mut_submit_btn"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -1571,6 +1716,188 @@
     };
 
     recalc(false);
+
+    // 9. Pop-out Mutasi SKPD / Ubah Status Keaktifan langsung dari Halaman Edit Pegawai
+    var MUT_MAX_BYTES = 2 * 1024 * 1024;
+    var IS_SUPER_OR_ADMIN = <?= json_encode((bool) ($isSuper ?? false)) ?>;
+
+    window.syncMutasiForm = function () {
+      var jEl = document.getElementById('mut_jenis');
+      var sEl = document.getElementById('mut_status');
+      if (!jEl || !sEl) return;
+      var isMutasi  = jEl.value === 'Mutasi SKPD';
+      var isPensiun = !isMutasi && (sEl.value === 'Pensiun/BUP');
+      var wSkpd = document.getElementById('wrap_mut_skpd');
+      var wStat = document.getElementById('wrap_mut_status');
+      var wPens = document.getElementById('wrap_pensiun_fields');
+      var wGen  = document.getElementById('wrap_generic_sk');
+      if (wSkpd) wSkpd.style.display = isMutasi ? 'block' : 'none';
+      if (wStat) wStat.style.display = isMutasi ? 'none' : 'block';
+      if (wPens) wPens.style.display = isPensiun ? 'block' : 'none';
+      if (wGen)  wGen.style.display  = isPensiun ? 'none' : 'block';
+    };
+
+    function showMutResultAlert(ok, msg) {
+      var ra = document.getElementById('mut_result_alert');
+      if (!ra) return;
+      ra.style.display = 'block';
+      if (ok) {
+        ra.style.background = '#ECFDF5';
+        ra.style.border = '1px solid #6EE7B7';
+        ra.style.color = '#065F46';
+        ra.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + msg;
+      } else {
+        ra.style.background = '#FEF2F2';
+        ra.style.border = '1px solid #FCA5A5';
+        ra.style.color = '#991B1B';
+        ra.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> ' + msg;
+      }
+    }
+
+    window.openFormMutasiModal = function () {
+      var modal = document.getElementById('mutasiModal');
+      if (!modal) return;
+      var fb = document.getElementById('mut_file_feedback');
+      var pw = document.getElementById('mut_progress_wrap');
+      var ra = document.getElementById('mut_result_alert');
+      var pb = document.getElementById('mut_progress_bar');
+      var pp = document.getElementById('mut_progress_pct');
+      var fi = document.getElementById('mut_file_sk_pensiun');
+      var sb = document.getElementById('mut_submit_btn');
+      if (fb) { fb.style.display = 'none'; fb.innerHTML = ''; }
+      if (pw) pw.style.display = 'none';
+      if (ra) { ra.style.display = 'none'; ra.innerHTML = ''; }
+      if (pb) { pb.style.width = '0%'; pb.style.background = '#2563EB'; }
+      if (pp) pp.textContent = '0%';
+      if (fi) fi.value = '';
+      if (sb) { sb.disabled = false; sb.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan'; }
+      window.syncMutasiForm();
+      modal.classList.add('show');
+    };
+
+    var mutFileInput = document.getElementById('mut_file_sk_pensiun');
+    var mutFb        = document.getElementById('mut_file_feedback');
+    if (mutFileInput && mutFb) {
+      mutFileInput.addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (!f) { mutFb.style.display = 'none'; mutFb.innerHTML = ''; return; }
+        var sizeMb = (f.size / (1024 * 1024)).toFixed(2);
+        var ext = (f.name.split('.').pop() || '').toLowerCase();
+        if (['pdf', 'jpg', 'jpeg', 'png'].indexOf(ext) === -1) {
+          mutFb.style.display = 'block';
+          mutFb.style.background = '#FEF2F2';
+          mutFb.style.border = '1px solid #FCA5A5';
+          mutFb.style.color = '#991B1B';
+          mutFb.innerHTML = '<i class="bi bi-x-circle-fill"></i> Format <strong>.' + ext + '</strong> tidak didukung. Gunakan PDF, JPG, atau PNG.';
+          this.value = '';
+          return;
+        }
+        if (f.size > MUT_MAX_BYTES) {
+          mutFb.style.display = 'block';
+          mutFb.style.background = '#FEF2F2';
+          mutFb.style.border = '1px solid #FCA5A5';
+          mutFb.style.color = '#991B1B';
+          mutFb.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i> Ukuran berkas <strong>' + sizeMb + ' MB</strong> melebihi batas maksimal <strong>2 MB</strong>.';
+          this.value = '';
+          return;
+        }
+        mutFb.style.display = 'block';
+        mutFb.style.background = '#ECFDF5';
+        mutFb.style.border = '1px solid #6EE7B7';
+        mutFb.style.color = '#065F46';
+        mutFb.innerHTML = '<i class="bi bi-check-circle-fill"></i> Berkas siap diunggah: <strong>' + f.name + '</strong> (' + sizeMb + ' MB)';
+      });
+    }
+
+    var mutForm = document.getElementById('mutasiForm');
+    if (mutForm) {
+      mutForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = mutFileInput && mutFileInput.files && mutFileInput.files[0];
+        if (f && f.size > MUT_MAX_BYTES) {
+          showMutResultAlert(false, 'Ukuran berkas SK Pensiun melebihi batas maksimal 2 MB.');
+          return;
+        }
+        var submitBtn = document.getElementById('mut_submit_btn');
+        var progWrap  = document.getElementById('mut_progress_wrap');
+        var progBar   = document.getElementById('mut_progress_bar');
+        var progPct   = document.getElementById('mut_progress_pct');
+        var progLbl   = document.getElementById('mut_progress_label');
+        var resAlert  = document.getElementById('mut_result_alert');
+        var jenisVal  = (document.getElementById('mut_jenis')?.value || '');
+        var statusVal = (document.getElementById('mut_status')?.value || '');
+
+        if (resAlert) resAlert.style.display = 'none';
+        if (progWrap) progWrap.style.display = 'block';
+        if (progBar)  { progBar.style.width = '10%'; progBar.style.background = '#2563EB'; }
+        if (progPct)  progPct.textContent = '10%';
+        if (progLbl)  progLbl.innerHTML = f
+          ? '<i class="bi bi-cloud-arrow-up-fill"></i> Mengunggah berkas SK Pensiun (' + f.name + ')...'
+          : '<i class="bi bi-arrow-repeat"></i> Menyimpan perubahan status / mutasi pegawai...';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Memproses...';
+        }
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', mutForm.getAttribute('action'), true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+        xhr.upload.addEventListener('progress', function (ev) {
+          if (ev.lengthComputable) {
+            var pct = Math.min(95, Math.round((ev.loaded / ev.total) * 100));
+            if (progBar) progBar.style.width = pct + '%';
+            if (progPct) progPct.textContent = pct + '%';
+            if (pct >= 95 && progLbl) {
+              progLbl.innerHTML = '<i class="bi bi-database-check"></i> Memproses &amp; mencatat riwayat di server...';
+            }
+          }
+        });
+
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          var res = null;
+          try { res = JSON.parse(xhr.responseText); } catch (err) { res = null; }
+          if (res && res.csrf_token && res.csrf_hash) {
+            var csrfInput = mutForm.querySelector('input[name="' + res.csrf_token + '"]');
+            if (csrfInput) csrfInput.value = res.csrf_hash;
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && res && res.success) {
+            if (progBar) { progBar.style.width = '100%'; progBar.style.background = '#059669'; }
+            if (progPct) progPct.textContent = '100%';
+            if (progLbl) progLbl.innerHTML = '<i class="bi bi-check-circle-fill"></i> Selesai! Memuat ulang...';
+            showMutResultAlert(true, res.message || 'Perubahan berhasil disimpan.');
+            var shouldGoIndex = (jenisVal === 'Mutasi SKPD') || (statusVal === 'Pensiun/BUP' && !IS_SUPER_OR_ADMIN);
+            setTimeout(function () {
+              if (shouldGoIndex) {
+                window.location.href = '<?= site_url('pegawai') ?>';
+              } else {
+                window.location.reload();
+              }
+            }, 900);
+          } else {
+            if (progWrap) progWrap.style.display = 'none';
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan';
+            }
+            var errMsg = (res && res.message) ? res.message : 'Gagal menyimpan perubahan (HTTP ' + xhr.status + '). Periksa ukuran file (maks 2 MB) dan coba lagi.';
+            showMutResultAlert(false, errMsg);
+          }
+        };
+
+        xhr.onerror = function () {
+          if (progWrap) progWrap.style.display = 'none';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Perubahan';
+          }
+          showMutResultAlert(false, 'Koneksi terputus saat mengunggah data. Silakan coba lagi.');
+        };
+
+        xhr.send(new FormData(mutForm));
+      });
+    }
   })();
 </script>
 <?= $this->endSection() ?>

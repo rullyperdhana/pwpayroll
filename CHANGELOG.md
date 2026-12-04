@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.2] - 2026-12-04
+
+### 🔄 Pop-Out Mutasi SKPD / Ubah Status Keaktifan Langsung dari Form Edit Pegawai
+- **Status Keaktifan Terintegrasi Pop-Out (`pegawai/form.php`)**: Pada halaman edit pegawai (`/pegawai/edit/{id}`), klik kolom **Status Keaktifan** atau tombol **Mutasi / Status** kini langsung membuka modal pop-out **Mutasi SKPD / Ubah Status Keaktifan** (lengkap dengan pilihan pindah SKPD, penetapan Pensiun/BUP + upload SK maks 2 MB dengan *progress bar*, dan pencatatan otomatis ke riwayat mutasi).
+- **Navigasi Otomatis Pasca-Simpan**: Setelah perubahan status berhasil disimpan via XHR, halaman otomatis mengarahkan kembali ke `/pegawai` jika pegawai dipindahkan ke SKPD lain atau ditetapkan `Pensiun/BUP` oleh operator, atau memuat ulang halaman edit jika pegawai tetap berada pada akses SKPD pengguna.
+
+---
+
 ## [v2.24.1] - 2026-12-04
 
 ### 🔒 Penetapan Gaji Wajib Mengikuti Tabel Referensi Standar (Tanpa Override SK Individu)

@@ -942,8 +942,7 @@
         <div class="form-group">
           <label class="form-label">Jenis Perubahan <span style="color:var(--error);">*</span></label>
           <select name="jenis_perubahan" id="mut_jenis" class="form-select" onchange="syncMutasiForm()">
-            <option value="Perubahan Status">Perubahan Status Keaktifan (Pensiun/BUP / Berhenti / PPPK Penuh Waktu)</option>
-            <option value="Mutasi SKPD">Mutasi / Pindah Tugas Antar-SKPD / Sub-Unit</option>
+            <option value="Perubahan Status" selected>Perubahan Status Keaktifan (Pensiun/BUP / Berhenti / PPPK Penuh Waktu)</option>
           </select>
         </div>
 

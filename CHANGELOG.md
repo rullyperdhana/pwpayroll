@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.4] - 2026-12-04
+
+### 🧹 Penyederhanaan Pilihan Jenis Perubahan pada Modal Ubah Status Keaktifan
+- **Hapus Opsi Mutasi / Pindah Tugas Antar-SKPD**: Menghilangkan pilihan `Mutasi / Pindah Tugas Antar-SKPD / Sub-Unit` pada dropdown **Jenis Perubahan** di modal *Mutasi SKPD / Ubah Status Keaktifan* pada seluruh halaman terkait (`pegawai/form.php`, `pegawai/index.php`, dan `pegawai/mutasi.php`), sehingga fokus pada **Perubahan Status Keaktifan**.
+
+---
+
 ## [v2.24.3] - 2026-12-04
 
 ### 🐞 Perbaikan Pop-Out Mutasi / Ubah Status Keaktifan Tidak Muncul untuk Operator

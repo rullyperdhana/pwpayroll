@@ -160,6 +160,13 @@
         <div style="height:8px; background:var(--surface); border-radius:99px; overflow:hidden; border:1px solid var(--border); margin-top:8px;">
           <div id="bgBar" style="height:100%; width:0%; background:var(--success); transition:width .2s ease;"></div>
         </div>
+        <!-- Peringatan Jelas Saat Usulan Melebihi Sisa Pagu -->
+        <div id="overBudgetAlert" style="display:none; margin-top:10px; padding:10px 14px; border-radius:var(--radius-sm); background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:0.82rem; line-height:1.45;">
+          <div style="font-weight:700; display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+            <i class="bi bi-exclamation-octagon-fill"></i> Peringatan: Usulan Melebihi Sisa Pagu Anggaran!
+          </div>
+          <div id="overBudgetAlertText"></div>
+        </div>
       </div>
     </div>
 
@@ -194,6 +201,53 @@
     </div>
   </div>
 </form>
+
+<!-- Pop-Out Peringatan Usulan Melebihi Anggaran / Sisa Pagu -->
+<div class="modal-backdrop" id="overBudgetModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header" style="background:#fef2f2; border-bottom:1px solid #fecaca; color:#991b1b;">
+      <span style="display:flex; align-items:center; gap:8px; font-weight:700;">
+        <i class="bi bi-exclamation-octagon-fill" style="font-size:1.1rem;"></i> Data Tidak Dapat Disimpan
+      </span>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('overBudgetModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.88rem; color:var(--text); line-height:1.5; margin-bottom:14px;">
+        Data pembayaran gaji <strong>tidak dapat disimpan</strong> dikarenakan total usulan pencairan <strong>melebihi anggaran (sisa pagu RKA) yang tersedia</strong>.
+      </div>
+      <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; font-size:0.83rem; display:grid; gap:6px;">
+        <div style="display:flex; justify-content:space-between; gap:10px;">
+          <span style="color:var(--text-3);">Pagu RKA Sub-Kegiatan</span>
+          <strong id="obmPagu">Rp 0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px;">
+          <span style="color:var(--text-3);">Realisasi Sebelumnya</span>
+          <strong id="obmUsed">Rp 0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px;">
+          <span style="color:var(--text-3);">Sisa Pagu Tersedia</span>
+          <strong id="obmSisa" style="color:var(--success);">Rp 0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px; padding-top:6px; border-top:1px dashed var(--border);">
+          <span style="color:var(--text-3);">Total Usulan (<span id="obmCount">0</span> pegawai)</span>
+          <strong id="obmUsulan" style="color:var(--text);">Rp 0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px;">
+          <span style="color:#991b1b; font-weight:700;">Kekurangan / Melebihi Pagu</span>
+          <strong id="obmDefisit" style="color:#dc2626;">Rp 0</strong>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-3); margin-top:12px; line-height:1.45;">
+        Silakan kurangi jumlah pegawai yang dicentang sesuai sisa pagu yang tersedia, atau lakukan penyesuaian Pagu RKA terlebih dahulu melalui menu <strong>Master RKA</strong>.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('overBudgetModal').classList.remove('show')">
+        <i class="bi bi-check2"></i> Mengerti, Sesuaikan Pilihan
+      </button>
+    </div>
+  </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -208,17 +262,21 @@
   var bgBox     = document.getElementById('budgetGuardBox');
   var curBudget = { pagu: 0, realisasi: 0, sisa: 0 };
   var guardMode = 'hard';
+  var lastGrand = 0;
+  var lastCount = 0;
 
   function fmtIDR(n) {
     return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
   }
 
   function updateBudgetIndicator(grand) {
+    var alertBox  = document.getElementById('overBudgetAlert');
+    var alertText = document.getElementById('overBudgetAlertText');
     if (!curBudget || curBudget.pagu <= 0) {
       document.getElementById('bgStatusBadge').className = 'badge badge-info';
       document.getElementById('bgStatusBadge').textContent = 'Pagu RKA Rp 0 (Belum Diatur)';
       document.getElementById('bgBar').style.width = '0%';
-      document.getElementById('btnSubmit').disabled = false;
+      if (alertBox) alertBox.style.display = 'none';
       return;
     }
 
@@ -227,19 +285,25 @@
     var over = grand > curBudget.sisa;
     var bar = document.getElementById('bgBar');
     var badge = document.getElementById('bgStatusBadge');
-    var btn = document.getElementById('btnSubmit');
 
     bar.style.width = pct + '%';
     if (over) {
+      var defisit = grand - Math.max(0, curBudget.sisa);
       bar.style.background = 'var(--error)';
       badge.className = 'badge badge-danger';
-      badge.textContent = 'Melebihi Sisa Pagu (' + fmtIDR(grand - curBudget.sisa) + ')!';
-      btn.disabled = (guardMode === 'hard');
+      badge.textContent = 'Melebihi Sisa Pagu (' + fmtIDR(defisit) + ')!';
+      if (alertBox && alertText) {
+        alertBox.style.display = 'block';
+        alertText.innerHTML = 'Total usulan <strong>' + fmtIDR(grand) + '</strong> melebihi sisa pagu tersedia <strong>' + fmtIDR(Math.max(0, curBudget.sisa)) + '</strong> sebesar <strong>' + fmtIDR(defisit) + '</strong>. ' +
+          (guardMode === 'hard'
+            ? 'Data <strong>tidak dapat disimpan</strong> sebelum pilihan pegawai disesuaikan atau Pagu RKA ditambah.'
+            : 'Harap periksa kembali alokasi anggaran sebelum melanjutkan.');
+      }
     } else {
       bar.style.background = pct > 85 ? 'var(--warning)' : 'var(--success)';
       badge.className = pct > 85 ? 'badge badge-warning' : 'badge badge-success';
       badge.textContent = 'Proyeksi Serapan: ' + pct + '% (Sisa Setelah Ini: ' + fmtIDR(curBudget.sisa - grand) + ')';
-      btn.disabled = false;
+      if (alertBox) alertBox.style.display = 'none';
     }
   }
 
@@ -277,6 +341,8 @@
     if (topBrt) topBrt.textContent = brtStr;
     if (topNet) topNet.textContent = netStr;
 
+    lastGrand = grand;
+    lastCount = count;
     updateBudgetIndicator(grand);
   }
 
@@ -401,6 +467,25 @@
       tr.style.display = (!q || tr.getAttribute('data-search').indexOf(q) !== -1) ? '' : 'none';
     });
   });
+
+  // Pop-out blokir saat tombol Simpan diklik ketika usulan melebihi sisa pagu anggaran
+  var payForm = document.getElementById('paymentForm');
+  if (payForm) {
+    payForm.addEventListener('submit', function (e) {
+      if (curBudget && curBudget.pagu > 0 && lastGrand > curBudget.sisa && guardMode === 'hard') {
+        e.preventDefault();
+        var sisaAman = Math.max(0, curBudget.sisa);
+        var defisit  = lastGrand - sisaAman;
+        document.getElementById('obmPagu').textContent    = fmtIDR(curBudget.pagu);
+        document.getElementById('obmUsed').textContent    = fmtIDR(curBudget.realisasi);
+        document.getElementById('obmSisa').textContent    = fmtIDR(sisaAman);
+        document.getElementById('obmCount').textContent   = lastCount.toLocaleString('id-ID');
+        document.getElementById('obmUsulan').textContent  = fmtIDR(lastGrand);
+        document.getElementById('obmDefisit').textContent = fmtIDR(defisit);
+        document.getElementById('overBudgetModal').classList.add('show');
+      }
+    });
+  }
 })();
 </script>
 <?= $this->endSection() ?>

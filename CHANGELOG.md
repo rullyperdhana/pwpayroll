@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.7] - 2026-12-04
+
+### 🚨 Peringatan & Pop-Out Blokir Saat Usulan Melebihi Sisa Pagu (`/payment/create`)
+- **Banner Peringatan Over-Pagu**: Menampilkan kotak peringatan merah informatif di bawah bar **Kontrol Pagu RKA** saat total usulan pencairan melebihi sisa pagu tersedia, lengkap dengan rincian nominal selisih/kekurangan anggaran.
+- **Pop-Out Modal Saat Klik Simpan**: Saat tombol **Simpan & Proses Pembayaran Gaji** diklik dalam kondisi melebihi sisa pagu, sistem menampilkan modal pop-out **Data Tidak Dapat Disimpan** yang menjelaskan rincian Pagu RKA, Realisasi Sebelumnya, Sisa Pagu, Total Usulan, dan Kekurangan Anggaran.
+
+---
+
 ## [v2.24.6] - 2026-12-04
 
 ### 🎨 Penggabungan Panel Kontrol Pagu RKA ke Bagian 2 (`/payment/create`)

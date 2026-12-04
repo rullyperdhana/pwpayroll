@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.24.1] - 2026-12-04
+
+### 🔒 Penetapan Gaji Wajib Mengikuti Tabel Referensi Standar (Tanpa Override SK Individu)
+- **Hapus Opsi Override SK Kontrak Individu (`pegawai/form.php`)**: Menghilangkan pilihan `Override SK Kontrak Individu (Nominal Khusus)`, input nomor SK individu, serta blok input manual gaji pada bagian **Penetapan Standar Gaji & Dasar SK Kontrak**. Seluruh penetapan gaji kini dikunci mengikuti **Tabel Referensi Standar Gaji** dengan ringkasan komponen *read-only* otomatis.
+- **Validasi Server-Side (`PegawaiController::save`)**: Memaksa `metode_gaji = 'standar'` di server, mewajibkan pemilihan `Referensi Standar Gaji` saat menambah pegawai baru, serta menghitung Gaji Pokok, Tunjangan, PPh 21 (TER), dan IWP 1% langsung dari Tabel Referensi & UMP/UMR aktif.
+- **Sinkronisasi Referensi Terpusat (`ReferensiGajiController` & `referensi_gaji/index.php`)**: Menghilangkan toggle kebijakan override SK Individu pada halaman `/referensi-gaji` dan memastikan sinkronisasi massal menerapkan standar referensi ke seluruh pegawai aktif terkait.
+
+---
+
 ## [v2.24.0] - 2026-12-04
 
 ### 🔒 Penguncian Nominal Gaji (Read-Only) & Bulan Gaji pada `/payment/create`

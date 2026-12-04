@@ -44,28 +44,21 @@
   </div>
 </div>
 
-<!-- Kebijakan Kontrol Input Operator SKPD -->
-<div class="card" style="border-left:4px solid var(--accent); padding:16px 20px;">
-  <form action="<?= site_url('referensi-gaji/policy') ?>" method="post" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-    <?= csrf_field() ?>
-    <div style="flex:1; min-width:260px;">
-      <div style="font-weight:700; font-size:0.94rem; color:var(--text); margin-bottom:3px;">
-        <i class="bi bi-lock-fill" style="color:var(--accent);"></i> Kebijakan Kontrol Nominal Gaji pada Wilayah Operator SKPD
+<!-- Kebijakan Kontrol Terpusat -->
+<div class="card" style="border-left:4px solid var(--accent); padding:14px 18px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <div style="font-weight:700; font-size:0.92rem; color:var(--text); margin-bottom:2px;">
+        <i class="bi bi-shield-lock-fill" style="color:var(--accent);"></i> Kebijakan Penetapan Gaji Terpusat
       </div>
       <div style="font-size:0.79rem; color:var(--text-3);">
-        Atur apakah Operator SKPD diizinkan memasukkan nilai gaji berbeda (berdasarkan SK Kontrak Individu) atau dikunci penuh mengikuti Referensi Admin BPKAD.
+        Seluruh penetapan gaji pegawai pada form data pegawai dikunci penuh mengikuti <strong>Tabel Referensi Standar Gaji</strong> ini (opsi override SK Kontrak Individu telah dinonaktifkan).
       </div>
     </div>
-    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-      <select name="allow_sk_individu_operator" class="form-select" style="width:auto; min-width:300px; font-weight:600;">
-        <option value="1" <?= ($allowSkIndividuOp ?? '1') === '1' ? 'selected' : '' ?>>Izinkan SK Kontrak Individu (Wajib No. SK &amp; Validasi Plafon)</option>
-        <option value="0" <?= ($allowSkIndividuOp ?? '1') !== '1' ? 'selected' : '' ?>>Kunci Ketat (Operator Wajib Ikut Standar Referensi Admin)</option>
-      </select>
-      <button type="submit" class="btn btn-primary btn-sm" style="padding:8px 16px;">
-        <i class="bi bi-check2-circle"></i> Simpan Kebijakan
-      </button>
-    </div>
-  </form>
+    <span class="badge" style="background:var(--accent-soft); color:var(--accent); border:1px solid rgba(79,70,229,0.22); font-size:0.76rem; padding:6px 12px;">
+      <i class="bi bi-check-circle-fill"></i> Standar Tunggal Aktif
+    </span>
+  </div>
 </div>
 
 <!-- Tabel Daftar Referensi Standar Gaji -->

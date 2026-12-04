@@ -101,8 +101,6 @@ class PegawaiController extends BaseController
 
         $dropdownData = $this->getPegawaiDropdownOptions($pegawai);
         $refGajiModel = new \App\Models\ReferensiGajiModel();
-        $allowSkOp    = ($this->sysSettings['allow_sk_individu_operator'] ?? '1') === '1';
-        $isAdmin      = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
 
         return $this->render('pegawai/form', array_merge([
             'title'             => $id ? 'Ubah Data Pegawai PPPK-PW' : 'Tambah Pegawai PPPK-PW',
@@ -116,8 +114,8 @@ class PegawaiController extends BaseController
             'bpjsCap'           => TaxCalculator::getActiveBpjsCap(),
             'refGajiList'       => $refGajiModel->getActiveList(),
             'gajiHistory'       => $id ? $refGajiModel->getGajiHistory((int) $id) : [],
-            'allowSkIndividuOp' => $allowSkOp ? '1' : '0',
-            'canEditCustomGaji' => $isAdmin || $allowSkOp,
+            'allowSkIndividuOp' => '0',
+            'canEditCustomGaji' => false,
         ], $dropdownData));
     }
 
@@ -255,60 +253,38 @@ class PegawaiController extends BaseController
         $golruPost = strtoupper(trim((string) $this->request->getPost('golru')));
         $golruFinal= $golruPost !== '' ? $golruPost : (TaxCalculator::resolveGolruFromIjazah($tkIjazah) ?? 'V');
 
-        $isAdmin    = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
-        $allowSkOp  = ($this->sysSettings['allow_sk_individu_operator'] ?? '1') === '1';
-        $refGajiId  = (int) ($this->request->getPost('ref_gaji_id') ?: 0);
-        $metodeGaji = $this->request->getPost('metode_gaji') === 'sk_individu' ? 'sk_individu' : 'standar';
-        $noSkGaji   = trim((string) $this->request->getPost('no_sk_gaji'));
+        $isAdmin     = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
+        $refGajiId   = (int) ($this->request->getPost('ref_gaji_id') ?: 0);
+        // Semua penetapan gaji wajib mengikuti Tabel Referensi Standar Gaji (tanpa override SK Individu)
+        $metodeGaji  = 'standar';
+        $noSkGaji    = '';
         $catatanGaji = trim((string) $this->request->getPost('catatan_gaji'));
-
-        $gapokVal = (float) ($this->request->getPost('gapok') ?: 0);
-        $tunjVal  = (float) ($this->request->getPost('tunjangan') ?: 0);
 
         $refRow = null;
         if ($refGajiId > 0) {
             $refRow = (new \App\Models\ReferensiGajiModel())->find($refGajiId);
         }
 
-        if ($metodeGaji === 'sk_individu') {
-            if (! $isAdmin && ! $allowSkOp) {
-                return redirect()->back()->withInput()->with('error', 'Kebijakan Admin mengunci nominal gaji ke Tabel Referensi Standar. Hubungi Admin BPKAD untuk SK Individu.');
-            }
-            if ($noSkGaji === '') {
-                return redirect()->back()->withInput()->with('error', 'Nomor SK Kontrak Individu wajib diisi jika memilih metode SK Individu.');
-            }
-            if ($refRow && ! $isAdmin) {
-                $minBatas = (float) ($refRow['batas_min'] ?? 0);
-                $maxBatas = (float) ($refRow['batas_maks'] ?? 0);
-                if ($minBatas > 0 && $gapokVal < $minBatas) {
-                    return redirect()->back()->withInput()->with('error', 'Gaji pokok SK Individu tidak boleh di bawah batas minimum referensi (Rp ' . number_format($minBatas, 0, ',', '.') . ').');
-                }
-                if ($maxBatas > 0 && $gapokVal > $maxBatas) {
-                    return redirect()->back()->withInput()->with('error', 'Gaji pokok SK Individu melebihi batas maksimum referensi (Rp ' . number_format($maxBatas, 0, ',', '.') . ').');
-                }
-            }
-        } else {
-            // Standar referensi: jika refRow dipilih, paksa nominal server-side untuk non-admin (atau jika belum diisi)
-            if ($refRow) {
-                if (! $isAdmin || $gapokVal <= 0) {
-                    $gapokVal = (float) $refRow['gapok_referensi'];
-                    $tunjVal  = (float) $refRow['tunjangan_referensi'];
-                }
-            }
+        if (! $refRow && $id === 0) {
+            return redirect()->back()->withInput()->with('error', 'Referensi Standar Gaji wajib dipilih dari Tabel Referensi Standar Gaji.');
         }
 
-        $iwpPost   = $this->request->getPost('iwp');
-        $iwpVal    = ($iwpPost !== null && $iwpPost !== '' && (float) $iwpPost > 0)
-            ? (float) $iwpPost
-            : (($gapokVal + $tunjVal) > 0 ? TaxCalculator::calculateIwp1Percent($gapokVal + $tunjVal) : 0.0);
-        $pajakVal  = (float) ($this->request->getPost('pajak') ?: 0);
-        $potVal    = (float) ($this->request->getPost('potongan') ?: 0);
+        $ptkpCode = trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0'));
+        $potVal   = $existing ? (float) ($existing['potongan'] ?? 0) : 0.0;
 
-        if ($metodeGaji === 'standar' && $refRow && ! $isAdmin) {
-            $ptkpCode = trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0'));
+        if ($refRow) {
+            $gapokVal = (float) $refRow['gapok_referensi'];
+            $tunjVal  = (float) $refRow['tunjangan_referensi'];
             $taxCalc  = TaxCalculator::calculateComponents($gapokVal, $tunjVal, $ptkpCode, $potVal);
-            $pajakVal = (float) ($taxCalc['pajak'] ?? $pajakVal);
-            $iwpVal   = (float) ($taxCalc['iwp'] ?? $iwpVal);
+            $pajakVal = (float) ($taxCalc['pajak'] ?? 0);
+            $iwpVal   = (float) ($taxCalc['iwp'] ?? 0);
+        } else {
+            // Pegawai lama yang belum ditautkan ke ref_gaji_id: pertahankan nilai eksisting & hitung ulang pajak/IWP sesuai PTKP/UMR aktif
+            $gapokVal = (float) ($existing['gapok'] ?? 0);
+            $tunjVal  = (float) ($existing['tunjangan'] ?? 0);
+            $taxCalc  = TaxCalculator::calculateComponents($gapokVal, $tunjVal, $ptkpCode, $potVal);
+            $pajakVal = (float) ($taxCalc['pajak'] ?? 0);
+            $iwpVal   = (float) ($taxCalc['iwp'] ?? 0);
         }
 
         $tmtGajiPost = trim((string) $this->request->getPost('tmt_gaji'));
@@ -399,15 +375,15 @@ class PegawaiController extends BaseController
             'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
             'tmt_pensiun'   => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($existing['tmt_pensiun'] ?? null),
             'ref_gaji_id'   => $refGajiId > 0 ? $refGajiId : null,
-            'metode_gaji'   => $metodeGaji,
-            'no_sk_gaji'    => $metodeGaji === 'sk_individu' ? ($noSkGaji ?: null) : null,
+            'metode_gaji'   => 'standar',
+            'no_sk_gaji'    => null,
             'tmt_gaji'      => $this->request->getPost('tmt_gaji') ?: null,
             'catatan_gaji'  => $catatanGaji ?: null,
             'gapok'         => $gapokVal,
             'tunjangan'     => $tunjVal,
             'pajak'         => $pajakVal,
             'iwp'           => $iwpVal,
-            'potongan'      => (float) ($this->request->getPost('potongan') ?: 0),
+            'potongan'      => $potVal,
             'updated_at'    => date('Y-m-d H:i:s'),
         ];
 

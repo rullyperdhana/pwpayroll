@@ -150,7 +150,7 @@ class ReferensiGajiController extends BaseController
     }
 
     /**
-     * Simpan kebijakan apakah Operator SKPD diizinkan mengisi nominal SK Kontrak Individu.
+     * Kebijakan kontrol gaji kini dikunci penuh ke Tabel Referensi Standar Gaji.
      */
     public function savePolicy()
     {
@@ -158,17 +158,14 @@ class ReferensiGajiController extends BaseController
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
         }
 
-        $val = $this->request->getPost('allow_sk_individu_operator') === '0' ? '0' : '1';
         $sysModel = new SystemSettingModel();
-        $sysModel->setVal('allow_sk_individu_operator', $val);
+        $sysModel->setVal('allow_sk_individu_operator', '0');
 
-        AuditLogger::log('UPDATE_REF_GAJI_POLICY', 'Mengubah kebijakan input SK Kontrak Individu oleh Operator menjadi: ' . ($val === '1' ? 'Diizinkan (Wajib No. SK & Validasi Plafon)' : 'Terkunci (Khusus Admin)'), 'system_settings');
-
-        return redirect()->to('/referensi-gaji')->with('success', 'Kebijakan kontrol nominal gaji Operator SKPD berhasil diperbarui.');
+        return redirect()->to('/referensi-gaji')->with('success', 'Seluruh penetapan gaji pegawai dikunci mengikuti Tabel Referensi Standar Gaji.');
     }
 
     /**
-     * Terapkan nominal Referensi Standar Gaji ke seluruh pegawai yang terhubung (melindungi pegawai dengan metode sk_individu).
+     * Terapkan nominal Referensi Standar Gaji ke seluruh pegawai yang terhubung.
      */
     public function syncEmployees(int $id)
     {
@@ -184,8 +181,7 @@ class ReferensiGajiController extends BaseController
 
         $db      = \Config\Database::connect();
         $builder = $db->table('pegawai_pw')
-            ->where('status_aktif', 'Aktif')
-            ->where('metode_gaji !=', 'sk_individu');
+            ->where('status_aktif', 'Aktif');
 
         // Cocokkan berdasarkan ref_gaji_id atau kombinasi golongan/jabatan/sumber_dana
         $builder->groupStart()
@@ -225,6 +221,7 @@ class ReferensiGajiController extends BaseController
             $newVals = [
                 'ref_gaji_id' => $id,
                 'metode_gaji' => 'standar',
+                'no_sk_gaji'  => null,
                 'tmt_gaji'    => $tmtSync,
                 'gapok'       => $gapok,
                 'tunjangan'   => $tunj,

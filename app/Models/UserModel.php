@@ -12,7 +12,8 @@ class UserModel extends Model
     protected $returnType       = 'array';
     protected $allowedFields    = [
         'username', 'email', 'password', 'role', 'has_custom_permissions', 'institution',
-        'app_access', 'status', 'upload_file', 'profile_photo',
+        'app_access', 'status', 'must_change_password', 'password_changed_at',
+        'upload_file', 'profile_photo',
         'created_at', 'updated_at',
     ];
 

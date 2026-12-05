@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\PasswordPolicy;
 use App\Libraries\PermissionManager;
 use App\Models\SkpdModel;
 use App\Models\UserModel;
@@ -59,14 +60,22 @@ class UserController extends BaseController
 
     public function store()
     {
+        PasswordPolicy::ensureSchemaColumn();
+
         $username    = trim((string) $this->request->getPost('username'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
         $role        = (string) $this->request->getPost('role');
         $institution = trim((string) $this->request->getPost('institution'));
+        $mustChange  = $this->request->getPost('must_change_password') === '0' ? 0 : 1;
 
-        if ($username === '' || $email === '' || strlen($password) < 6) {
-            return redirect()->back()->with('error', 'Username, email, dan kata sandi (min. 6 karakter) wajib diisi.');
+        if ($username === '' || $email === '') {
+            return redirect()->back()->with('error', 'Username dan email wajib diisi.');
+        }
+
+        $pwdCheck = PasswordPolicy::validate($password);
+        if (! $pwdCheck['valid']) {
+            return redirect()->back()->with('error', $pwdCheck['message']);
         }
 
         $validRole = in_array($role, ['superadmin', 'admin', 'koordinator', 'operator'], true) ? $role : 'operator';
@@ -84,13 +93,14 @@ class UserController extends BaseController
             'email'                   => $email,
             'password'                => password_hash($password, PASSWORD_BCRYPT),
             'role'                    => $validRole,
-            'has_custom_permissions' => 0,
+            'has_custom_permissions'  => 0,
             'institution'             => in_array($validRole, ['operator', 'koordinator'], true) ? $institution : '',
             'app_access'              => 'payroll',
             'status'                  => 'approved',
+            'must_change_password'    => $mustChange,
         ], true);
 
-        AuditLogger::log('CREATE_USER', "Membuat akun baru {$username} dengan peran {$validRole}", 'users', $newId);
+        AuditLogger::log('CREATE_USER', "Membuat akun baru {$username} dengan peran {$validRole}" . ($mustChange ? ' (wajib ganti password saat login pertama)' : ''), 'users', $newId);
 
         return redirect()->to('/users')->with('success', 'Akun pengguna ' . $username . ' (' . strtoupper($validRole) . ') berhasil dibuat.');
     }
@@ -134,20 +144,26 @@ class UserController extends BaseController
 
     public function resetPassword(int $id)
     {
+        PasswordPolicy::ensureSchemaColumn();
+
         $newPassword = (string) $this->request->getPost('new_password');
-        if (strlen($newPassword) < 6) {
-            return redirect()->back()->with('error', 'Kata sandi baru minimal 6 karakter.');
+        $mustChange  = $this->request->getPost('must_change_password') === '0' ? 0 : 1;
+
+        $pwdCheck = PasswordPolicy::validate($newPassword);
+        if (! $pwdCheck['valid']) {
+            return redirect()->back()->with('error', $pwdCheck['message']);
         }
 
         $userModel = new UserModel();
         $target    = $userModel->find($id);
         $userModel->update($id, [
-            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
+            'password'             => password_hash($newPassword, PASSWORD_BCRYPT),
+            'must_change_password' => $mustChange,
         ]);
 
-        AuditLogger::log('RESET_USER_PASSWORD', "Reset kata sandi untuk akun " . ($target['username'] ?? "#{$id}"), 'users', $id);
+        AuditLogger::log('RESET_USER_PASSWORD', "Reset kata sandi untuk akun " . ($target['username'] ?? "#{$id}") . ($mustChange ? ' (wajib ganti password saat login berikutnya)' : ''), 'users', $id);
 
-        return redirect()->to('/users')->with('success', 'Kata sandi pengguna berhasil direset.');
+        return redirect()->to('/users')->with('success', 'Kata sandi pengguna berhasil direset' . ($mustChange ? ' dan pengguna diwajibkan mengganti kata sandi saat login berikutnya.' : '.'));
     }
 
     public function delete(int $id)

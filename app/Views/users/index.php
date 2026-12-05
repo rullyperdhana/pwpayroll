@@ -365,7 +365,13 @@
         </div>
         <div class="form-group">
           <label class="form-label">Kata Sandi Awal <span style="color:var(--error);">*</span></label>
-          <input type="password" name="password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter">
+          <input type="password" name="password" class="form-control" required minlength="8" placeholder="Min. 8 karakter (Huruf Besar, Kecil & Angka)">
+          <div style="font-size:0.72rem; color:var(--text-3); margin-top:3px;">Wajib kombinasi huruf besar (A-Z), huruf kecil (a-z), dan angka (0-9).</div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:0.78rem; margin-top:8px; cursor:pointer;">
+            <input type="hidden" name="must_change_password" value="0">
+            <input type="checkbox" name="must_change_password" value="1" checked>
+            <span>Wajib ganti kata sandi saat login pertama (Force Change Password)</span>
+          </label>
         </div>
         <div class="form-group">
           <label class="form-label">Peran (Role)</label>
@@ -512,8 +518,14 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Kata Sandi Baru (Min. 6 Karakter)</label>
-          <input type="password" name="new_password" class="form-control" required minlength="6" placeholder="Masukkan kata sandi baru">
+          <label class="form-label">Kata Sandi Baru (Min. 8 Karakter)</label>
+          <input type="password" name="new_password" class="form-control" required minlength="8" placeholder="Min. 8 karakter (Huruf Besar, Kecil & Angka)">
+          <div style="font-size:0.72rem; color:var(--text-3); margin-top:3px;">Wajib kombinasi huruf besar (A-Z), huruf kecil (a-z), dan angka (0-9).</div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:0.78rem; margin-top:10px; cursor:pointer;">
+            <input type="hidden" name="must_change_password" value="0">
+            <input type="checkbox" name="must_change_password" value="1" checked>
+            <span>Wajib ganti kata sandi saat login berikutnya (Force Change Password)</span>
+          </label>
         </div>
       </div>
       <div class="modal-footer">

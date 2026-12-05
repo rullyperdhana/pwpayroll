@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\PasswordPolicy;
 use App\Libraries\TurnstileVerifier;
 use App\Models\SkpdModel;
 use App\Models\SystemSettingModel;
@@ -61,6 +62,7 @@ class AuthController extends BaseController
             );
         }
 
+        PasswordPolicy::ensureSchemaColumn();
         $userModel = new UserModel();
         $user      = $userModel->findByUsernameOrEmail($username);
 
@@ -99,20 +101,30 @@ class AuthController extends BaseController
             }
         }
 
+        $mustChangePwd = (int) ($user['must_change_password'] ?? 0);
+
         $this->session->regenerate(true);
         $this->session->set([
-            'logged_in'     => true,
-            'user_id'       => (int) $user['id'],
-            'username'      => $user['username'],
-            'email'         => $user['email'],
-            'role'          => $user['role'],
-            'institution'   => $user['institution'],
-            'nama_skpd'     => $namaSkpd,
-            'profile_photo' => $user['profile_photo'],
-            'login_year'    => $loginYear,
+            'logged_in'            => true,
+            'user_id'              => (int) $user['id'],
+            'username'             => $user['username'],
+            'email'                => $user['email'],
+            'role'                 => $user['role'],
+            'institution'          => $user['institution'],
+            'nama_skpd'            => $namaSkpd,
+            'profile_photo'        => $user['profile_photo'],
+            'login_year'           => $loginYear,
+            'must_change_password' => $mustChangePwd,
         ]);
 
         AuditLogger::log('LOGIN_SUCCESS', "Pengguna {$user['username']} ({$user['role']}) berhasil masuk ke sistem (TA {$loginYear})", 'users', (int) $user['id']);
+
+        if ($mustChangePwd === 1) {
+            return redirect()->to('/profile?force_pwd=1')->with(
+                'warning',
+                'Selamat datang! Demi keamanan akun, Anda wajib mengganti kata sandi awal sebelum menggunakan aplikasi.'
+            );
+        }
 
         return redirect()->to('/dashboard')->with('success', 'Selamat datang kembali, ' . $user['username'] . '!');
     }
@@ -151,8 +163,9 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Seluruh kolom wajib diisi.');
         }
 
-        if (strlen($password) < 6) {
-            return redirect()->back()->withInput()->with('error', 'Kata sandi minimal terdiri dari 6 karakter.');
+        $pwdCheck = PasswordPolicy::validate($password);
+        if (! $pwdCheck['valid']) {
+            return redirect()->back()->withInput()->with('error', $pwdCheck['message']);
         }
 
         $userModel = new UserModel();
@@ -225,15 +238,21 @@ class AuthController extends BaseController
 
     public function updatePassword()
     {
+        PasswordPolicy::ensureSchemaColumn();
+
         $currentPwd = (string) $this->request->getPost('current_password');
         $newPwd     = (string) $this->request->getPost('new_password');
         $confirmPwd = (string) $this->request->getPost('confirm_password');
 
-        if (strlen($newPwd) < 6) {
-            return redirect()->back()->with('error', 'Kata sandi baru minimal 6 karakter.');
+        $pwdCheck = PasswordPolicy::validate($newPwd);
+        if (! $pwdCheck['valid']) {
+            return redirect()->back()->with('error', $pwdCheck['message']);
         }
         if ($newPwd !== $confirmPwd) {
             return redirect()->back()->with('error', 'Konfirmasi kata sandi baru tidak cocok.');
+        }
+        if ($newPwd === $currentPwd) {
+            return redirect()->back()->with('error', 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.');
         }
 
         $userModel = new UserModel();
@@ -243,11 +262,22 @@ class AuthController extends BaseController
             return redirect()->back()->with('error', 'Kata sandi saat ini salah.');
         }
 
+        $wasForced = ((int) $this->session->get('must_change_password') === 1) || ((int) ($user['must_change_password'] ?? 0) === 1);
+
         $userModel->update($user['id'], [
-            'password' => password_hash($newPwd, PASSWORD_BCRYPT),
+            'password'             => password_hash($newPwd, PASSWORD_BCRYPT),
+            'must_change_password' => 0,
+            'password_changed_at'  => date('Y-m-d H:i:s'),
         ]);
 
+        $this->session->set('must_change_password', 0);
+        $this->session->regenerate(true);
+
         AuditLogger::log('UPDATE_PASSWORD', "Pengguna {$user['username']} memperbarui kata sandi akun", 'users', (int) $user['id']);
+
+        if ($wasForced) {
+            return redirect()->to('/dashboard')->with('success', 'Kata sandi baru berhasil disimpan. Akun Anda kini aktif penuh.');
+        }
 
         return redirect()->back()->with('success', 'Kata sandi berhasil diperbarui.');
     }

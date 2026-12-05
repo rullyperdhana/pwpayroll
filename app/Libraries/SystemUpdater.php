@@ -665,6 +665,18 @@ class SystemUpdater
                 $applied[] = 'Kolom skpd.sumber_dana ditambahkan';
             }
 
+            // 6. Pastikan kolom must_change_password & password_changed_at ada di users
+            if ($db->tableExists('users')) {
+                if (! $db->fieldExists('must_change_password', 'users')) {
+                    $db->query("ALTER TABLE `users` ADD COLUMN `must_change_password` TINYINT(1) NOT NULL DEFAULT 0 AFTER `status`");
+                    $applied[] = 'Kolom users.must_change_password ditambahkan';
+                }
+                if (! $db->fieldExists('password_changed_at', 'users')) {
+                    $db->query("ALTER TABLE `users` ADD COLUMN `password_changed_at` DATETIME DEFAULT NULL AFTER `must_change_password`");
+                    $applied[] = 'Kolom users.password_changed_at ditambahkan';
+                }
+            }
+
             $msg = empty($applied)
                 ? 'Struktur skema database sudah sesuai dan lengkap.'
                 : 'Sinkronisasi skema database selesai: ' . implode(', ', $applied);

@@ -2040,11 +2040,25 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.24.8 -->
+            <!-- Versi 2.25.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.8</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.25.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">05 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Hardening Cookie &amp; HTTPS Production</strong>: Flag <code>Secure</code> cookie otomatis aktif di HTTPS (termasuk Cloudflare/proxy), <code>regenerateDestroy = true</code>, serta HTTP Security Headers (HSTS, <code>X-Frame-Options</code>, <code>nosniff</code>, <code>Referrer-Policy</code>, <code>Permissions-Policy</code>).</li>
+                    <li><strong>Kebijakan Password &amp; Force Change Password</strong>: Kata sandi wajib minimal 8 karakter (huruf besar, huruf kecil, angka) dengan checklist <em>real-time</em>, serta wajib ganti kata sandi saat login pertama / pasca-reset password oleh Admin.</li>
+                    <li><strong>Favicon Logo Pemprov Kalsel</strong>: Mengganti ikon bawaan CodeIgniter pada tab browser (<code>favicon.ico</code> &amp; seluruh layout) dengan logo resmi Pemerintah Provinsi Kalimantan Selatan.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.24.8 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.24.8</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">UI Ringkas</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">04 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

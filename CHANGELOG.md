@@ -9,6 +9,21 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.25.0] - 2026-12-05
+
+### 🛡️ Hardening Keamanan Login, Cookie HTTPS, Password Policy & Favicon Pemprov Kalsel
+- **Hardening Cookie & HTTPS Production (`Cookie.php`, `Session.php`, `SecurityHeadersFilter.php`, `Filters.php`)**:
+  - Flag `Secure` pada cookie otomatis aktif ketika berjalan melalui HTTPS (termasuk di balik Cloudflare / reverse proxy `X-Forwarded-Proto`), tetap kompatibel dengan `localhost` HTTP.
+  - Mengaktifkan `$regenerateDestroy = true` pada sesi untuk mencegah *session replay*.
+  - Menambahkan filter global `SecurityHeadersFilter` (`X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan `Strict-Transport-Security` saat HTTPS).
+- **Kebijakan Kekuatan Password & Force Change Password (`PasswordPolicy.php`, `AuthController.php`, `AuthFilter.php`, `UserController.php`, `auth/profile.php`, `users/index.php`)**:
+  - Mewajibkan kata sandi minimal **8 karakter** dengan kombinasi **huruf besar (A-Z)**, **huruf kecil (a-z)**, dan **angka (0-9)** lengkap dengan indikator *real-time* di halaman Profil.
+  - Menambahkan mekanisme **Force Change Password** (`users.must_change_password` & `password_changed_at`, auto-migrasi skema) untuk akun baru yang dibuat Admin atau setelah reset password; pengguna otomatis diarahkan ke `/profile?force_pwd=1` sebelum dapat mengakses menu lain.
+- **Favicon Resmi Pemprov Kalimantan Selatan**:
+  - Mengganti `public/favicon.ico` bawaan CodeIgniter dengan ikon resmi **Logo Pemerintah Provinsi Kalimantan Selatan** (32×32 & 64×64) serta menyematkan `<link rel="icon">` & `<link rel="apple-touch-icon">` di seluruh halaman utama, login, registrasi, dan portal pegawai.
+
+---
+
 ## [v2.24.8] - 2026-12-04
 
 ### 🧹 Penghapusan Informasi & Inputan Kolom Tunjangan

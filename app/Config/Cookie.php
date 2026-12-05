@@ -110,7 +110,8 @@ class Cookie extends BaseConfig
         parent::__construct();
         $isHttps = (! empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
             || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
-            || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
+            || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443)
+            || (stripos((string) ($_SERVER['HTTP_CF_VISITOR'] ?? ''), '"https"') !== false);
         if ($isHttps) {
             $this->secure = true;
         }

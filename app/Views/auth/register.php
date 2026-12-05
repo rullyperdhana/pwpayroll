@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daftar Operator - PW-PAYROLL</title>
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-kalsel.png?v=' . APP_VERSION) ?>">
+  <link rel="shortcut icon" href="<?= base_url('favicon.ico?v=' . APP_VERSION) ?>">
+  <link rel="apple-touch-icon" href="<?= base_url('assets/img/logo-kalsel.png?v=' . APP_VERSION) ?>">
   <script>
     (function () {
       var t = localStorage.getItem('theme') || 'light';
@@ -55,7 +58,8 @@
 
       <div class="form-group">
         <label class="form-label">Kata Sandi</label>
-        <input type="password" name="password" class="form-control" minlength="6" placeholder="Minimal 6 karakter" required>
+        <input type="password" name="password" class="form-control" minlength="8" placeholder="Min. 8 karakter (Huruf Besar, Kecil & Angka)" required>
+        <div style="font-size:0.74rem; color:var(--text-3); margin-top:4px;">Wajib minimal 8 karakter dengan kombinasi huruf besar, huruf kecil, dan angka.</div>
       </div>
 
       <div class="form-group">

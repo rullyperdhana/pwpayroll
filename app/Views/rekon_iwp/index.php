@@ -4,6 +4,10 @@
 <?php
   $activeUmr = \App\Libraries\TaxCalculator::getActiveUmr();
   $activeCap = \App\Libraries\TaxCalculator::getActiveBpjsCap();
+  $jkkRate   = (float) ($summary['jkk_rate'] ?? \App\Libraries\TaxCalculator::getActiveJkkRate());
+  $jkmRate   = (float) ($summary['jkm_rate'] ?? \App\Libraries\TaxCalculator::getActiveJkmRate());
+  $jkkLbl    = rtrim(rtrim(number_format($jkkRate, 2, ',', ''), '0'), ',') . '%';
+  $jkmLbl    = rtrim(rtrim(number_format($jkmRate, 2, ',', ''), '0'), ',') . '%';
   $srcLabels = [
       'all'     => 'Semua Jenis (Gaji Bulanan & Gaji Susulan)',
       'payment' => 'Gaji Bulanan (Rutin)',
@@ -14,14 +18,17 @@
 
 <div class="page-header">
   <div>
-    <h1 class="page-title"><i class="bi bi-shield-check" style="color:var(--accent);"></i> Laporan &amp; Rekonsiliasi IWP BPJS Kesehatan</h1>
+    <h1 class="page-title"><i class="bi bi-shield-check" style="color:var(--accent);"></i> Laporan &amp; Rekonsiliasi IWP BPJS Kesehatan &amp; JKK/JKM</h1>
     <p class="page-desc">
-      Rekonsiliasi iuran BPJS Kesehatan (<strong>IWP 1% Pegawai</strong> + <strong>BPJS 4% Pemda = 4 &times; IWP 1%</strong> = Total 5%) dipisah per bulan pembayaran dan jenis gaji.
+      Rekonsiliasi iuran <strong>BPJS Kesehatan</strong> (IWP 1% Pegawai + BPJS 4% Pemda) serta <strong>JKK <?= esc($jkkLbl) ?> &amp; JKM <?= esc($jkmLbl) ?></strong> (100% beban Pemda) dipisah per bulan pembayaran dan jenis gaji.
     </p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('rekon-iwp/print?' . http_build_query($filter)) ?>" target="_blank" class="btn btn-secondary">
-      <i class="bi bi-printer"></i> Cetak Rekon (A4 Landscape)
+      <i class="bi bi-printer"></i> Cetak Rekon BPJS (A4)
+    </a>
+    <a href="<?= site_url('rekon-iwp/print?' . http_build_query(array_merge($filter, ['doc' => 'jkk']))) ?>" target="_blank" class="btn btn-warning" style="color:#fff;">
+      <i class="bi bi-printer-fill"></i> Cetak Rekon JKK/JKM (A4)
     </a>
     <a href="<?= site_url('rekon-iwp/export?' . http_build_query(array_merge($filter, ['export_mode' => 'skpd']))) ?>" class="btn btn-primary">
       <i class="bi bi-file-earmark-spreadsheet"></i> CSV per SKPD
@@ -37,7 +44,7 @@
   <i class="bi bi-info-circle-fill" style="font-size:1.05rem; margin-top:2px;"></i>
   <div style="font-size:0.83rem; line-height:1.5;">
     <strong>Acuan Perhitungan Aktif:</strong>
-    UMR Acuan BPJS <strong>Rp <?= number_format($activeUmr, 0, ',', '.') ?></strong> (IWP 1% Min <strong>Rp <?= number_format(round($activeUmr * 0.01), 0, ',', '.') ?></strong>), Plafon Maksimal <strong>Rp <?= number_format($activeCap, 0, ',', '.') ?></strong>, dan Kontribusi <strong>4% Pemda = 4 &times; pembayaran IWP 1%</strong> (Perpres 75/2019 &amp; 64/2020).
+    UMR Acuan BPJS <strong>Rp <?= number_format($activeUmr, 0, ',', '.') ?></strong> (IWP 1% Min <strong>Rp <?= number_format(round($activeUmr * 0.01), 0, ',', '.') ?></strong>), Plafon Maksimal <strong>Rp <?= number_format($activeCap, 0, ',', '.') ?></strong>, Kontribusi <strong>4% Pemda = 4 &times; IWP 1%</strong>; serta <strong>JKK <?= esc($jkkLbl) ?></strong> &amp; <strong>JKM <?= esc($jkmLbl) ?></strong> dari <strong>Gaji Pokok</strong> (100% beban Pemda, tidak memotong gaji bersih pegawai — tarif dapat diubah di <em>Pengaturan &rarr; Kebijakan</em>).
   </div>
 </div>
 
@@ -187,27 +194,76 @@
   </div>
 </div>
 
-<!-- Grafik Batang Bertumpuk: Tren Iuran BPJS per Bulan & Jenis Gaji -->
+<!-- KPI Summary Cards JKK & JKM (100% Beban Pemda) -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:22px;">
+  <div class="sneat-kpi-card" style="border-left:3px solid #D97706;">
+    <div class="sneat-kpi-top">
+      <div class="sneat-avatar-box" style="background:#FEF3C7; color:#D97706;">
+        <i class="bi bi-shield-plus"></i>
+      </div>
+      <span class="badge badge-warning" style="font-size:0.7rem;">Beban Pemda</span>
+    </div>
+    <div>
+      <div style="font-size:0.8rem; font-weight:600; color:var(--text-3); margin-bottom:4px;">Iuran JKK (<?= esc($jkkLbl) ?>)</div>
+      <div class="kpi-nominal" style="color:#D97706;" title="<?= rupiah($summary['total_jkk'] ?? 0) ?>"><?= rupiah($summary['total_jkk'] ?? 0) ?></div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;"><?= esc($jkkLbl) ?> &times; Gaji Pokok (<?= rupiah($summary['total_gapok'] ?? 0) ?>)</div>
+    </div>
+  </div>
+
+  <div class="sneat-kpi-card" style="border-left:3px solid #EA580C;">
+    <div class="sneat-kpi-top">
+      <div class="sneat-avatar-box" style="background:#FFEDD5; color:#EA580C;">
+        <i class="bi bi-umbrella-fill"></i>
+      </div>
+      <span class="badge badge-warning" style="font-size:0.7rem;">Beban Pemda</span>
+    </div>
+    <div>
+      <div style="font-size:0.8rem; font-weight:600; color:var(--text-3); margin-bottom:4px;">Iuran JKM (<?= esc($jkmLbl) ?>)</div>
+      <div class="kpi-nominal" style="color:#EA580C;" title="<?= rupiah($summary['total_jkm'] ?? 0) ?>"><?= rupiah($summary['total_jkm'] ?? 0) ?></div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;"><?= esc($jkmLbl) ?> &times; Gaji Pokok (tidak potong gaji)</div>
+    </div>
+  </div>
+
+  <div class="sneat-kpi-card" style="border-left:3px solid #0D9488;">
+    <div class="sneat-kpi-top">
+      <div class="sneat-avatar-box" style="background:#CCFBF1; color:#0D9488;">
+        <i class="bi bi-cash-coin"></i>
+      </div>
+      <span class="badge badge-success" style="font-size:0.7rem;">JKK + JKM</span>
+    </div>
+    <div>
+      <div style="font-size:0.8rem; font-weight:600; color:var(--text-3); margin-bottom:4px;">Total Pembayaran JKK &amp; JKM</div>
+      <div class="kpi-nominal" style="color:#0D9488;" title="<?= rupiah($summary['grand_total_jkk_jkm'] ?? 0) ?>"><?= rupiah($summary['grand_total_jkk_jkm'] ?? 0) ?></div>
+      <div class="kpi-sub-ellipsis" style="margin-top:6px;">Total setoran JKK + JKM Pemda</div>
+    </div>
+  </div>
+</div>
+
+<!-- Grafik Batang Bertumpuk: Tren Iuran BPJS & JKK/JKM per Bulan & Jenis Gaji -->
 <?php
   $chartLabels = [];
   $chartIwp1   = [];
   $chartBpjs4  = [];
+  $chartJkk    = [];
+  $chartJkm    = [];
   foreach (($rekapPeriode ?? []) as $rp) {
       $shortMon      = mb_substr(bulan_indo((int) $rp['month']), 0, 3);
       $shortType     = ($rp['source_key'] ?? '') === 'susulan' ? 'Susulan' : 'Bulanan';
       $chartLabels[] = $shortMon . ' ' . (int) $rp['year'] . ' (' . $shortType . ')';
       $chartIwp1[]   = round((float) $rp['iwp_pegawai']);
       $chartBpjs4[]  = round((float) $rp['iwp_pemda']);
+      $chartJkk[]    = round((float) ($rp['jkk'] ?? 0));
+      $chartJkm[]    = round((float) ($rp['jkm'] ?? 0));
   }
 ?>
 <div class="sneat-card" style="padding:18px 22px; margin-bottom:20px; height:auto;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
     <div>
       <h3 style="font-size:1.02rem; font-weight:700; margin:0; color:var(--text);">
-        <i class="bi bi-bar-chart-fill" style="color:var(--accent); margin-right:6px;"></i>Tren Iuran BPJS Kesehatan per Bulan &amp; Jenis Gaji
+        <i class="bi bi-bar-chart-fill" style="color:var(--accent); margin-right:6px;"></i>Tren Iuran BPJS Kesehatan &amp; JKK/JKM per Bulan &amp; Jenis Gaji
       </h3>
       <div style="font-size:0.77rem; color:var(--text-3); margin-top:2px;">
-        Perbandingan <strong>IWP 1% Pegawai</strong> dan <strong>BPJS 4% Pemda (4&times;1%)</strong> — TA <?= (int) $filter['year'] ?>
+        Perbandingan <strong>IWP 1%</strong>, <strong>BPJS 4% Pemda</strong>, <strong>JKK <?= esc($jkkLbl) ?></strong>, dan <strong>JKM <?= esc($jkmLbl) ?></strong> — TA <?= (int) $filter['year'] ?>
       </div>
     </div>
     <span class="badge badge-info" style="font-size:0.72rem;"><?= count($chartLabels) ?> Periode</span>
@@ -234,6 +290,9 @@
       </button>
       <button type="button" class="btn btn-sm btn-secondary" id="btnTabJabatan" onclick="switchTab('jabatan')">
         <i class="bi bi-diagram-3"></i> Per Jabatan (<?= count($rekapJabatan) ?>)
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" id="btnTabJkk" onclick="switchTab('jkk')">
+        <i class="bi bi-shield-plus"></i> Pembayaran JKK &amp; JKM
       </button>
     </div>
     <div style="font-size:0.79rem; color:var(--text-3);">
@@ -472,18 +531,226 @@
       </table>
     </div>
   </div>
+
+  <!-- TAB 4: PERHITUNGAN & PEMBAYARAN JKK / JKM (100% BEBAN PEMDA) -->
+  <div id="tabContentJkk" style="display:none;">
+    <div style="padding:12px 20px; background:var(--field); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-primary" id="btnJkkSubPeriode" onclick="switchJkkSub('periode')">Per Bulan &amp; Jenis Gaji</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnJkkSubSkpd" onclick="switchJkkSub('skpd')">Per SKPD</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnJkkSubJabatan" onclick="switchJkkSub('jabatan')">Per Jabatan</button>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-2);">
+        Tarif Aktif: <strong>JKK <?= esc($jkkLbl) ?></strong> + <strong>JKM <?= esc($jkmLbl) ?></strong> dari Gaji Pokok (100% beban Pemda)
+      </div>
+    </div>
+
+    <!-- JKK Sub 1: Per Bulan & Jenis Gaji -->
+    <div id="jkkSubPeriode" class="table-responsive">
+      <table class="table" style="margin:0;">
+        <thead>
+          <tr>
+            <th style="width:45px;">No</th>
+            <th>Bulan Pembayaran</th>
+            <th>Jenis Gaji</th>
+            <th class="text-center">Jumlah SKPD</th>
+            <th class="text-center">Jumlah Jiwa</th>
+            <th class="text-right">Dasar Gaji Pokok</th>
+            <th class="text-right" style="color:#D97706;">JKK (<?= esc($jkkLbl) ?>)</th>
+            <th class="text-right" style="color:#EA580C;">JKM (<?= esc($jkmLbl) ?>)</th>
+            <th class="text-right" style="color:#0D9488;">Total JKK + JKM</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php if (empty($rekapPeriode)): ?>
+            <tr><td colspan="9" class="text-center" style="padding:32px; color:var(--text-3);">Tidak ada data pembayaran JKK/JKM pada filter ini.</td></tr>
+          <?php else: ?>
+            <?php
+              $nJp = 1; $tJpCnt = 0; $tJpGp = 0; $tJpJkk = 0; $tJpJkm = 0; $tJpTot = 0;
+              foreach ($rekapPeriode as $rp):
+                $tJpCnt += $rp['count'];
+                $tJpGp  += $rp['gapok'];
+                $tJpJkk += $rp['jkk'];
+                $tJpJkm += $rp['jkm'];
+                $tJpTot += $rp['total_jkk_jkm'];
+            ?>
+            <tr>
+              <td><?= $nJp++ ?></td>
+              <td style="font-weight:700;"><?= bulan_indo((int) $rp['month']) ?> <?= (int) $rp['year'] ?></td>
+              <td>
+                <?php if ($rp['source_key'] === 'susulan'): ?>
+                  <span class="badge badge-warning"><i class="bi bi-clock-history"></i> <?= esc($rp['source_type']) ?></span>
+                <?php else: ?>
+                  <span class="badge badge-info"><i class="bi bi-cash-stack"></i> <?= esc($rp['source_type']) ?></span>
+                <?php endif; ?>
+              </td>
+              <td class="text-center"><span class="badge" style="background:var(--field); color:var(--text-2); border:1px solid var(--border);"><?= (int) $rp['skpd_count'] ?> SKPD</span></td>
+              <td class="text-center"><span class="badge badge-info"><?= number_format($rp['count'], 0, ',', '.') ?> org</span></td>
+              <td class="text-right"><?= rupiah($rp['gapok']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#D97706;"><?= rupiah($rp['jkk']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#EA580C;"><?= rupiah($rp['jkm']) ?></td>
+              <td class="text-right" style="font-weight:800; color:#0D9488;"><?= rupiah($rp['total_jkk_jkm']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </tbody>
+        <?php if (! empty($rekapPeriode)): ?>
+        <tfoot>
+          <tr style="background:var(--field); font-weight:800;">
+            <td colspan="4" class="text-right">TOTAL KESELURUHAN JKK &amp; JKM</td>
+            <td class="text-center"><span class="badge badge-success"><?= number_format($tJpCnt, 0, ',', '.') ?> baris</span></td>
+            <td class="text-right"><?= rupiah($tJpGp) ?></td>
+            <td class="text-right" style="color:#D97706;"><?= rupiah($tJpJkk) ?></td>
+            <td class="text-right" style="color:#EA580C;"><?= rupiah($tJpJkm) ?></td>
+            <td class="text-right" style="color:#0D9488;"><?= rupiah($tJpTot) ?></td>
+          </tr>
+        </tfoot>
+        <?php endif; ?>
+      </table>
+    </div>
+
+    <!-- JKK Sub 2: Per SKPD -->
+    <div id="jkkSubSkpd" class="table-responsive" style="display:none;">
+      <table class="table" style="margin:0;">
+        <thead>
+          <tr>
+            <th style="width:40px;">No</th>
+            <th style="width:120px;">Bulan</th>
+            <th style="width:115px;">Jenis Gaji</th>
+            <th>SKPD / Unit Kerja</th>
+            <th class="text-center" style="width:80px;">Jiwa</th>
+            <th class="text-right">Dasar Gaji Pokok</th>
+            <th class="text-right" style="color:#D97706;">JKK (<?= esc($jkkLbl) ?>)</th>
+            <th class="text-right" style="color:#EA580C;">JKM (<?= esc($jkmLbl) ?>)</th>
+            <th class="text-right" style="color:#0D9488;">Total JKK + JKM</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php if (empty($rekapSkpd)): ?>
+            <tr><td colspan="9" class="text-center" style="padding:32px; color:var(--text-3);">Tidak ada data SKPD pada filter ini.</td></tr>
+          <?php else: ?>
+            <?php
+              $nJs = 1; $tJsCnt = 0; $tJsGp = 0; $tJsJkk = 0; $tJsJkm = 0; $tJsTot = 0;
+              foreach ($rekapSkpd as $rs):
+                $tJsCnt += $rs['count'];
+                $tJsGp  += $rs['gapok'];
+                $tJsJkk += $rs['jkk'];
+                $tJsJkm += $rs['jkm'];
+                $tJsTot += $rs['total_jkk_jkm'];
+            ?>
+            <tr>
+              <td><?= $nJs++ ?></td>
+              <td style="font-weight:600; white-space:nowrap;"><?= bulan_indo((int) $rs['month']) ?> <?= (int) $rs['year'] ?></td>
+              <td><span class="badge <?= ($rs['source_key'] ?? '') === 'susulan' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.7rem;"><?= esc($rs['source_type']) ?></span></td>
+              <td>
+                <div style="font-weight:700;"><?= esc($rs['nama_skpd']) ?></div>
+                <div style="font-size:0.74rem; color:var(--text-3);"><code><?= esc($rs['kode_skpd']) ?></code></div>
+              </td>
+              <td class="text-center"><span class="badge badge-info"><?= $rs['count'] ?> org</span></td>
+              <td class="text-right"><?= rupiah($rs['gapok']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#D97706;"><?= rupiah($rs['jkk']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#EA580C;"><?= rupiah($rs['jkm']) ?></td>
+              <td class="text-right" style="font-weight:800; color:#0D9488;"><?= rupiah($rs['total_jkk_jkm']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </tbody>
+        <?php if (! empty($rekapSkpd)): ?>
+        <tfoot>
+          <tr style="background:var(--field); font-weight:800;">
+            <td colspan="4" class="text-right">TOTAL KESELURUHAN SKPD</td>
+            <td class="text-center"><span class="badge badge-success"><?= number_format($tJsCnt, 0, ',', '.') ?></span></td>
+            <td class="text-right"><?= rupiah($tJsGp) ?></td>
+            <td class="text-right" style="color:#D97706;"><?= rupiah($tJsJkk) ?></td>
+            <td class="text-right" style="color:#EA580C;"><?= rupiah($tJsJkm) ?></td>
+            <td class="text-right" style="color:#0D9488;"><?= rupiah($tJsTot) ?></td>
+          </tr>
+        </tfoot>
+        <?php endif; ?>
+      </table>
+    </div>
+
+    <!-- JKK Sub 3: Per Jabatan -->
+    <div id="jkkSubJabatan" class="table-responsive" style="display:none;">
+      <table class="table" style="margin:0;">
+        <thead>
+          <tr>
+            <th style="width:40px;">No</th>
+            <th style="width:120px;">Bulan</th>
+            <th style="width:115px;">Jenis Gaji</th>
+            <th>Nama Jabatan Pegawai PPPK-PW</th>
+            <th class="text-center" style="width:80px;">Jiwa</th>
+            <th class="text-right">Dasar Gaji Pokok</th>
+            <th class="text-right" style="color:#D97706;">JKK (<?= esc($jkkLbl) ?>)</th>
+            <th class="text-right" style="color:#EA580C;">JKM (<?= esc($jkmLbl) ?>)</th>
+            <th class="text-right" style="color:#0D9488;">Total JKK + JKM</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php if (empty($rekapJabatan)): ?>
+            <tr><td colspan="9" class="text-center" style="padding:32px; color:var(--text-3);">Tidak ada data jabatan pada filter ini.</td></tr>
+          <?php else: ?>
+            <?php
+              $nJj = 1; $tJjCnt = 0; $tJjGp = 0; $tJjJkk = 0; $tJjJkm = 0; $tJjTot = 0;
+              foreach ($rekapJabatan as $rj):
+                $tJjCnt += $rj['count'];
+                $tJjGp  += $rj['gapok'];
+                $tJjJkk += $rj['jkk'];
+                $tJjJkm += $rj['jkm'];
+                $tJjTot += $rj['total_jkk_jkm'];
+            ?>
+            <tr>
+              <td><?= $nJj++ ?></td>
+              <td style="font-weight:600; white-space:nowrap;"><?= bulan_indo((int) $rj['month']) ?> <?= (int) $rj['year'] ?></td>
+              <td><span class="badge <?= ($rj['source_key'] ?? '') === 'susulan' ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.7rem;"><?= esc($rj['source_type']) ?></span></td>
+              <td><strong><?= esc($rj['jabatan']) ?></strong></td>
+              <td class="text-center"><span class="badge badge-info"><?= $rj['count'] ?> org</span></td>
+              <td class="text-right"><?= rupiah($rj['gapok']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#D97706;"><?= rupiah($rj['jkk']) ?></td>
+              <td class="text-right" style="font-weight:700; color:#EA580C;"><?= rupiah($rj['jkm']) ?></td>
+              <td class="text-right" style="font-weight:800; color:#0D9488;"><?= rupiah($rj['total_jkk_jkm']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </tbody>
+        <?php if (! empty($rekapJabatan)): ?>
+        <tfoot>
+          <tr style="background:var(--field); font-weight:800;">
+            <td colspan="4" class="text-right">TOTAL KESELURUHAN JABATAN</td>
+            <td class="text-center"><span class="badge badge-success"><?= number_format($tJjCnt, 0, ',', '.') ?></span></td>
+            <td class="text-right"><?= rupiah($tJjGp) ?></td>
+            <td class="text-right" style="color:#D97706;"><?= rupiah($tJjJkk) ?></td>
+            <td class="text-right" style="color:#EA580C;"><?= rupiah($tJjJkm) ?></td>
+            <td class="text-right" style="color:#0D9488;"><?= rupiah($tJjTot) ?></td>
+          </tr>
+        </tfoot>
+        <?php endif; ?>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
 function switchTab(tab) {
-  var tabs = ['periode', 'skpd', 'jabatan'];
-  var cap  = { periode: 'Periode', skpd: 'Skpd', jabatan: 'Jabatan' };
+  var tabs = ['periode', 'skpd', 'jabatan', 'jkk'];
+  var cap  = { periode: 'Periode', skpd: 'Skpd', jabatan: 'Jabatan', jkk: 'Jkk' };
   tabs.forEach(function (t) {
     var content = document.getElementById('tabContent' + cap[t]);
     var btn     = document.getElementById('btnTab' + cap[t]);
     var active  = (t === tab);
     if (content) content.style.display = active ? 'block' : 'none';
     if (btn) btn.className = active ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+  });
+}
+function switchJkkSub(sub) {
+  var subs = ['periode', 'skpd', 'jabatan'];
+  var cap  = { periode: 'Periode', skpd: 'Skpd', jabatan: 'Jabatan' };
+  subs.forEach(function (s) {
+    var el  = document.getElementById('jkkSub' + cap[s]);
+    var btn = document.getElementById('btnJkkSub' + cap[s]);
+    var act = (s === sub);
+    if (el) el.style.display = act ? 'block' : 'none';
+    if (btn) btn.className = act ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
   });
 }
 </script>
@@ -506,6 +773,8 @@ function switchTab(tab) {
     var labels = <?= json_encode($chartLabels, JSON_UNESCAPED_UNICODE) ?>;
     var sIwp1  = <?= json_encode($chartIwp1) ?>;
     var sBpjs4 = <?= json_encode($chartBpjs4) ?>;
+    var sJkk   = <?= json_encode($chartJkk) ?>;
+    var sJkm   = <?= json_encode($chartJkm) ?>;
 
     try {
       new ApexCharts(el, {
@@ -519,9 +788,11 @@ function switchTab(tab) {
         },
         series: [
           { name: 'IWP 1% (Pegawai)', data: sIwp1 },
-          { name: 'BPJS 4% (Pemda)',  data: sBpjs4 }
+          { name: 'BPJS 4% (Pemda)',  data: sBpjs4 },
+          { name: 'JKK <?= esc($jkkLbl) ?> (Pemda)', data: sJkk },
+          { name: 'JKM <?= esc($jkmLbl) ?> (Pemda)', data: sJkm }
         ],
-        colors: ['#F43F5E', '#696CFF'],
+        colors: ['#F43F5E', '#696CFF', '#F59E0B', '#0D9488'],
         plotOptions: {
           bar: {
             borderRadius: 6,

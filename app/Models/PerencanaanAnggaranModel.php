@@ -357,10 +357,10 @@ class PerencanaanAnggaranModel extends Model
 
             // BPJS 4% Pemda = 4 x IWP 1% pegawai (mengikuti referensi UMR & plafon BPJS aktif)
             $bpjs4_bln = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br);
-            // JKK 0.24% Pemda
-            $jkk_bln   = round($gp * 0.0024);
-            // JKM 0.72% Pemda
-            $jkm_bln   = round($gp * 0.0072);
+            // JKK Pemda (mengikuti tarif aktif di Settings, default 0.24%)
+            $jkk_bln   = \App\Libraries\TaxCalculator::calculateJkk($gp);
+            // JKM Pemda (mengikuti tarif aktif di Settings, default 0.72%)
+            $jkm_bln   = \App\Libraries\TaxCalculator::calculateJkm($gp);
 
             // Koefisien bulan untuk rumpun ini
             $bUpah = $rekapRumpun[$cKey]['durasi_upah'];

@@ -8,11 +8,15 @@ namespace App\Libraries;
  */
 class TaxCalculator
 {
-    public const UMR_DEFAULT  = 3725000.0;
-    public const BPJS_MAX_CAP = 12000000.0;
+    public const UMR_DEFAULT      = 3725000.0;
+    public const BPJS_MAX_CAP     = 12000000.0;
+    public const JKK_RATE_DEFAULT = 0.24; // 0,24% dari Gaji Pokok (Beban Pemda)
+    public const JKM_RATE_DEFAULT = 0.72; // 0,72% dari Gaji Pokok (Beban Pemda)
 
-    private static ?float $cachedUmr = null;
-    private static ?float $cachedCap = null;
+    private static ?float $cachedUmr     = null;
+    private static ?float $cachedCap     = null;
+    private static ?float $cachedJkkRate = null;
+    private static ?float $cachedJkmRate = null;
 
     /**
      * Ambil nilai UMP/UMR acuan BPJS Kesehatan aktif dari system_settings (fallback UMR_DEFAULT).
@@ -51,12 +55,72 @@ class TaxCalculator
     }
 
     /**
-     * Bersihkan cache runtime setelah pengaturan UMR/plafon diperbarui.
+     * Ambil tarif persentase JKK aktif (%) dari system_settings (default 0.24%).
+     */
+    public static function getActiveJkkRate(): float
+    {
+        if (self::$cachedJkkRate !== null) {
+            return self::$cachedJkkRate;
+        }
+        try {
+            $val = (new \App\Models\SystemSettingModel())->getVal('jkk_rate_pct', '');
+            $num = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $val));
+            self::$cachedJkkRate = ($num > 0 && $num <= 10) ? $num : self::JKK_RATE_DEFAULT;
+        } catch (\Throwable $e) {
+            self::$cachedJkkRate = self::JKK_RATE_DEFAULT;
+        }
+        return self::$cachedJkkRate;
+    }
+
+    /**
+     * Ambil tarif persentase JKM aktif (%) dari system_settings (default 0.72%).
+     */
+    public static function getActiveJkmRate(): float
+    {
+        if (self::$cachedJkmRate !== null) {
+            return self::$cachedJkmRate;
+        }
+        try {
+            $val = (new \App\Models\SystemSettingModel())->getVal('jkm_rate_pct', '');
+            $num = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $val));
+            self::$cachedJkmRate = ($num > 0 && $num <= 10) ? $num : self::JKM_RATE_DEFAULT;
+        } catch (\Throwable $e) {
+            self::$cachedJkmRate = self::JKM_RATE_DEFAULT;
+        }
+        return self::$cachedJkmRate;
+    }
+
+    /**
+     * Hitung iuran JKK (100% beban Pemda, tidak memotong gaji bersih pegawai).
+     */
+    public static function calculateJkk(float $gapok): float
+    {
+        if ($gapok <= 0) {
+            return 0.0;
+        }
+        return round($gapok * (self::getActiveJkkRate() / 100.0));
+    }
+
+    /**
+     * Hitung iuran JKM (100% beban Pemda, tidak memotong gaji bersih pegawai).
+     */
+    public static function calculateJkm(float $gapok): float
+    {
+        if ($gapok <= 0) {
+            return 0.0;
+        }
+        return round($gapok * (self::getActiveJkmRate() / 100.0));
+    }
+
+    /**
+     * Bersihkan cache runtime setelah pengaturan UMR/plafon/tarif diperbarui.
      */
     public static function clearRuntimeCache(): void
     {
-        self::$cachedUmr = null;
-        self::$cachedCap = null;
+        self::$cachedUmr     = null;
+        self::$cachedCap     = null;
+        self::$cachedJkkRate = null;
+        self::$cachedJkmRate = null;
     }
 
     public const PTKP_OPTIONS = [

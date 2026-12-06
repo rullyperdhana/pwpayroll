@@ -100,6 +100,8 @@ class SettingController extends BaseController
             'bpjs_umr',
             'bpjs_max_cap',
             'bpjs_sk_dasar',
+            'jkk_rate_pct',
+            'jkm_rate_pct',
         ];
 
         $updated = [];
@@ -111,6 +113,13 @@ class SettingController extends BaseController
                     $numVal = (float) preg_replace('/[^\d]/', '', $clean);
                     if ($numVal > 0) {
                         $clean = (string) round($numVal);
+                    } else {
+                        continue;
+                    }
+                } elseif (in_array($k, ['jkk_rate_pct', 'jkm_rate_pct'], true)) {
+                    $numVal = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', $clean));
+                    if ($numVal > 0 && $numVal <= 10) {
+                        $clean = rtrim(rtrim(number_format($numVal, 4, '.', ''), '0'), '.');
                     } else {
                         continue;
                     }

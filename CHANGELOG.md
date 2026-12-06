@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.0] - 2026-12-06
+
+### 🛡️ Perhitungan & Rekonsiliasi Pembayaran JKK / JKM (Dinamis & 100% Beban Pemda)
+- **Tarif Dinamis JKK & JKM (`TaxCalculator.php`, `SettingController.php`, `settings/index.php`, `PerencanaanAnggaranModel.php`)**: Menambahkan pengaturan persentase tarif **JKK** (default `0,24%`) dan **JKM** (default `0,72%`) dari Gaji Pokok (100% beban Pemda, tidak memotong gaji bersih pegawai) di **Pengaturan &rarr; Kebijakan**, serta menyinkronkannya dengan modul Perencanaan Anggaran.
+- **Tab, Grafik, CSV & Cetak Resmi JKK/JKM (`/rekon-iwp`)**:
+  - Menambahkan 3 kartu KPI khusus (**Iuran JKK**, **Iuran JKM**, **Total Pembayaran JKK & JKM**) dan menyertakan seri JKK/JKM pada grafik batang bertumpuk per bulan & jenis gaji.
+  - Menambahkan tab khusus **Pembayaran JKK & JKM** dengan sub-tampilan **Per Bulan & Jenis Gaji**, **Per SKPD**, dan **Per Jabatan**.
+  - Menambahkan kolom JKK, JKM, dan Total JKK+JKM pada seluruh ekspor CSV serta tombol **Cetak Rekon JKK/JKM (A4 Landscape)** tersendiri lengkap dengan Terbilang dan blok tanda tangan resmi.
+
+---
+
 ## [v2.25.1] - 2026-12-06
 
 ### 📱 Perbaikan Responsif Header / Topbar Anti-Overflow

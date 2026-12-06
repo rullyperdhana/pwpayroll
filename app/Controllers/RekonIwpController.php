@@ -20,7 +20,7 @@ class RekonIwpController extends BaseController
         $data   = $this->fetchRekonData($filter);
 
         return $this->render('rekon_iwp/index', array_merge($data, [
-            'title'      => 'Rekonsiliasi Iuran Wajib Pegawai (IWP) & BPJS Kesehatan',
+            'title'      => 'Rekonsiliasi IWP BPJS Kesehatan & JKK/JKM',
             'activeMenu' => 'rekon-iwp',
             'filter'     => $filter,
             'skpdList'   => $this->getScopedSkpdDropdown(),
@@ -28,7 +28,7 @@ class RekonIwpController extends BaseController
     }
 
     /**
-     * Cetak Lembar Rekonsiliasi Iuran JKN BPJS Kesehatan (A4 Landscape).
+     * Cetak Lembar Rekonsiliasi Iuran JKN BPJS Kesehatan atau JKK/JKM (A4 Landscape).
      */
     public function print()
     {
@@ -39,6 +39,7 @@ class RekonIwpController extends BaseController
         $filter   = $this->getFilterParams();
         $data     = $this->fetchRekonData($filter);
         $repModel = new ReportSettingModel();
+        $docType  = (string) ($this->request->getGet('doc') === 'jkk' ? 'jkk' : 'bpjs');
 
         // Ambil setting kop/tanda tangan BPKAD atau SKPD induk
         $repSetting = $repModel->first() ?? [];
@@ -46,6 +47,7 @@ class RekonIwpController extends BaseController
         return view('rekon_iwp/print', array_merge($data, [
             'filter'        => $filter,
             'reportSetting' => $repSetting,
+            'docType'       => $docType,
         ]));
     }
 
@@ -73,8 +75,11 @@ class RekonIwpController extends BaseController
         // UTF-8 BOM
         fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
+        $jkkLbl = rtrim(rtrim(number_format($data['summary']['jkk_rate'], 2, ',', ''), '0'), ',') . '%';
+        $jkmLbl = rtrim(rtrim(number_format($data['summary']['jkm_rate'], 2, ',', ''), '0'), ',') . '%';
+
         if ($mode === 'jabatan') {
-            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Nama Jabatan Pegawai PPPK-PW', 'Jumlah Jiwa', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)'], ';');
+            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Nama Jabatan Pegawai PPPK-PW', 'Jumlah Jiwa', 'Gaji Pokok (Rp)', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', "JKK {$jkkLbl} Pemda (Rp)", "JKM {$jkmLbl} Pemda (Rp)", 'Total JKK + JKM (Rp)'], ';');
             $no = 1;
             foreach ($data['rekapJabatan'] as $rj) {
                 fputcsv($out, [
@@ -83,14 +88,18 @@ class RekonIwpController extends BaseController
                     $rj['source_type'],
                     $rj['jabatan'],
                     $rj['count'],
+                    number_format($rj['gapok'], 2, ',', ''),
                     number_format($rj['bruto'], 2, ',', ''),
                     number_format($rj['iwp_pegawai'], 2, ',', ''),
                     number_format($rj['iwp_pemda'], 2, ',', ''),
                     number_format($rj['total_iuran'], 2, ',', ''),
+                    number_format($rj['jkk'], 2, ',', ''),
+                    number_format($rj['jkm'], 2, ',', ''),
+                    number_format($rj['total_jkk_jkm'], 2, ',', ''),
                 ], ';');
             }
         } elseif ($mode === 'periode') {
-            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Jumlah SKPD', 'Jumlah Jiwa', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)'], ';');
+            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Jumlah SKPD', 'Jumlah Jiwa', 'Gaji Pokok (Rp)', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', "JKK {$jkkLbl} Pemda (Rp)", "JKM {$jkmLbl} Pemda (Rp)", 'Total JKK + JKM (Rp)'], ';');
             $no = 1;
             foreach ($data['rekapPeriode'] as $rp) {
                 fputcsv($out, [
@@ -99,14 +108,18 @@ class RekonIwpController extends BaseController
                     $rp['source_type'],
                     $rp['skpd_count'],
                     $rp['count'],
+                    number_format($rp['gapok'], 2, ',', ''),
                     number_format($rp['bruto'], 2, ',', ''),
                     number_format($rp['iwp_pegawai'], 2, ',', ''),
                     number_format($rp['iwp_pemda'], 2, ',', ''),
                     number_format($rp['total_iuran'], 2, ',', ''),
+                    number_format($rp['jkk'], 2, ',', ''),
+                    number_format($rp['jkm'], 2, ',', ''),
+                    number_format($rp['total_jkk_jkm'], 2, ',', ''),
                 ], ';');
             }
         } else {
-            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Sumber Dana', 'Jumlah Jiwa', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', 'Status SP2D'], ';');
+            fputcsv($out, ['No', 'Bulan Pembayaran', 'Jenis Gaji', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Sumber Dana', 'Jumlah Jiwa', 'Gaji Pokok (Rp)', 'Penghasilan Bruto (Rp)', 'IWP 1% Pegawai (Rp)', 'Iuran 4% Pemda Kalsel (Rp)', 'Total Iuran 5% BPJS (Rp)', "JKK {$jkkLbl} Pemda (Rp)", "JKM {$jkmLbl} Pemda (Rp)", 'Total JKK + JKM (Rp)', 'Status SP2D'], ';');
             $no = 1;
             foreach ($data['rekapSkpd'] as $rs) {
                 fputcsv($out, [
@@ -117,10 +130,14 @@ class RekonIwpController extends BaseController
                     $rs['nama_skpd'],
                     $rs['sumber_dana'] ?? 'APBD',
                     $rs['count'],
+                    number_format($rs['gapok'], 2, ',', ''),
                     number_format($rs['bruto'], 2, ',', ''),
                     number_format($rs['iwp_pegawai'], 2, ',', ''),
                     number_format($rs['iwp_pemda'], 2, ',', ''),
                     number_format($rs['total_iuran'], 2, ',', ''),
+                    number_format($rs['jkk'], 2, ',', ''),
+                    number_format($rs['jkm'], 2, ',', ''),
+                    number_format($rs['total_jkk_jkm'], 2, ',', ''),
                     $rs['status_label'],
                 ], ';');
             }
@@ -252,10 +269,16 @@ class RekonIwpController extends BaseController
         $uniqueSkpds  = [];
         $uniqueJabs   = [];
 
+        $totGapok    = 0.0;
         $totBruto    = 0.0;
         $totIwpPeg   = 0.0;
         $totIwpPemda = 0.0;
         $totIuran    = 0.0;
+        $totJkk      = 0.0;
+        $totJkm      = 0.0;
+        $totJkkJkm   = 0.0;
+        $jkkRate     = \App\Libraries\TaxCalculator::getActiveJkkRate();
+        $jkmRate     = \App\Libraries\TaxCalculator::getActiveJkmRate();
 
         foreach ($rows as $r) {
             $sid        = (int) $r['id_skpd'];
@@ -275,89 +298,121 @@ class RekonIwpController extends BaseController
             // Kontribusi 4% Pemda = 4 x pembayaran IWP 1% pegawai
             $iwp4 = \App\Libraries\TaxCalculator::calculateBpjs4Percent($br, $iwp1);
             $iwp5 = $iwp1 + $iwp4;
+            // JKK & JKM 100% beban Pemda (dari Gaji Pokok sesuai tarif aktif di Settings)
+            $jkk  = \App\Libraries\TaxCalculator::calculateJkk($gp);
+            $jkm  = \App\Libraries\TaxCalculator::calculateJkm($gp);
+            $jTot = $jkk + $jkm;
 
             $uniqueEmps[$eid]  = true;
             $uniqueSkpds[$sid] = true;
             $uniqueJabs[$jab]  = true;
 
+            $totGapok    += $gp;
             $totBruto    += $br;
             $totIwpPeg   += $iwp1;
             $totIwpPemda += $iwp4;
             $totIuran    += $iwp5;
+            $totJkk      += $jkk;
+            $totJkm      += $jkm;
+            $totJkkJkm   += $jTot;
 
             // 1. Grouping per Bulan & Jenis Gaji
             $pKey = sprintf('%04d-%02d|%s', $yr, $m, $srcKey);
             if (! isset($rekapPeriode[$pKey])) {
                 $rekapPeriode[$pKey] = [
-                    'year'        => $yr,
-                    'month'       => $m,
-                    'source_key'  => $srcKey,
-                    'source_type' => $srcType,
-                    'skpd_set'    => [],
-                    'skpd_count'  => 0,
-                    'count'       => 0,
-                    'bruto'       => 0.0,
-                    'iwp_pegawai' => 0.0,
-                    'iwp_pemda'   => 0.0,
-                    'total_iuran' => 0.0,
+                    'year'          => $yr,
+                    'month'         => $m,
+                    'source_key'    => $srcKey,
+                    'source_type'   => $srcType,
+                    'skpd_set'      => [],
+                    'skpd_count'    => 0,
+                    'count'         => 0,
+                    'gapok'         => 0.0,
+                    'bruto'         => 0.0,
+                    'iwp_pegawai'   => 0.0,
+                    'iwp_pemda'     => 0.0,
+                    'total_iuran'   => 0.0,
+                    'jkk'           => 0.0,
+                    'jkm'           => 0.0,
+                    'total_jkk_jkm' => 0.0,
                 ];
             }
             $rekapPeriode[$pKey]['skpd_set'][$sid] = true;
             $rekapPeriode[$pKey]['skpd_count']     = count($rekapPeriode[$pKey]['skpd_set']);
             $rekapPeriode[$pKey]['count']++;
-            $rekapPeriode[$pKey]['bruto']       += $br;
-            $rekapPeriode[$pKey]['iwp_pegawai'] += $iwp1;
-            $rekapPeriode[$pKey]['iwp_pemda']   += $iwp4;
-            $rekapPeriode[$pKey]['total_iuran'] += $iwp5;
+            $rekapPeriode[$pKey]['gapok']         += $gp;
+            $rekapPeriode[$pKey]['bruto']         += $br;
+            $rekapPeriode[$pKey]['iwp_pegawai']   += $iwp1;
+            $rekapPeriode[$pKey]['iwp_pemda']     += $iwp4;
+            $rekapPeriode[$pKey]['total_iuran']   += $iwp5;
+            $rekapPeriode[$pKey]['jkk']           += $jkk;
+            $rekapPeriode[$pKey]['jkm']           += $jkm;
+            $rekapPeriode[$pKey]['total_jkk_jkm'] += $jTot;
 
             // 2. Grouping per (Bulan, Jenis Gaji, SKPD)
             $sKey = sprintf('%04d-%02d|%s|%d', $yr, $m, $srcKey, $sid);
             if (! isset($rekapSkpd[$sKey])) {
                 $rekapSkpd[$sKey] = [
-                    'year'         => $yr,
-                    'month'        => $m,
-                    'source_key'   => $srcKey,
-                    'source_type'  => $srcType,
-                    'skpd_id'      => $sid,
-                    'kode_skpd'    => $ks,
-                    'nama_skpd'    => $ns,
-                    'sumber_dana'  => $r['sumber_dana'] ?? 'APBD',
-                    'count'        => 0,
-                    'bruto'        => 0.0,
-                    'iwp_pegawai'  => 0.0,
-                    'iwp_pemda'    => 0.0,
-                    'total_iuran'  => 0.0,
-                    'status_label' => $srcKey === 'susulan' ? 'Gaji Susulan' : workflow_label($r['workflow_status'] ?? 'draft'),
-                    'no_sp2d'      => $r['no_sp2d'] ?? null,
+                    'year'          => $yr,
+                    'month'         => $m,
+                    'source_key'    => $srcKey,
+                    'source_type'   => $srcType,
+                    'skpd_id'       => $sid,
+                    'kode_skpd'     => $ks,
+                    'nama_skpd'     => $ns,
+                    'sumber_dana'   => $r['sumber_dana'] ?? 'APBD',
+                    'count'         => 0,
+                    'gapok'         => 0.0,
+                    'bruto'         => 0.0,
+                    'iwp_pegawai'   => 0.0,
+                    'iwp_pemda'     => 0.0,
+                    'total_iuran'   => 0.0,
+                    'jkk'           => 0.0,
+                    'jkm'           => 0.0,
+                    'total_jkk_jkm' => 0.0,
+                    'status_label'  => $srcKey === 'susulan' ? 'Gaji Susulan' : workflow_label($r['workflow_status'] ?? 'draft'),
+                    'no_sp2d'       => $r['no_sp2d'] ?? null,
                 ];
             }
             $rekapSkpd[$sKey]['count']++;
-            $rekapSkpd[$sKey]['bruto']       += $br;
-            $rekapSkpd[$sKey]['iwp_pegawai'] += $iwp1;
-            $rekapSkpd[$sKey]['iwp_pemda']   += $iwp4;
-            $rekapSkpd[$sKey]['total_iuran'] += $iwp5;
+            $rekapSkpd[$sKey]['gapok']         += $gp;
+            $rekapSkpd[$sKey]['bruto']         += $br;
+            $rekapSkpd[$sKey]['iwp_pegawai']   += $iwp1;
+            $rekapSkpd[$sKey]['iwp_pemda']     += $iwp4;
+            $rekapSkpd[$sKey]['total_iuran']   += $iwp5;
+            $rekapSkpd[$sKey]['jkk']           += $jkk;
+            $rekapSkpd[$sKey]['jkm']           += $jkm;
+            $rekapSkpd[$sKey]['total_jkk_jkm'] += $jTot;
 
             // 3. Grouping per (Bulan, Jenis Gaji, Jabatan)
             $jKey = sprintf('%04d-%02d|%s|%s', $yr, $m, $srcKey, $jab);
             if (! isset($rekapJabatan[$jKey])) {
                 $rekapJabatan[$jKey] = [
-                    'year'        => $yr,
-                    'month'       => $m,
-                    'source_key'  => $srcKey,
-                    'source_type' => $srcType,
-                    'jabatan'     => $jab,
-                    'count'       => 0,
-                    'bruto'       => 0.0,
-                    'iwp_pegawai' => 0.0,
-                    'iwp_pemda'   => 0.0,
-                    'total_iuran' => 0.0,
+                    'year'          => $yr,
+                    'month'         => $m,
+                    'source_key'    => $srcKey,
+                    'source_type'   => $srcType,
+                    'jabatan'       => $jab,
+                    'count'         => 0,
+                    'gapok'         => 0.0,
+                    'bruto'         => 0.0,
+                    'iwp_pegawai'   => 0.0,
+                    'iwp_pemda'     => 0.0,
+                    'total_iuran'   => 0.0,
+                    'jkk'           => 0.0,
+                    'jkm'           => 0.0,
+                    'total_jkk_jkm' => 0.0,
                 ];
             }
             $rekapJabatan[$jKey]['count']++;
-            $rekapJabatan[$jKey]['bruto']       += $br;
-            $rekapJabatan[$jKey]['iwp_pegawai'] += $iwp1;
-            $rekapJabatan[$jKey]['iwp_pemda']   += $iwp4;
-            $rekapJabatan[$jKey]['total_iuran'] += $iwp5;
+            $rekapJabatan[$jKey]['gapok']         += $gp;
+            $rekapJabatan[$jKey]['bruto']         += $br;
+            $rekapJabatan[$jKey]['iwp_pegawai']   += $iwp1;
+            $rekapJabatan[$jKey]['iwp_pemda']     += $iwp4;
+            $rekapJabatan[$jKey]['total_iuran']   += $iwp5;
+            $rekapJabatan[$jKey]['jkk']           += $jkk;
+            $rekapJabatan[$jKey]['jkm']           += $jkm;
+            $rekapJabatan[$jKey]['total_jkk_jkm'] += $jTot;
         }
 
         // Bersihkan helper skpd_set sebelum dikirim ke view
@@ -380,15 +435,21 @@ class RekonIwpController extends BaseController
 
         return [
             'summary' => [
-                'total_records'   => count($rows),
-                'total_jiwa'      => count($uniqueEmps),
-                'total_bruto'     => $totBruto,
-                'total_iwp_peg'   => $totIwpPeg,
-                'total_iwp_pemda' => $totIwpPemda,
-                'grand_total_5'   => $totIuran,
-                'total_skpd'      => count($uniqueSkpds),
-                'total_jabatan'   => count($uniqueJabs),
-                'total_periode'   => count($rekapPeriode),
+                'total_records'       => count($rows),
+                'total_jiwa'          => count($uniqueEmps),
+                'total_gapok'         => $totGapok,
+                'total_bruto'         => $totBruto,
+                'total_iwp_peg'       => $totIwpPeg,
+                'total_iwp_pemda'     => $totIwpPemda,
+                'grand_total_5'       => $totIuran,
+                'total_jkk'           => $totJkk,
+                'total_jkm'           => $totJkm,
+                'grand_total_jkk_jkm' => $totJkkJkm,
+                'jkk_rate'            => $jkkRate,
+                'jkm_rate'            => $jkmRate,
+                'total_skpd'          => count($uniqueSkpds),
+                'total_jabatan'       => count($uniqueJabs),
+                'total_periode'       => count($rekapPeriode),
             ],
             'rekapPeriode' => array_values($rekapPeriode),
             'rekapSkpd'    => array_values($rekapSkpd),

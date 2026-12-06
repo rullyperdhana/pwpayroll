@@ -475,25 +475,25 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                 </div>
 
-                <!-- Referensi UMP/UMR & Plafon BPJS Kesehatan (JKN) -->
+                <!-- Referensi UMP/UMR BPJS Kesehatan (JKN) & Tarif JKK/JKM -->
                 <?php
                 $bpjsUmrVal = (float) ($settings['bpjs_umr'] ?? \App\Libraries\TaxCalculator::UMR_DEFAULT);
                 $bpjsCapVal = (float) ($settings['bpjs_max_cap'] ?? \App\Libraries\TaxCalculator::BPJS_MAX_CAP);
-                $bpjsSkVal = (string) ($settings['bpjs_sk_dasar'] ?? '');
-                $minIwp1 = round($bpjsUmrVal * 0.01);
-                $minBpjs4 = round($minIwp1 * 4);
+                $bpjsSkVal  = (string) ($settings['bpjs_sk_dasar'] ?? '');
+                $jkkRateVal = (float) ($settings['jkk_rate_pct'] ?? \App\Libraries\TaxCalculator::JKK_RATE_DEFAULT);
+                $jkmRateVal = (float) ($settings['jkm_rate_pct'] ?? \App\Libraries\TaxCalculator::JKM_RATE_DEFAULT);
+                $minIwp1    = round($bpjsUmrVal * 0.01);
+                $minBpjs4   = round($minIwp1 * 4);
                 ?>
                 <div class="card" style="border-left: 4px solid #059669;">
                     <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">
-                        <i class="bi bi-heart-pulse-fill" style="color:#059669;"></i> Referensi UMP/UMR &amp; Plafon
-                        BPJS Kesehatan (JKN)
+                        <i class="bi bi-heart-pulse-fill" style="color:#059669;"></i> Referensi UMP/UMR BPJS Kesehatan &amp; Tarif JKK/JKM
                     </h3>
                     <div style="font-size:0.79rem; color:var(--text-2); margin-bottom:12px; line-height:1.45;">
-                        Ubah nilai <strong>UMP/UMR Acuan</strong> di sini apabila ada kenaikan tahunan tanpa perlu
-                        mengedit satu per satu pegawai.
+                        Ubah nilai <strong>UMP/UMR Acuan</strong> serta tarif <strong>JKK &amp; JKM</strong> di sini apabila ada penyesuaian regulasi tahunan.
                         Rumus otomatis: <strong>IWP 1%</strong> = <code>1% &times; UMR</code> (jika gaji &le; UMR) atau
                         <code>1% &times; min(Bruto, Plafon)</code>; <strong>BPJS 4% Pemda</strong> =
-                        <code>4 &times; IWP 1%</code>.
+                        <code>4 &times; IWP 1%</code>; <strong>JKK &amp; JKM</strong> = <code>Tarif % &times; Gaji Pokok</code> (100% beban Pemda).
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
@@ -505,6 +505,20 @@ $curTab = $activeTab ?? 'policy';
                             <label class="form-label">Plafon Batas Atas BPJS (Rp)</label>
                             <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control"
                                 min="1000000" step="100000" value="<?= (int) $bpjsCapVal ?>">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Tarif JKK Pemda (% dari Gaji Pokok)</label>
+                            <input type="number" name="jkk_rate_pct" id="set_jkk_rate" class="form-control" min="0.01" max="10"
+                                step="0.01" value="<?= esc(rtrim(rtrim(number_format($jkkRateVal, 2, '.', ''), '0'), '.')) ?>">
+                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,24%</strong> (100% beban Pemda)</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tarif JKM Pemda (% dari Gaji Pokok)</label>
+                            <input type="number" name="jkm_rate_pct" id="set_jkm_rate" class="form-control" min="0.01" max="10"
+                                step="0.01" value="<?= esc(rtrim(rtrim(number_format($jkmRateVal, 2, '.', ''), '0'), '.')) ?>">
+                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,72%</strong> (BPJS TK: 0,30%)</div>
                         </div>
                     </div>
                     <div class="form-group">
@@ -2041,11 +2055,24 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.25.1 -->
+            <!-- Versi 2.26.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.25.1</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Tarif Dinamis JKK &amp; JKM di Pengaturan</strong>: Menambahkan konfigurasi tarif <strong>JKK</strong> (default 0,24%) &amp; <strong>JKM</strong> (default 0,72%) dari Gaji Pokok (100% beban Pemda, tidak memotong gaji bersih) yang langsung terhubung ke Rekon IWP dan Perencanaan Anggaran.</li>
+                    <li><strong>Rekonsiliasi &amp; Cetak Pembayaran JKK/JKM (<code>/rekon-iwp</code>)</strong>: Menambahkan KPI JKK/JKM, seri grafik, tab khusus <em>Pembayaran JKK &amp; JKM</em> (per Bulan/Jenis Gaji, per SKPD, per Jabatan), kolom JKK/JKM pada CSV, serta tombol cetak resmi <strong>Rekon JKK/JKM (A4 Landscape)</strong>.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.25.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.25.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Header Responsif</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

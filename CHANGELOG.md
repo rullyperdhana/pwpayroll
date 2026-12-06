@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.25.1] - 2026-12-06
+
+### 📱 Perbaikan Responsif Header / Topbar Anti-Overflow
+- **Perbaikan Layout Header (`layouts/main.php` & `public/assets/css/app.css`)**: Memindahkan gaya *inline* `.clock-chip` ke CSS class, menambahkan `min-width: 0` & fleksibilitas pada `.topbar-left`, `.topbar-right`, `.topbar-search`, dan `.skpd-chip`, serta menambahkan *breakpoint* responsif bertahap (`≤1380px`, `≤1180px`, `≤900px`, `≤640px`) sehingga elemen header tidak lagi melebihi lebar layar pada laptop, tablet, maupun ponsel.
+
+---
+
 ## [v2.25.0] - 2026-12-05
 
 ### 🛡️ Hardening Keamanan Login, Cookie HTTPS, Password Policy & Favicon Pemprov Kalsel

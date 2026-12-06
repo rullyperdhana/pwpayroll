@@ -242,12 +242,12 @@
           $initDateText = $hariStr . ', ' . $nowDt->format('d') . ' ' . $blnStr . ' ' . $nowDt->format('Y');
           $initTimeText = $nowDt->format('H:i:s') . ' WITA';
         ?>
-        <div class="clock-chip" id="liveClockChip" data-server-ts="<?= $nowDt->getTimestamp() * 1000 ?>" title="Waktu Server WITA (Kalimantan Selatan)" style="display:inline-flex; align-items:center; gap:7px; padding:5px 12px; background:var(--field); border:1px solid var(--border); border-radius:20px; font-size:0.78rem; font-weight:600; color:var(--text-2); white-space:nowrap;">
-          <i class="bi bi-calendar3" style="color:var(--accent);"></i>
-          <span id="liveDateText"><?= esc($initDateText) ?></span>
-          <span style="color:var(--border);">|</span>
+        <div class="clock-chip" id="liveClockChip" data-server-ts="<?= $nowDt->getTimestamp() * 1000 ?>" title="Waktu Server WITA (Kalimantan Selatan)">
+          <i class="bi bi-calendar3 clock-date-icon" style="color:var(--accent);"></i>
+          <span class="clock-date" id="liveDateText"><?= esc($initDateText) ?></span>
+          <span class="clock-sep" style="color:var(--border);">|</span>
           <i class="bi bi-clock" style="color:var(--accent);"></i>
-          <span id="liveTimeText" style="font-variant-numeric:tabular-nums; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-weight:700; color:var(--text);"><?= esc($initTimeText) ?></span>
+          <span class="clock-time" id="liveTimeText"><?= esc($initTimeText) ?></span>
         </div>
 
         <div class="skpd-chip" title="<?= esc($currentUser['nama_skpd'] ?? '') ?>">

@@ -139,6 +139,30 @@ class SettingController extends BaseController
                 $updated[$k] = $clean;
             }
         }
+
+        // Simpan daftar Tahun Anggaran yang diaktifkan (checkbox enabled_fiscal_years[])
+        if ($this->request->getPost('active_fiscal_year') !== null) {
+            $activeFy = (int) ($updated['active_fiscal_year'] ?? $model->getVal('active_fiscal_year', '2027'));
+            if ($activeFy < 2020 || $activeFy > 2035) {
+                $activeFy = 2027;
+            }
+            $postedYears = $this->request->getPost('enabled_fiscal_years');
+            $validYears  = [];
+            if (is_array($postedYears)) {
+                foreach ($postedYears as $py) {
+                    $yi = (int) $py;
+                    if ($yi >= 2020 && $yi <= 2035) {
+                        $validYears[$yi] = $yi;
+                    }
+                }
+            }
+            // Pastikan Tahun Anggaran Aktif selalu masuk dalam daftar yang diaktifkan
+            $validYears[$activeFy] = $activeFy;
+            krsort($validYears);
+            $enabledStr = implode(',', array_values($validYears));
+            $model->setVal('enabled_fiscal_years', $enabledStr);
+            $updated['enabled_fiscal_years'] = $enabledStr;
+        }
         \App\Libraries\TaxCalculator::clearRuntimeCache();
 
         // Upload Logo Resmi Pemerintah Daerah (Pemprov Kalsel)

@@ -104,11 +104,24 @@ class AuthController extends BaseController
         $sysModel    = new SystemSettingModel();
         $defaultYear = (int) ($sysModel->getVal('active_fiscal_year', '2027') ?: 2027);
         $lockFySkpd  = $sysModel->getVal('lock_fiscal_year_skpd', '0') === '1';
+        $rawEnabled  = trim((string) $sysModel->getVal('enabled_fiscal_years', ''));
+        $enabledYrs  = [];
+        if ($rawEnabled !== '') {
+            foreach (explode(',', $rawEnabled) as $yp) {
+                $yi = (int) trim($yp);
+                if ($yi >= 2020 && $yi <= 2035) {
+                    $enabledYrs[] = $yi;
+                }
+            }
+        }
+        if (empty($enabledYrs)) {
+            $enabledYrs = [$defaultYear];
+        } elseif (! in_array($defaultYear, $enabledYrs, true)) {
+            $enabledYrs[] = $defaultYear;
+        }
         $isAdminRole = in_array((string) ($user['role'] ?? ''), ['superadmin', 'admin'], true);
 
-        if ($lockFySkpd && ! $isAdminRole) {
-            $loginYear = $defaultYear;
-        } elseif ($loginYear < 2020 || $loginYear > 2035) {
+        if (($lockFySkpd && ! $isAdminRole) || ! in_array($loginYear, $enabledYrs, true)) {
             $loginYear = $defaultYear;
         }
 
@@ -232,13 +245,14 @@ class AuthController extends BaseController
 
     public function switchYear()
     {
-        if ($this->fiscalYearLocked) {
-            return redirect()->back()->with('error', 'Tahun anggaran dikunci oleh Administrator pada TA ' . $this->defaultFiscalYear . '.');
+        if ($this->fiscalYearLocked || count($this->enabledFiscalYears) <= 1) {
+            return redirect()->back()->with('error', 'Tahun anggaran aktif saat ini hanya TA ' . $this->defaultFiscalYear . '.');
         }
         $year = (int) $this->request->getPost('year');
-        if ($year >= 2020 && $year <= 2035) {
-            $this->session->set('login_year', $year);
+        if (! in_array($year, $this->enabledFiscalYears, true)) {
+            return redirect()->back()->with('error', 'Tahun anggaran ' . $year . ' sedang dinonaktifkan oleh Administrator.');
         }
+        $this->session->set('login_year', $year);
         return redirect()->back()->with('success', 'Tahun anggaran diubah ke ' . $year . '.');
     }
 

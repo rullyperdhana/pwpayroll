@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.3] - 2026-12-06
+
+### 📅 Pengaturan Daftar Tahun Anggaran yang Diaktifkan (`enabled_fiscal_years`)
+- **Nonaktifkan Pilihan Tahun Anggaran Lain (`/settings?tab=policy`)**: Menambahkan checkbox **Daftar Tahun Anggaran yang Diaktifkan** (`2026`–`2029`). Apabila Admin hanya mencentang `2027`, maka dropdown di halaman Login (`auth/login.php`) maupun di Header (`layouts/main.php`) **hanya menampilkan Tahun Anggaran 2027** saja, dan percobaan perpindahan ke tahun yang dinonaktifkan otomatis ditolak di server (`AuthController` & `BaseController`).
+
+---
+
 ## [v2.26.2] - 2026-12-06
 
 ### 🔒 Pengaturan & Penguncian (Lock) Tahun Anggaran Aktif untuk SKPD

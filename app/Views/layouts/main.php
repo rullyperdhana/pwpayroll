@@ -254,17 +254,18 @@
           <i class="bi bi-building"></i> <span><?= esc($currentUser['nama_skpd'] ?? 'Pemprov Kalimantan Selatan') ?></span>
         </div>
 
-        <?php if (! empty($fiscalYearLocked)): ?>
-          <span class="year-select" style="cursor:default; display:inline-flex; align-items:center; gap:5px;" title="Tahun Anggaran dikunci oleh Administrator pada TA <?= (int) $activeYear ?>">
+        <?php $hdrYears = ! empty($enabledFiscalYears) ? $enabledFiscalYears : [(int) $activeYear]; ?>
+        <?php if (! empty($fiscalYearLocked) || count($hdrYears) <= 1): ?>
+          <span class="year-select" style="cursor:default; display:inline-flex; align-items:center; gap:5px;" title="Tahun Anggaran aktif: TA <?= (int) $activeYear ?>">
             <i class="bi bi-lock-fill" style="font-size:0.72rem;"></i> TA <?= (int) $activeYear ?>
           </span>
         <?php else: ?>
           <form action="<?= site_url('switch-year') ?>" method="post" style="margin:0;">
             <?= csrf_field() ?>
             <select name="year" class="year-select" onchange="this.form.submit()" title="Tahun Anggaran Aktif">
-              <?php for ($y = 2029; $y >= 2026; $y--): ?>
-                <option value="<?= $y ?>" <?= (int) $activeYear === $y ? 'selected' : '' ?>>TA <?= $y ?></option>
-              <?php endfor; ?>
+              <?php foreach ($hdrYears as $y): ?>
+                <option value="<?= (int) $y ?>" <?= (int) $activeYear === (int) $y ? 'selected' : '' ?>>TA <?= (int) $y ?></option>
+              <?php endforeach; ?>
             </select>
           </form>
         <?php endif; ?>

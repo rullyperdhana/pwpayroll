@@ -29,6 +29,8 @@ abstract class BaseController extends Controller
     protected int $activeYear = 2027;
     protected int $defaultFiscalYear = 2027;
     protected bool $fiscalYearLocked = false;
+    /** @var list<int> */
+    protected array $enabledFiscalYears = [2027];
     protected array $sysSettings = [];
     protected $helpers = ['url', 'form', 'payroll'];
 
@@ -72,15 +74,40 @@ abstract class BaseController extends Controller
 
         $cfgYear = (int) ($this->sysSettings['active_fiscal_year'] ?? 2027);
         $this->defaultFiscalYear = ($cfgYear >= 2020 && $cfgYear <= 2035) ? $cfgYear : 2027;
-        $this->fiscalYearLocked  = (($this->sysSettings['lock_fiscal_year_skpd'] ?? '0') === '1') && ! $this->isSuper;
 
-        if ($this->fiscalYearLocked) {
+        // Parse daftar tahun anggaran yang diaktifkan (default: hanya tahun aktif atau 2027-2028 jika belum diatur)
+        $rawEnabled = trim((string) ($this->sysSettings['enabled_fiscal_years'] ?? ''));
+        $enabledList = [];
+        if ($rawEnabled !== '') {
+            foreach (explode(',', $rawEnabled) as $part) {
+                $y = (int) trim($part);
+                if ($y >= 2020 && $y <= 2035) {
+                    $enabledList[$y] = $y;
+                }
+            }
+        }
+        if (empty($enabledList)) {
+            $enabledList[$this->defaultFiscalYear] = $this->defaultFiscalYear;
+        } else {
+            // Pastikan Tahun Anggaran Aktif selalu termasuk dalam daftar aktif
+            $enabledList[$this->defaultFiscalYear] = $this->defaultFiscalYear;
+        }
+        krsort($enabledList);
+        $this->enabledFiscalYears = array_values($enabledList);
+
+        $this->fiscalYearLocked = (($this->sysSettings['lock_fiscal_year_skpd'] ?? '0') === '1') && ! $this->isSuper;
+
+        if ($this->fiscalYearLocked || count($this->enabledFiscalYears) === 1) {
             $this->activeYear = $this->defaultFiscalYear;
             if ($this->session->get('logged_in') && (int) $this->session->get('login_year') !== $this->defaultFiscalYear) {
                 $this->session->set('login_year', $this->defaultFiscalYear);
             }
         } else {
-            $this->activeYear = (int) ($this->session->get('login_year') ?: $this->defaultFiscalYear);
+            $sessYr = (int) ($this->session->get('login_year') ?: $this->defaultFiscalYear);
+            $this->activeYear = in_array($sessYr, $this->enabledFiscalYears, true) ? $sessYr : $this->defaultFiscalYear;
+            if ($this->session->get('logged_in') && $sessYr !== $this->activeYear) {
+                $this->session->set('login_year', $this->activeYear);
+            }
         }
     }
 
@@ -159,10 +186,11 @@ abstract class BaseController extends Controller
             'canFilterSkpd'   => ($this->isSuper || $this->isKoordinator),
             'userSkpdId'      => $this->userSkpdId,
             'allowedSkpdIds'  => $this->allowedSkpdIds,
-            'activeYear'        => $this->activeYear,
-            'defaultFiscalYear' => $this->defaultFiscalYear,
-            'fiscalYearLocked'  => $this->fiscalYearLocked,
-            'sysSettings'       => $this->sysSettings,
+            'activeYear'         => $this->activeYear,
+            'defaultFiscalYear'  => $this->defaultFiscalYear,
+            'fiscalYearLocked'   => $this->fiscalYearLocked,
+            'enabledFiscalYears' => $this->enabledFiscalYears,
+            'sysSettings'        => $this->sysSettings,
             'pendingCount'    => $pendingCount,
             'userPermissions' => $userPerms,
             'canAccess'       => $canAccess,

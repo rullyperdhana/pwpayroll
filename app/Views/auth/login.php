@@ -616,21 +616,38 @@
             <?php
               $defLoginYear  = (int) ($ss['active_fiscal_year'] ?? 2027);
               $isLockFyLogin = ($ss['lock_fiscal_year_skpd'] ?? '0') === '1';
+              $rawLoginYrs   = trim((string) ($ss['enabled_fiscal_years'] ?? ''));
+              $loginYearOpts = [];
+              if ($rawLoginYrs !== '') {
+                  foreach (explode(',', $rawLoginYrs) as $yp) {
+                      $yi = (int) trim($yp);
+                      if ($yi >= 2020 && $yi <= 2035) {
+                          $loginYearOpts[$yi] = $yi;
+                      }
+                  }
+              }
+              if (empty($loginYearOpts)) {
+                  $loginYearOpts[$defLoginYear] = $defLoginYear;
+              } else {
+                  $loginYearOpts[$defLoginYear] = $defLoginYear;
+              }
+              krsort($loginYearOpts);
+              $loginYearOpts = array_values($loginYearOpts);
             ?>
             <div class="field-group">
               <label class="field-label" for="login_year">Tahun Anggaran</label>
               <div class="input-wrap">
                 <i class="bi bi-calendar3 input-icon" aria-hidden="true"></i>
                 <select id="login_year" name="login_year" class="field-select" required>
-                  <?php for ($y = 2029; $y >= 2026; $y--): ?>
+                  <?php foreach ($loginYearOpts as $y): ?>
                     <option value="<?= $y ?>" <?= $y === $defLoginYear ? 'selected' : '' ?>>Tahun Anggaran <?= $y ?></option>
-                  <?php endfor; ?>
+                  <?php endforeach; ?>
                 </select>
               </div>
-              <?php if ($isLockFyLogin): ?>
+              <?php if ($isLockFyLogin || count($loginYearOpts) === 1): ?>
                 <div style="font-size:0.73rem; color:#475569; margin-top:5px; display:flex; align-items:center; gap:5px;">
                   <i class="bi bi-lock-fill" style="color:#2563EB;"></i>
-                  <span>Operator &amp; Koordinator SKPD otomatis terkunci pada <strong>TA <?= $defLoginYear ?></strong>.</span>
+                  <span>Tahun Anggaran aktif ditetapkan pada <strong>TA <?= $defLoginYear ?></strong>.</span>
                 </div>
               <?php endif; ?>
             </div>

@@ -479,17 +479,29 @@ $curTab = $activeTab ?? 'policy';
                 <?php
                 $activeFyVal = (int) ($settings['active_fiscal_year'] ?? 2027);
                 $lockFySkpd  = ($settings['lock_fiscal_year_skpd'] ?? '0') === '1';
+                $rawEnabledFy = trim((string) ($settings['enabled_fiscal_years'] ?? ''));
+                $enabledFyArr = [];
+                if ($rawEnabledFy !== '') {
+                    foreach (explode(',', $rawEnabledFy) as $fyPart) {
+                        $fyInt = (int) trim($fyPart);
+                        if ($fyInt >= 2020 && $fyInt <= 2035) {
+                            $enabledFyArr[] = $fyInt;
+                        }
+                    }
+                }
+                if (empty($enabledFyArr)) {
+                    $enabledFyArr = [$activeFyVal];
+                }
                 ?>
                 <div class="card" style="border-left: 4px solid #2563EB;">
                     <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">
                         <i class="bi bi-calendar-lock-fill" style="color:#2563EB;"></i> Pengaturan &amp; Penguncian Tahun Anggaran (TA)
                     </h3>
                     <div style="font-size:0.79rem; color:var(--text-2); margin-bottom:12px; line-height:1.45;">
-                        Tetapkan <strong>Tahun Anggaran Aktif</strong> untuk seluruh SKPD. Jika opsi penguncian diaktifkan,
-                        <strong>Operator &amp; Koordinator SKPD</strong> otomatis terkunci pada Tahun Anggaran tersebut (tidak dapat berpindah tahun di Login maupun Header) agar tidak salah pilih saat membuat daftar gaji.
-                        <strong>Admin &amp; Superadmin</strong> tetap bebas berpindah tahun untuk keperluan arsip &amp; perencanaan.
+                        Tetapkan <strong>Tahun Anggaran Aktif</strong> serta pilih tahun mana saja yang boleh tampil di dropdown Login &amp; Header.
+                        Jika hanya <strong>1 tahun</strong> yang dicentang (misal hanya <strong>2027</strong>), maka pilihan tahun anggaran di seluruh aplikasi hanya akan menampilkan tahun <strong>2027</strong> saja.
                     </div>
-                    <div class="grid-2">
+                    <div class="grid-2" style="margin-bottom:12px;">
                         <div class="form-group" style="margin-bottom:0;">
                             <label class="form-label">Tahun Anggaran Aktif</label>
                             <select name="active_fiscal_year" class="form-select" style="font-weight:700;">
@@ -502,8 +514,23 @@ $curTab = $activeTab ?? 'policy';
                             <label class="form-label">Kunci Tahun Anggaran untuk SKPD</label>
                             <select name="lock_fiscal_year_skpd" class="form-select" style="font-weight:600;">
                                 <option value="1" <?= $lockFySkpd ? 'selected' : '' ?>>Terkunci (SKPD wajib ikut TA <?= $activeFyVal ?>)</option>
-                                <option value="0" <?= ! $lockFySkpd ? 'selected' : '' ?>>Terbuka (SKPD bebas memilih tahun anggaran)</option>
+                                <option value="0" <?= ! $lockFySkpd ? 'selected' : '' ?>>Terbuka (SKPD boleh pilih dari tahun aktif)</option>
                             </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Daftar Tahun Anggaran yang Diaktifkan (Tampil di Pilihan Login &amp; Header)</label>
+                        <div style="display:flex; gap:14px; flex-wrap:wrap; padding:10px 14px; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                            <?php for ($fy = 2026; $fy <= 2029; $fy++): ?>
+                                <?php $isCheckedFy = in_array($fy, $enabledFyArr, true) || $fy === $activeFyVal; ?>
+                                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer; margin:0;">
+                                    <input type="checkbox" name="enabled_fiscal_years[]" value="<?= $fy ?>" <?= $isCheckedFy ? 'checked' : '' ?>>
+                                    <span>TA <?= $fy ?><?= $fy === $activeFyVal ? ' <span class="badge badge-info" style="font-size:0.65rem;">Aktif</span>' : '' ?></span>
+                                </label>
+                            <?php endfor; ?>
+                        </div>
+                        <div style="font-size:0.72rem; color:var(--text-3); margin-top:4px;">
+                            Hilangkan centang pada tahun lain (misal hanya centang <strong>TA <?= $activeFyVal ?></strong>) agar pilihan tahun lain tidak muncul di halaman Login maupun Header.
                         </div>
                     </div>
                 </div>
@@ -2088,11 +2115,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.2 -->
+            <!-- Versi 2.26.3 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.2</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.3</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Aktif/Nonaktif Pilihan Tahun Anggaran</strong>: Menambahkan pilihan centang <em>Daftar Tahun Anggaran yang Diaktifkan</em> di <em>Pengaturan &rarr; Kebijakan</em>. Jika hanya TA 2027 yang dicentang, dropdown di Login &amp; Header hanya menampilkan tahun 2027 saja.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.2 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.2</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kunci TA</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

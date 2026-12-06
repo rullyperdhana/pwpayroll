@@ -1,11 +1,11 @@
 <?php
   [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
-  $namaKepala = $reportSetting['nama_kepala'] ?: '-';
-  $nipKepala  = $reportSetting['nip_kepala'] ?: '-';
-  $jabKepala  = $reportSetting['jabatan_kepala'] ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
-  $namaBend   = $reportSetting['nama_bendahara'] ?: '-';
-  $nipBend    = $reportSetting['nip_bendahara'] ?: '-';
-  $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
+  $namaKepala = ($reportSetting['nama_kepala'] ?? '') ?: '-';
+  $nipKepala  = ($reportSetting['nip_kepala'] ?? '') ?: '-';
+  $jabKepala  = ($reportSetting['jabatan_kepala'] ?? '') ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
+  $namaBend   = ($reportSetting['nama_bendahara'] ?? '') ?: '-';
+  $nipBend    = ($reportSetting['nip_bendahara'] ?? '') ?: '-';
+  $jabBend    = ($reportSetting['jabatan_bendahara'] ?? '') ?: 'Kuasa Bendahara Umum Daerah (BUD)';
 
   $periodeLabel = 'TA ' . $filter['year'] . ($filter['month'] > 0 ? ' — Bulan ' . bulan_indo($filter['month']) : ' (Akumulasi Tahunan)');
   $isJkkDoc     = (($docType ?? 'bpjs') === 'jkk');
@@ -112,6 +112,12 @@
     <tbody>
       <?php
         $nJkkJ = 1; $tJkkPegJ = 0; $tJkkGpJ = 0; $tJkkJ = 0; $tJkmJ = 0; $tJkkTotJ = 0;
+        if (empty($rekapJabatan)):
+      ?>
+      <tr>
+        <td colspan="9" class="ctr" style="padding:12px; color:#64748B;">Belum ada data pembayaran pada periode filter ini.</td>
+      </tr>
+      <?php else:
         foreach ($rekapJabatan as $rj):
           $tJkkPegJ += $rj['count'];
           $tJkkGpJ  += $rj['gapok'];
@@ -131,6 +137,7 @@
         <td class="num"><strong><?= rupiah($rj['total_jkk_jkm'], false) ?></strong></td>
       </tr>
       <?php endforeach; ?>
+      <?php endif; ?>
     </tbody>
     <tfoot>
       <tr style="font-weight:bold; background:#F1F5F9;">

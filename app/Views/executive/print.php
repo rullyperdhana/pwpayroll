@@ -1,11 +1,11 @@
 <?php
   [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
-  $namaKepala = $reportSetting['nama_kepala'] ?: 'H. AHMAD BAGIAWAN, S.Pd, M.M.';
-  $nipKepala  = $reportSetting['nip_kepala'] ?: '19700812 199512 1 002';
-  $jabKepala  = $reportSetting['jabatan_kepala'] ?: 'Kepala Badan Pengelola Keuangan dan Aset Daerah';
-  $namaBend   = $reportSetting['nama_bendahara'] ?: 'Hj. SITI MARYAM, S.E., M.Si.';
-  $nipBend    = $reportSetting['nip_bendahara'] ?: '19780415 200212 2 003';
-  $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Kepala Bidang Perbendaharaan dan Akuntansi Daerah';
+  $namaKepala = ($reportSetting['nama_kepala'] ?? '') ?: 'H. AHMAD BAGIAWAN, S.Pd, M.M.';
+  $nipKepala  = ($reportSetting['nip_kepala'] ?? '') ?: '19700812 199512 1 002';
+  $jabKepala  = ($reportSetting['jabatan_kepala'] ?? '') ?: 'Kepala Badan Pengelola Keuangan dan Aset Daerah';
+  $namaBend   = ($reportSetting['nama_bendahara'] ?? '') ?: 'Hj. SITI MARYAM, S.E., M.Si.';
+  $nipBend    = ($reportSetting['nip_bendahara'] ?? '') ?: '19780415 200212 2 003';
+  $jabBend    = ($reportSetting['jabatan_bendahara'] ?? '') ?: 'Kepala Bidang Perbendaharaan dan Akuntansi Daerah';
 ?>
 <!DOCTYPE html>
 <html lang="id">

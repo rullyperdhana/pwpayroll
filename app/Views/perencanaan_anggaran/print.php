@@ -1,11 +1,11 @@
 <?php
 [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
-$namaKepala = $reportSetting['nama_kepala'] ?: '-';
-$nipKepala = $reportSetting['nip_kepala'] ?: '-';
-$jabKepala = $reportSetting['jabatan_kepala'] ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
-$namaBend = $reportSetting['nama_bendahara'] ?: '-';
-$nipBend = $reportSetting['nip_bendahara'] ?: '-';
-$jabBend = $reportSetting['jabatan_bendahara'] ?: 'Kuasa Bendahara Umum Daerah (BUD)';
+$namaKepala = ($reportSetting['nama_kepala'] ?? '') ?: '-';
+$nipKepala = ($reportSetting['nip_kepala'] ?? '') ?: '-';
+$jabKepala = ($reportSetting['jabatan_kepala'] ?? '') ?: 'Kepala BPKAD Provinsi Kalimantan Selatan';
+$namaBend = ($reportSetting['nama_bendahara'] ?? '') ?: '-';
+$nipBend = ($reportSetting['nip_bendahara'] ?? '') ?: '-';
+$jabBend = ($reportSetting['jabatan_bendahara'] ?? '') ?: 'Kuasa Bendahara Umum Daerah (BUD)';
 
 $isDraft = ($status === 'draf');
 ?>

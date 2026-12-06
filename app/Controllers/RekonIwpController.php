@@ -41,8 +41,19 @@ class RekonIwpController extends BaseController
         $repModel = new ReportSettingModel();
         $docType  = (string) ($this->request->getGet('doc') === 'jkk' ? 'jkk' : 'bpjs');
 
-        // Ambil setting kop/tanda tangan BPKAD atau SKPD induk
-        $repSetting = $repModel->first() ?? [];
+        // Ambil setting kop/tanda tangan BPKAD atau SKPD terpilih (aman meskipun tabel report_settings masih kosong)
+        $repSetting = ($filter['skpd_id'] ?? 0) > 0
+            ? $repModel->getBySkpd((int) $filter['skpd_id'])
+            : array_merge([
+                'kop_surat'         => null,
+                'logo_kop'          => null,
+                'nama_kepala'       => '',
+                'nip_kepala'        => '',
+                'jabatan_kepala'    => 'Kepala BPKAD Provinsi Kalimantan Selatan',
+                'nama_bendahara'    => '',
+                'nip_bendahara'     => '',
+                'jabatan_bendahara' => 'Kuasa Bendahara Umum Daerah (BUD)',
+            ], $repModel->first() ?? []);
 
         return view('rekon_iwp/print', array_merge($data, [
             'filter'        => $filter,

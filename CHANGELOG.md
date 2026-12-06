@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.1] - 2026-12-06
+
+### 🐞 Perbaikan Error 500 pada Halaman Cetak Rekonsiliasi BPJS & JKK/JKM
+- **Null-Safe `report_settings` (`RekonIwpController.php`, `rekon_iwp/print.php`, `perencanaan_anggaran/print.php`, `executive/print.php`)**: Memperbaiki error *Undefined array key* pada PHP 8 ketika tabel `report_settings` belum memiliki data penandatangan (sehingga sebelumnya memicu halaman *"Terjadi Gangguan Sementara"* saat membuka menu Cetak). Kini otomatis memakai nilai default aman & menampilkan pesan rapi apabila data periode masih kosong.
+
+---
+
 ## [v2.26.0] - 2026-12-06
 
 ### 🛡️ Perhitungan & Rekonsiliasi Pembayaran JKK / JKM (Dinamis & 100% Beban Pemda)

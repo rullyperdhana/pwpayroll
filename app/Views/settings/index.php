@@ -475,6 +475,39 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                 </div>
 
+                <!-- Pengaturan & Penguncian Tahun Anggaran (TA) -->
+                <?php
+                $activeFyVal = (int) ($settings['active_fiscal_year'] ?? 2027);
+                $lockFySkpd  = ($settings['lock_fiscal_year_skpd'] ?? '0') === '1';
+                ?>
+                <div class="card" style="border-left: 4px solid #2563EB;">
+                    <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">
+                        <i class="bi bi-calendar-lock-fill" style="color:#2563EB;"></i> Pengaturan &amp; Penguncian Tahun Anggaran (TA)
+                    </h3>
+                    <div style="font-size:0.79rem; color:var(--text-2); margin-bottom:12px; line-height:1.45;">
+                        Tetapkan <strong>Tahun Anggaran Aktif</strong> untuk seluruh SKPD. Jika opsi penguncian diaktifkan,
+                        <strong>Operator &amp; Koordinator SKPD</strong> otomatis terkunci pada Tahun Anggaran tersebut (tidak dapat berpindah tahun di Login maupun Header) agar tidak salah pilih saat membuat daftar gaji.
+                        <strong>Admin &amp; Superadmin</strong> tetap bebas berpindah tahun untuk keperluan arsip &amp; perencanaan.
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label">Tahun Anggaran Aktif</label>
+                            <select name="active_fiscal_year" class="form-select" style="font-weight:700;">
+                                <?php for ($fy = 2029; $fy >= 2026; $fy--): ?>
+                                    <option value="<?= $fy ?>" <?= $activeFyVal === $fy ? 'selected' : '' ?>>Tahun Anggaran <?= $fy ?></option>
+                                <?php endfor; ?>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label">Kunci Tahun Anggaran untuk SKPD</label>
+                            <select name="lock_fiscal_year_skpd" class="form-select" style="font-weight:600;">
+                                <option value="1" <?= $lockFySkpd ? 'selected' : '' ?>>Terkunci (SKPD wajib ikut TA <?= $activeFyVal ?>)</option>
+                                <option value="0" <?= ! $lockFySkpd ? 'selected' : '' ?>>Terbuka (SKPD bebas memilih tahun anggaran)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Referensi UMP/UMR BPJS Kesehatan (JKN) & Tarif JKK/JKM -->
                 <?php
                 $bpjsUmrVal = (float) ($settings['bpjs_umr'] ?? \App\Libraries\TaxCalculator::UMR_DEFAULT);
@@ -2055,11 +2088,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.1 -->
+            <!-- Versi 2.26.2 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.1</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.2</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Pengaturan &amp; Penguncian Tahun Anggaran (TA)</strong>: Menambahkan pengaturan <strong>Tahun Anggaran Aktif</strong> &amp; toggle <strong>Kunci TA untuk SKPD</strong> di <em>Pengaturan &rarr; Kebijakan</em>. Saat terkunci, Operator/Koordinator SKPD otomatis dikunci pada TA aktif (di Login, Header, dan saat menyimpan gaji), sementara Admin/Superadmin tetap bebas berpindah tahun.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Perbaikan Cetak</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

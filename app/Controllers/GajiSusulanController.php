@@ -104,7 +104,7 @@ class GajiSusulanController extends BaseController
         $paymentDate  = (string) $this->request->getPost('payment_date');
         $dasar        = trim((string) $this->request->getPost('dasar_pembayaran'));
         $periodeMonth = (int) $this->request->getPost('periode_month');
-        $periodeYear  = (int) ($this->request->getPost('periode_year') ?: $this->activeYear);
+        $periodeYear  = $this->fiscalYearLocked ? $this->activeYear : (int) ($this->request->getPost('periode_year') ?: $this->activeYear);
         $selectedIds  = (array) $this->request->getPost('emp_ids');
 
         if (! $rkaId || $paymentDate === '' || ! $periodeMonth || empty($selectedIds)) {

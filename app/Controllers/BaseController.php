@@ -27,6 +27,8 @@ abstract class BaseController extends Controller
     protected ?array $allowedSkpdIds = null;
 
     protected int $activeYear = 2027;
+    protected int $defaultFiscalYear = 2027;
+    protected bool $fiscalYearLocked = false;
     protected array $sysSettings = [];
     protected $helpers = ['url', 'form', 'payroll'];
 
@@ -47,7 +49,6 @@ abstract class BaseController extends Controller
 
         $inst = $this->session->get('institution');
         $this->userSkpdId = (! empty($inst) && is_numeric($inst)) ? (int) $inst : null;
-        $this->activeYear = (int) ($this->session->get('login_year') ?: 2027);
 
         if ($this->session->get('logged_in')) {
             if ($this->isSuper) {
@@ -67,6 +68,19 @@ abstract class BaseController extends Controller
             } catch (\Throwable $e) {
                 $this->sysSettings = [];
             }
+        }
+
+        $cfgYear = (int) ($this->sysSettings['active_fiscal_year'] ?? 2027);
+        $this->defaultFiscalYear = ($cfgYear >= 2020 && $cfgYear <= 2035) ? $cfgYear : 2027;
+        $this->fiscalYearLocked  = (($this->sysSettings['lock_fiscal_year_skpd'] ?? '0') === '1') && ! $this->isSuper;
+
+        if ($this->fiscalYearLocked) {
+            $this->activeYear = $this->defaultFiscalYear;
+            if ($this->session->get('logged_in') && (int) $this->session->get('login_year') !== $this->defaultFiscalYear) {
+                $this->session->set('login_year', $this->defaultFiscalYear);
+            }
+        } else {
+            $this->activeYear = (int) ($this->session->get('login_year') ?: $this->defaultFiscalYear);
         }
     }
 
@@ -145,8 +159,10 @@ abstract class BaseController extends Controller
             'canFilterSkpd'   => ($this->isSuper || $this->isKoordinator),
             'userSkpdId'      => $this->userSkpdId,
             'allowedSkpdIds'  => $this->allowedSkpdIds,
-            'activeYear'      => $this->activeYear,
-            'sysSettings'     => $this->sysSettings,
+            'activeYear'        => $this->activeYear,
+            'defaultFiscalYear' => $this->defaultFiscalYear,
+            'fiscalYearLocked'  => $this->fiscalYearLocked,
+            'sysSettings'       => $this->sysSettings,
             'pendingCount'    => $pendingCount,
             'userPermissions' => $userPerms,
             'canAccess'       => $canAccess,

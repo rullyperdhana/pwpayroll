@@ -254,14 +254,20 @@
           <i class="bi bi-building"></i> <span><?= esc($currentUser['nama_skpd'] ?? 'Pemprov Kalimantan Selatan') ?></span>
         </div>
 
-        <form action="<?= site_url('switch-year') ?>" method="post" style="margin:0;">
-          <?= csrf_field() ?>
-          <select name="year" class="year-select" onchange="this.form.submit()" title="Tahun Anggaran Aktif">
-            <?php for ($y = 2028; $y >= 2027; $y--): ?>
-              <option value="<?= $y ?>" <?= (int) $activeYear === $y ? 'selected' : '' ?>>TA <?= $y ?></option>
-            <?php endfor; ?>
-          </select>
-        </form>
+        <?php if (! empty($fiscalYearLocked)): ?>
+          <span class="year-select" style="cursor:default; display:inline-flex; align-items:center; gap:5px;" title="Tahun Anggaran dikunci oleh Administrator pada TA <?= (int) $activeYear ?>">
+            <i class="bi bi-lock-fill" style="font-size:0.72rem;"></i> TA <?= (int) $activeYear ?>
+          </span>
+        <?php else: ?>
+          <form action="<?= site_url('switch-year') ?>" method="post" style="margin:0;">
+            <?= csrf_field() ?>
+            <select name="year" class="year-select" onchange="this.form.submit()" title="Tahun Anggaran Aktif">
+              <?php for ($y = 2029; $y >= 2026; $y--): ?>
+                <option value="<?= $y ?>" <?= (int) $activeYear === $y ? 'selected' : '' ?>>TA <?= $y ?></option>
+              <?php endfor; ?>
+            </select>
+          </form>
+        <?php endif; ?>
 
         <button type="button" id="theme-toggle" class="btn btn-secondary btn-icon" title="Mode Terang / Gelap">
           <i class="bi bi-moon-stars"></i>

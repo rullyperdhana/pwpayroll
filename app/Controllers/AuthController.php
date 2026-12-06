@@ -101,6 +101,17 @@ class AuthController extends BaseController
             }
         }
 
+        $sysModel    = new SystemSettingModel();
+        $defaultYear = (int) ($sysModel->getVal('active_fiscal_year', '2027') ?: 2027);
+        $lockFySkpd  = $sysModel->getVal('lock_fiscal_year_skpd', '0') === '1';
+        $isAdminRole = in_array((string) ($user['role'] ?? ''), ['superadmin', 'admin'], true);
+
+        if ($lockFySkpd && ! $isAdminRole) {
+            $loginYear = $defaultYear;
+        } elseif ($loginYear < 2020 || $loginYear > 2035) {
+            $loginYear = $defaultYear;
+        }
+
         $mustChangePwd = (int) ($user['must_change_password'] ?? 0);
 
         $this->session->regenerate(true);
@@ -221,6 +232,9 @@ class AuthController extends BaseController
 
     public function switchYear()
     {
+        if ($this->fiscalYearLocked) {
+            return redirect()->back()->with('error', 'Tahun anggaran dikunci oleh Administrator pada TA ' . $this->defaultFiscalYear . '.');
+        }
         $year = (int) $this->request->getPost('year');
         if ($year >= 2020 && $year <= 2035) {
             $this->session->set('login_year', $year);

@@ -10,7 +10,7 @@
  */
 defined('APP_VERSION')      || define('APP_VERSION', '2.24.8');
 defined('APP_BUILD_DATE')   || define('APP_BUILD_DATE', '2026-12-04');
-defined('APP_VERSION')      || define('APP_VERSION', '2.26.1');
+defined('APP_VERSION')      || define('APP_VERSION', '2.26.2');
 defined('APP_BUILD_DATE')   || define('APP_BUILD_DATE', '2026-12-06');
 defined('APP_CODENAME')     || define('APP_CODENAME', 'Bumi Lambung Mangkurat');
 

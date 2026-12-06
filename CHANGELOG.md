@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.2] - 2026-12-06
+
+### 🔒 Pengaturan & Penguncian (Lock) Tahun Anggaran Aktif untuk SKPD
+- **Menu Pengaturan Tahun Anggaran (`/settings?tab=policy`)**: Menambahkan kartu **Pengaturan & Penguncian Tahun Anggaran (TA)** untuk menetapkan **Tahun Anggaran Aktif** (default `2027`) dan mengaktifkan/menonaktifkan **Kunci Tahun Anggaran untuk SKPD (Operator & Koordinator)**.
+- **Penguncian UI & Server-Side (`BaseController`, `AuthController`, `PaymentController`, `GajiSusulanController`, `layouts/main.php`, `auth/login.php`)**:
+  - Ketika dikunci, Operator & Koordinator SKPD otomatis terkunci pada Tahun Anggaran Aktif (baik saat login, di dropdown header yang berubah menjadi lencana gembok `TA XXXX`, maupun validasi server saat `switch-year` & penyimpanan daftar gaji).
+  - **Admin & Superadmin** tetap bebas berpindah tahun anggaran untuk keperluan arsip maupun perencanaan tahun berikutnya.
+
+---
+
 ## [v2.26.1] - 2026-12-06
 
 ### 🐞 Perbaikan Error 500 pada Halaman Cetak Rekonsiliasi BPJS & JKK/JKM

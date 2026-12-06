@@ -613,16 +613,26 @@
               </div>
             </div>
 
+            <?php
+              $defLoginYear  = (int) ($ss['active_fiscal_year'] ?? 2027);
+              $isLockFyLogin = ($ss['lock_fiscal_year_skpd'] ?? '0') === '1';
+            ?>
             <div class="field-group">
               <label class="field-label" for="login_year">Tahun Anggaran</label>
               <div class="input-wrap">
                 <i class="bi bi-calendar3 input-icon" aria-hidden="true"></i>
                 <select id="login_year" name="login_year" class="field-select" required>
-                  <?php for ($y = 2028; $y >= 2027; $y--): ?>
-                    <option value="<?= $y ?>" <?= $y === 2027 ? 'selected' : '' ?>>Tahun Anggaran <?= $y ?></option>
+                  <?php for ($y = 2029; $y >= 2026; $y--): ?>
+                    <option value="<?= $y ?>" <?= $y === $defLoginYear ? 'selected' : '' ?>>Tahun Anggaran <?= $y ?></option>
                   <?php endfor; ?>
                 </select>
               </div>
+              <?php if ($isLockFyLogin): ?>
+                <div style="font-size:0.73rem; color:#475569; margin-top:5px; display:flex; align-items:center; gap:5px;">
+                  <i class="bi bi-lock-fill" style="color:#2563EB;"></i>
+                  <span>Operator &amp; Koordinator SKPD otomatis terkunci pada <strong>TA <?= $defLoginYear ?></strong>.</span>
+                </div>
+              <?php endif; ?>
             </div>
 
             <?php if ($tsEnabled): ?>

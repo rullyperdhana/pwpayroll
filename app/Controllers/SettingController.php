@@ -102,6 +102,8 @@ class SettingController extends BaseController
             'bpjs_sk_dasar',
             'jkk_rate_pct',
             'jkm_rate_pct',
+            'active_fiscal_year',
+            'lock_fiscal_year_skpd',
         ];
 
         $updated = [];
@@ -123,6 +125,15 @@ class SettingController extends BaseController
                     } else {
                         continue;
                     }
+                } elseif ($k === 'active_fiscal_year') {
+                    $yrVal = (int) $clean;
+                    if ($yrVal >= 2020 && $yrVal <= 2035) {
+                        $clean = (string) $yrVal;
+                    } else {
+                        continue;
+                    }
+                } elseif ($k === 'lock_fiscal_year_skpd') {
+                    $clean = $clean === '1' ? '1' : '0';
                 }
                 $model->setVal($k, $clean);
                 $updated[$k] = $clean;

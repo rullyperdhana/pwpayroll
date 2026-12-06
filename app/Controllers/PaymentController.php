@@ -185,7 +185,7 @@ class PaymentController extends BaseController
 
         $rkaId       = (int) $this->request->getPost('rka_id');
         $month       = (int) $this->request->getPost('month');
-        $year        = (int) $this->request->getPost('year');
+        $year        = $this->fiscalYearLocked ? $this->activeYear : (int) $this->request->getPost('year');
         $paymentDate = (string) $this->request->getPost('payment_date');
         $selectedIds = (array) $this->request->getPost('emp_ids');
 

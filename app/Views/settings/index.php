@@ -2115,11 +2115,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.3 -->
+            <!-- Versi 2.26.4 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.3</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.4</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">07 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Model Kop Surat Resmi Multi-Baris (<code>/report-settings</code>)</strong>: Menambahkan dukungan input 5 bagian sesuai Tata Naskah Dinas Pemprov Kalsel (Pemerintah Daerah, Nama SKPD 1–2 baris, Alamat, Keterangan Kawasan, serta Laman/Pos-el/Telepon) lengkap dengan pratinjau langsung &amp; render cetak di seluruh dokumen PDF.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.3 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.3</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Pilihan TA</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">06 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

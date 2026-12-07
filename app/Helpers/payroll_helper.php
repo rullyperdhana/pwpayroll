@@ -98,22 +98,74 @@ if (! function_exists('terbilang')) {
     }
 }
 
-if (! function_exists('parse_kop')) {
-    function parse_kop(?string $kopSurat, string $fallbackSkpd = ''): array
+if (! function_exists('parse_kop_fields')) {
+    /**
+     * Pecah data kop_surat menjadi 5 field terstruktur sesuai standar Tata Naskah Dinas Pemprov Kalsel:
+     * - line1: Pemerintah Daerah (Baris 1)
+     * - line2: Nama SKPD / Badan / Dinas (mendukung 1-2 baris via Enter)
+     * - line3: Alamat Jalan & Kota
+     * - line4: Keterangan Kawasan / Kompleks / Kode Pos (opsional)
+     * - line5: Laman / Website, Pos-el / Email, Telepon (opsional)
+     *
+     * @return array{line1: string, line2: string, line3: string, line4: string, line5: string}
+     */
+    function parse_kop_fields(?string $kopSurat, string $fallbackSkpd = ''): array
     {
         $default1 = 'PEMERINTAH PROVINSI KALIMANTAN SELATAN';
         $default2 = $fallbackSkpd ?: 'SATUAN KERJA PERANGKAT DAERAH';
-        $default3 = 'Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan, Banjarbaru';
+        $default3 = 'Jalan Dharma Praja Banjarbaru, Kalimantan Selatan';
+        $default4 = '(Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan)';
+        $default5 = '';
 
         if (empty($kopSurat)) {
-            return [$default1, $default2, $default3];
+            return [
+                'line1' => $default1,
+                'line2' => $default2,
+                'line3' => $default3,
+                'line4' => $default4,
+                'line5' => $default5,
+            ];
         }
+
         $parts = explode('|', $kopSurat);
+        $l1    = trim($parts[0] ?? '') ?: $default1;
+        $l2    = trim($parts[1] ?? '') ?: $default2;
+
+        if (count($parts) >= 4) {
+            $l3 = trim($parts[2] ?? '');
+            $l4 = trim($parts[3] ?? '');
+            $l5 = trim($parts[4] ?? '');
+        } else {
+            $rawAddr = trim($parts[2] ?? '');
+            $addrLines = $rawAddr !== '' ? preg_split('/\r\n|\r|\n/', $rawAddr) : [];
+            $l3 = trim($addrLines[0] ?? '') ?: $default3;
+            $l4 = trim($addrLines[1] ?? '');
+            $l5 = trim($addrLines[2] ?? '');
+        }
+
         return [
-            trim($parts[0] ?? '') ?: $default1,
-            trim($parts[1] ?? '') ?: $default2,
-            trim($parts[2] ?? '') ?: $default3,
+            'line1' => $l1,
+            'line2' => $l2,
+            'line3' => $l3,
+            'line4' => $l4,
+            'line5' => $l5,
         ];
+    }
+}
+
+if (! function_exists('parse_kop')) {
+    function parse_kop(?string $kopSurat, string $fallbackSkpd = ''): array
+    {
+        $f = parse_kop_fields($kopSurat, $fallbackSkpd);
+        $bottomLines = array_values(array_filter(
+            [$f['line3'], $f['line4'], $f['line5']],
+            static fn (string $v): bool => $v !== ''
+        ));
+        $kop3 = ! empty($bottomLines)
+            ? implode("\n", $bottomLines)
+            : 'Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan, Banjarbaru';
+
+        return [$f['line1'], $f['line2'], $kop3];
     }
 }
 
@@ -186,9 +238,9 @@ if (! function_exists('render_report_kop')) {
         $html .= '<img src="' . $escape($logoUrl) . '" alt="Logo Pemprov Kalsel" style="max-height:' . $logoHeight . 'px; max-width:' . ($logoWidth - 5) . 'px; object-fit:contain; display:inline-block;">';
         $html .= '</td>';
         $html .= '<td style="text-align:center; vertical-align:middle; border:none; padding:0 6px;">';
-        $html .= '<div class="l1">' . $escape($kop1) . '</div>';
-        $html .= '<div class="l2">' . $escape($kop2) . '</div>';
-        $html .= '<div class="l3">' . $escape($kop3) . '</div>';
+        $html .= '<div class="l1" style="line-height:1.2;">' . nl2br($escape($kop1)) . '</div>';
+        $html .= '<div class="l2" style="line-height:1.18;">' . nl2br($escape($kop2)) . '</div>';
+        $html .= '<div class="l3" style="line-height:1.32;">' . nl2br($escape($kop3)) . '</div>';
         $html .= '</td>';
         $html .= '<td style="width:' . $logoWidth . 'px; border:none; padding:0;"></td>';
         $html .= '</tr>';

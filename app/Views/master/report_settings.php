@@ -2,12 +2,17 @@
 
 <?= $this->section('content') ?>
 <?php
-  [$kop1, $kop2, $kop3] = parse_kop($setting['kop_surat'] ?? null);
+  $kf   = parse_kop_fields($setting['kop_surat'] ?? null);
+  $kop1 = $kf['line1'];
+  $kop2 = $kf['line2'];
+  $kop3 = $kf['line3'];
+  $kop4 = $kf['line4'];
+  $kop5 = $kf['line5'];
 ?>
 <div class="page-header">
   <div>
     <h1 class="page-title">Pengaturan Kop Surat & Penandatangan</h1>
-    <p class="page-desc">Konfigurasi Kop Dinas 3 baris, Kepala SKPD / Pengguna Anggaran, dan Bendahara Pengeluaran untuk dokumen cetak</p>
+    <p class="page-desc">Konfigurasi Kop Dinas resmi (multi-baris nama SKPD, alamat, kawasan, laman &amp; pos-el), Kepala SKPD / PA, dan Bendahara Pengeluaran</p>
   </div>
 </div>
 
@@ -38,16 +43,24 @@
       <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-card-heading"></i> 1. Kop Surat Resmi SKPD</h3>
 
       <div class="form-group">
-        <label class="form-label">Baris 1 (Pemerintah Daerah)</label>
-        <input type="text" name="kop_line1" id="k_l1" class="form-control" value="<?= esc($kop1) ?>">
+        <label class="form-label">Baris 1 — Pemerintah Daerah</label>
+        <input type="text" name="kop_line1" id="k_l1" class="form-control" value="<?= esc($kop1) ?>" placeholder="PEMERINTAH PROVINSI KALIMANTAN SELATAN">
       </div>
       <div class="form-group">
-        <label class="form-label">Baris 2 (Nama SKPD / Dinas / Badan)</label>
-        <input type="text" name="kop_line2" id="k_l2" class="form-control" value="<?= esc($kop2) ?>">
+        <label class="form-label">Baris 2 — Nama SKPD / Badan / Dinas <span style="font-size:0.73rem; color:var(--text-3); font-weight:400;">(tekan Enter jika 2 baris)</span></label>
+        <textarea name="kop_line2" id="k_l2" class="form-control" rows="2" style="resize:vertical; font-weight:700;" placeholder="BADAN PENGELOLAAN KEUANGAN&#10;DAN ASET DAERAH"><?= esc($kop2) ?></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label">Baris 3 (Alamat, Telepon, Kota, Kode Pos)</label>
-        <input type="text" name="kop_line3" id="k_l3" class="form-control" value="<?= esc($kop3) ?>">
+        <label class="form-label">Baris 3 — Alamat Jalan &amp; Kota</label>
+        <input type="text" name="kop_line3" id="k_l3" class="form-control" value="<?= esc($kop3) ?>" placeholder="Jalan Dharma Praja Banjarbaru, Kalimantan Selatan">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Baris 4 — Keterangan Kawasan / Kompleks / Kode Pos <span style="font-size:0.73rem; color:var(--text-3); font-weight:400;">(Opsional)</span></label>
+        <input type="text" name="kop_line4" id="k_l4" class="form-control" value="<?= esc($kop4) ?>" placeholder="(Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Baris 5 — Laman / Website, Pos-el / Email, Telepon <span style="font-size:0.73rem; color:var(--text-3); font-weight:400;">(Opsional)</span></label>
+        <input type="text" name="kop_line5" id="k_l5" class="form-control" value="<?= esc($kop5) ?>" placeholder="Laman https://bpkad.kalselprov.go.id/, Pos-el bpkad@kalselprov.go.id">
       </div>
 
       <div class="form-group" style="margin-top:14px;">
@@ -73,18 +86,20 @@
 
       <div style="margin-top:16px;">
         <div class="form-label">Pratinjau Tampilan Kop Cetak:</div>
-        <div style="background:#fff; color:#000; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius-sm);">
-          <table style="width:100%; border-collapse:collapse; border-bottom:3px double #000; padding-bottom:8px;">
+        <div style="background:#fff; color:#000; padding:14px 16px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <table style="width:100%; border-collapse:collapse; border-bottom:3px solid #000; padding-bottom:8px;">
             <tr>
-              <td style="width:65px; vertical-align:middle; text-align:center; padding-right:8px;">
-                <img id="pv_kop_img" src="<?= esc(get_report_logo_url($setting)) ?>" alt="Logo Pemprov Kalsel" style="max-height:65px; max-width:55px; object-fit:contain; display:inline-block;">
+              <td style="width:72px; vertical-align:middle; text-align:center; padding:0 8px 6px 0;">
+                <img id="pv_kop_img" src="<?= esc(get_report_logo_url($setting)) ?>" alt="Logo Pemprov Kalsel" style="max-height:76px; max-width:64px; object-fit:contain; display:inline-block;">
               </td>
-              <td style="vertical-align:middle; text-align:center; padding:0 4px;">
-                <div id="pv_1" style="font-size:0.84rem; font-weight:700; text-transform:uppercase; line-height:1.2;"><?= esc($kop1) ?></div>
-                <div id="pv_2" style="font-size:0.98rem; font-weight:800; text-transform:uppercase; margin:2px 0; line-height:1.2;"><?= esc($kop2) ?></div>
-                <div id="pv_3" style="font-size:0.72rem; line-height:1.3;"><?= esc($kop3) ?></div>
+              <td style="vertical-align:middle; text-align:center; padding:0 4px 6px;">
+                <div id="pv_1" style="font-size:0.86rem; font-weight:700; text-transform:uppercase; line-height:1.2;"><?= nl2br(esc($kop1)) ?></div>
+                <div id="pv_2" style="font-size:1.05rem; font-weight:800; text-transform:uppercase; margin:2px 0; line-height:1.18;"><?= nl2br(esc($kop2)) ?></div>
+                <div id="pv_3" style="font-size:0.74rem; line-height:1.32;"><?= esc($kop3) ?></div>
+                <div id="pv_4" style="font-size:0.74rem; line-height:1.32; <?= $kop4 === '' ? 'display:none;' : '' ?>"><?= esc($kop4) ?></div>
+                <div id="pv_5" style="font-size:0.74rem; line-height:1.32; <?= $kop5 === '' ? 'display:none;' : '' ?>"><?= esc($kop5) ?></div>
               </td>
-              <td style="width:65px; text-align:center; vertical-align:middle;"></td>
+              <td style="width:24px; text-align:center; vertical-align:middle;"></td>
             </tr>
           </table>
         </div>
@@ -160,9 +175,23 @@
 
 <?= $this->section('scripts') ?>
 <script>
-['1','2','3'].forEach(function (n) {
-  document.getElementById('k_l' + n).addEventListener('input', function () {
-    document.getElementById('pv_' + n).textContent = this.value;
+function escHtmlKop(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+['1','2','3','4','5'].forEach(function (n) {
+  var inp = document.getElementById('k_l' + n);
+  var pv  = document.getElementById('pv_' + n);
+  if (!inp || !pv) return;
+  inp.addEventListener('input', function () {
+    var val = this.value;
+    if (n === '2') {
+      pv.innerHTML = escHtmlKop(val).replace(/\r?\n/g, '<br>');
+    } else {
+      pv.textContent = val;
+    }
+    if (n === '4' || n === '5') {
+      pv.style.display = val.trim() === '' ? 'none' : 'block';
+    }
   });
 });
 

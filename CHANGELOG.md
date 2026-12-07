@@ -9,6 +9,19 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.4] - 2026-12-07
+
+### 🏛️ Penyesuaian Model Kop Surat Resmi (Multi-Baris Tata Naskah Dinas Pemprov Kalsel)
+- **Form Kop Surat 5 Bagian (`/report-settings`)**: Memperluas input Kop Surat menjadi 5 bagian sesuai standar Tata Naskah Dinas resmi Pemprov Kalsel:
+  1. **Baris 1** — Pemerintah Daerah (`PEMERINTAH PROVINSI KALIMANTAN SELATAN`)
+  2. **Baris 2** — Nama SKPD / Badan / Dinas (`textarea` mendukung 2 baris via Enter, misal `BADAN PENGELOLAAN KEUANGAN` / `DAN ASET DAERAH`)
+  3. **Baris 3** — Alamat Jalan & Kota
+  4. **Baris 4** — Keterangan Kawasan / Kompleks / Kode Pos (opsional)
+  5. **Baris 5** — Laman / Website, Pos-el / Email, Telepon (opsional)
+- **Render Cetak Multi-Baris (`payroll_helper.php`, `MasterController.php`, `ReportSettingModel.php`)**: Menambahkan `parse_kop_fields()` & memperbarui `parse_kop()` serta `render_report_kop()` dengan `nl2br()` sehingga seluruh 15+ dokumen cetak otomatis mendukung Kop Surat multi-baris sambil tetap kompatibel penuh dengan data Kop Surat lama.
+
+---
+
 ## [v2.26.3] - 2026-12-06
 
 ### 📅 Pengaturan Daftar Tahun Anggaran yang Diaktifkan (`enabled_fiscal_years`)

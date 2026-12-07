@@ -29,7 +29,7 @@ class ReportSettingModel extends Model
         return [
             'id'                => null,
             'skpdid'            => $skpdId,
-            'kop_surat'         => "PEMERINTAH PROVINSI KALIMANTAN SELATAN|{$namaSkpd}|Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan, Banjarbaru",
+            'kop_surat'         => "PEMERINTAH PROVINSI KALIMANTAN SELATAN|{$namaSkpd}|Jalan Dharma Praja Banjarbaru, Kalimantan Selatan|(Kawasan Perkantoran Pemerintah Provinsi Kalimantan Selatan)|",
             'logo_kop'          => null,
             'nama_kepala'       => '',
             'nip_kepala'        => '',

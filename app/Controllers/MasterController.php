@@ -694,13 +694,16 @@ class MasterController extends BaseController
             return redirect()->back()->with('error', 'SKPD tidak valid atau di luar kewenangan.');
         }
 
-        $kop1 = trim((string) $this->request->getPost('kop_line1'));
-        $kop2 = trim((string) $this->request->getPost('kop_line2'));
-        $kop3 = trim((string) $this->request->getPost('kop_line3'));
+        $stripPipe = static fn (string $s): string => trim(str_replace('|', ' ', $s));
+        $kop1 = $stripPipe((string) $this->request->getPost('kop_line1'));
+        $kop2 = $stripPipe((string) $this->request->getPost('kop_line2'));
+        $kop3 = $stripPipe((string) $this->request->getPost('kop_line3'));
+        $kop4 = $stripPipe((string) $this->request->getPost('kop_line4'));
+        $kop5 = $stripPipe((string) $this->request->getPost('kop_line5'));
 
         $payload = [
             'skpdid'            => $skpdId,
-            'kop_surat'         => $kop1 . '|' . $kop2 . '|' . $kop3,
+            'kop_surat'         => $kop1 . '|' . $kop2 . '|' . $kop3 . '|' . $kop4 . '|' . $kop5,
             'nama_kepala'       => trim((string) $this->request->getPost('nama_kepala')),
             'nip_kepala'        => trim((string) $this->request->getPost('nip_kepala')),
             'pangkat_kepala'    => trim((string) $this->request->getPost('pangkat_kepala')),

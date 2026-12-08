@@ -112,7 +112,7 @@ class SettingController extends BaseController
             if ($val !== null) {
                 $clean = trim((string) $val);
                 if (in_array($k, ['bpjs_umr', 'bpjs_max_cap'], true)) {
-                    $numVal = (float) preg_replace('/[^\d]/', '', $clean);
+                    $numVal = $this->parseRupiahInput($clean);
                     if ($numVal > 0) {
                         $clean = (string) round($numVal);
                     } else {
@@ -198,6 +198,29 @@ class SettingController extends BaseController
     }
 
     /**
+     * Parse input angka Rupiah (mendukung 3.725.000, 3.725.000,00, 3725000.00, 3725000) tanpa menggandakan .00 menjadi 00.
+     */
+    private function parseRupiahInput(string $raw): float
+    {
+        $s = trim(preg_replace('/[^\d.,]/', '', $raw) ?? '');
+        if ($s === '') {
+            return 0.0;
+        }
+        // Format Indonesia dengan koma desimal (misal 3.725.000,50 atau 3725000,00)
+        if (str_contains($s, ',')) {
+            $s = str_replace('.', '', $s);
+            $s = str_replace(',', '.', $s);
+            return (float) $s;
+        }
+        // Format desimal titik di akhir (misal 3725000.00 atau 3725000.5) — tepat 1 titik dan 1-2 digit desimal
+        if (substr_count($s, '.') === 1 && preg_match('/\.\d{1,2}$/', $s)) {
+            return (float) $s;
+        }
+        // Format pemisah ribuan titik (misal 3.725.000 atau 12.000.000)
+        return (float) str_replace('.', '', $s);
+    }
+
+    /**
      * Sinkronisasi massal IWP / BPJS Kesehatan 1% seluruh pegawai aktif berdasarkan Referensi UMR & Plafon aktif.
      */
     public function syncBpjsIwp()
@@ -213,13 +236,13 @@ class SettingController extends BaseController
         $postCap = $this->request->getPost('bpjs_max_cap');
         $postSk  = $this->request->getPost('bpjs_sk_dasar');
         if ($postUmr !== null) {
-            $numUmr = (float) preg_replace('/[^\d]/', '', (string) $postUmr);
+            $numUmr = $this->parseRupiahInput((string) $postUmr);
             if ($numUmr > 0) {
                 $model->setVal('bpjs_umr', (string) round($numUmr));
             }
         }
         if ($postCap !== null) {
-            $numCap = (float) preg_replace('/[^\d]/', '', (string) $postCap);
+            $numCap = $this->parseRupiahInput((string) $postCap);
             if ($numCap > 0) {
                 $model->setVal('bpjs_max_cap', (string) round($numCap));
             }

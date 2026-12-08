@@ -558,13 +558,13 @@ $curTab = $activeTab ?? 'policy';
                     <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label">Nilai UMP/UMR Acuan BPJS (Rp)</label>
-                            <input type="number" name="bpjs_umr" id="set_bpjs_umr" class="form-control" min="100000"
-                                step="1" value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
+                            <input type="text" inputmode="numeric" name="bpjs_umr" id="set_bpjs_umr" class="form-control rupiah-input"
+                                value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()" placeholder="3.725.000">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Plafon Batas Atas BPJS (Rp)</label>
-                            <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control"
-                                min="1000000" step="1" value="<?= (int) $bpjsCapVal ?>">
+                            <input type="text" inputmode="numeric" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control rupiah-input"
+                                value="<?= (int) $bpjsCapVal ?>" placeholder="12.000.000">
                         </div>
                     </div>
                     <div class="grid-2">
@@ -2115,11 +2115,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.5 -->
+            <!-- Versi 2.26.6 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.5</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.6</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">08 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Format Input Rupiah Konsisten untuk UMP/UMR &amp; Plafon BPJS</strong>: Mengganti <code>type="number"</code> pada <em>UMP/UMR Acuan</em> &amp; <em>Plafon BPJS</em> menjadi input Rupiah terformat (<code>rupiah-input</code>) serta memperbaiki parser server agar desimal <code>.00</code>/<code>,00</code> tidak menambah dua angka nol (<code>00</code>) di belakang.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.5 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.5</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Validasi BPJS</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">08 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
@@ -3102,7 +3114,8 @@ $curTab = $activeTab ?? 'policy';
     }
 
     function updateBpjsPreview() {
-        var umr = parseFloat((document.getElementById('set_bpjs_umr') || {}).value || 0) || 0;
+        var raw = (document.getElementById('set_bpjs_umr') || {}).value || '0';
+        var umr = (typeof window.parseAngkaId === 'function') ? window.parseAngkaId(raw) : (parseFloat(String(raw).replace(/\./g, '').replace(',', '.')) || 0);
         var iwp1 = Math.round(umr * 0.01);
         var bpjs4 = Math.round(iwp1 * 4);
         var el1 = document.getElementById('prev_iwp1');

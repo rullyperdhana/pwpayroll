@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.6] - 2026-12-08
+
+### 🐞 Perbaikan Input Rupiah UMP/UMR & Plafon BPJS (Anti-Error Validasi & Anti-Dobel `00`)
+- **Input `rupiah-input` & Parser Aman (`settings/index.php` & `SettingController.php`)**: Mengubah `bpjs_umr` dan `bpjs_max_cap` dari `type="number"` menjadi `type="text" inputmode="numeric" class="form-control rupiah-input"` agar konsisten dengan input nominal lain (tanpa pop-up error `step` browser) serta menambahkan `parseRupiahInput()` di server sehingga format `3.725.000`, `3725000`, `3725000.00`, maupun `3.725.000,00` tersimpan presisi tanpa menambahkan `00` di belakang.
+
+---
+
 ## [v2.26.5] - 2026-12-08
 
 ### 🐞 Perbaikan Validasi Input UMP/UMR BPJS & Tarif JKK/JKM (`/settings?tab=policy`)

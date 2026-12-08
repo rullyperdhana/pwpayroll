@@ -8,6 +8,8 @@ $nipBend = ($reportSetting['nip_bendahara'] ?? '') ?: '-';
 $jabBend = ($reportSetting['jabatan_bendahara'] ?? '') ?: 'Kuasa Bendahara Umum Daerah (BUD)';
 
 $isDraft = ($status === 'draf');
+$jkkLblPA = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkkRate(), 2, ',', ''), '0'), ',') . '%';
+$jkmLblPA = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkmRate(), 2, ',', ''), '0'), ',') . '%';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -403,7 +405,7 @@ $isDraft = ($status === 'draf');
       <!-- III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24%) -->
       <tr style="background:#FFFBEB; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#92400E;">
-          III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
+          III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK <?= esc($jkkLblPA) ?> BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
           &mdash; Koefisien: <?= $filter['durasi_jkk'] ?> Bulan
         </td>
       </tr>
@@ -418,7 +420,7 @@ $isDraft = ($status === 'draf');
               <?= esc('Belanja Iuran Jaminan Kecelakaan Kerja bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkk']) ?></span><br>
             <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi:
-              <?= esc($cr['spesifikasi_upah']) ?> (0,24% Pemda)</span>
+              <?= esc($cr['spesifikasi_upah']) ?> (<?= esc($jkkLblPA) ?> Pemda)</span>
           </td>
           <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
             <?= $cr['durasi_jkk'] ?> Bulan
@@ -430,7 +432,7 @@ $isDraft = ($status === 'draf');
       <?php endforeach; ?>
       <tr style="background:#FFFBEB; font-weight:bold;">
         <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#92400E;">SUB TOTAL IURAN JKK
-          (0,24% PEMDA):</td>
+          (<?= esc($jkkLblPA) ?> PEMDA):</td>
         <td class="num" style="font-weight:bold; color:#92400E; padding:4px 8px;">
           <?= rupiah($summary['total_jkk'], false) ?>
         </td>
@@ -439,7 +441,7 @@ $isDraft = ($status === 'draf');
       <!-- IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72%) -->
       <tr style="background:#FEF2F2; font-weight:bold;">
         <td colspan="6" style="padding:4px 8px; font-size:8.5pt; color:#991B1B;">
-          IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037) &mdash;
+          IV. BELANJA IURAN JAMINAN KEMATIAN (JKM <?= esc($jkmLblPA) ?> BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037) &mdash;
           Koefisien: <?= $filter['durasi_jkm'] ?> Bulan
         </td>
       </tr>
@@ -454,7 +456,7 @@ $isDraft = ($status === 'draf');
               <?= esc('Belanja Iuran Jaminan Kematian bagi PPPK Paruh Waktu pada ' . $cr['label']) ?></span><br>
             <span style="font-size:7.5pt;">[-] <?= esc($cr['sub_jkm']) ?></span><br>
             <span style="font-size:7pt; font-style:italic; color:#6B7280;">Spesifikasi:
-              <?= esc($cr['spesifikasi_upah']) ?> (0,72% Pemda)</span>
+              <?= esc($cr['spesifikasi_upah']) ?> (<?= esc($jkmLblPA) ?> Pemda)</span>
           </td>
           <td class="ctr" style="font-weight:bold;"><?= number_format($cr['count'], 0, ',', '.') ?> Orang &times;
             <?= $cr['durasi_jkm'] ?> Bulan
@@ -466,7 +468,7 @@ $isDraft = ($status === 'draf');
       <?php endforeach; ?>
       <tr style="background:#FEF2F2; font-weight:bold;">
         <td colspan="5" style="text-align:right; padding:4px 8px; font-size:8pt; color:#991B1B;">SUB TOTAL IURAN JKM
-          (0,72% PEMDA):</td>
+          (<?= esc($jkmLblPA) ?> PEMDA):</td>
         <td class="num" style="font-weight:bold; color:#991B1B; padding:4px 8px;">
           <?= rupiah($summary['total_jkm'], false) ?>
         </td>

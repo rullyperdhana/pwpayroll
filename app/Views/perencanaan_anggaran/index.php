@@ -1,6 +1,12 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<?php
+  $jkkRatePA = \App\Libraries\TaxCalculator::getActiveJkkRate();
+  $jkmRatePA = \App\Libraries\TaxCalculator::getActiveJkmRate();
+  $jkkLblPA  = rtrim(rtrim(number_format($jkkRatePA, 2, ',', ''), '0'), ',') . '%';
+  $jkmLblPA  = rtrim(rtrim(number_format($jkmRatePA, 2, ',', ''), '0'), ',') . '%';
+?>
 
 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
   <div>
@@ -17,7 +23,7 @@
       <?php endif; ?>
     </div>
     <div class="page-subtitle" style="margin-top:4px;">
-      Perhitungan Kebutuhan Belanja Jasa Tenaga (Upah Flat) &amp; Premi Jaminan Sosial Pemda (BPJS 4%, JKK 0,24%, JKM 0,72%) — Rekening Akun BAS <strong>5.1.02 (Barang &amp; Jasa)</strong>
+      Perhitungan Kebutuhan Belanja Jasa Tenaga (Upah Flat) &amp; Premi Jaminan Sosial Pemda (BPJS 4%, JKK <?= esc($jkkLblPA) ?>, JKM <?= esc($jkmLblPA) ?>) — Rekening Akun BAS <strong>5.1.02 (Barang &amp; Jasa)</strong>
     </div>
   </div>
 
@@ -252,14 +258,14 @@
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="color:var(--text-2); display:flex; align-items:center; gap:5px;">
             <span style="width:7px; height:7px; border-radius:50%; background:#D97706; display:inline-block;"></span>
-            JKK Pemda (0,24%):
+            JKK Pemda (<?= esc($jkkLblPA) ?>):
           </span>
           <strong style="color:#D97706;"><?= rupiah($summary['total_jkk']) ?></strong>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="color:var(--text-2); display:flex; align-items:center; gap:5px;">
             <span style="width:7px; height:7px; border-radius:50%; background:#DC2626; display:inline-block;"></span>
-            JKM Pemda (0,72%):
+            JKM Pemda (<?= esc($jkmLblPA) ?>):
           </span>
           <strong style="color:#DC2626;"><?= rupiah($summary['total_jkm']) ?></strong>
         </div>
@@ -321,7 +327,7 @@
 
       <!-- Koefisien Bulan JKK -->
       <div class="form-group" style="margin:0;">
-        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan JKK 0,24%</label>
+        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan JKK <?= esc($jkkLblPA) ?></label>
         <div style="display:flex; align-items:center; gap:4px;">
           <input type="number" name="durasi_jkk" min="1" max="14" value="<?= $filter['durasi_jkk'] ?>" class="form-control form-control-sm">
           <span style="font-size:0.8rem; color:var(--text-3);">Bln</span>
@@ -330,7 +336,7 @@
 
       <!-- Koefisien Bulan JKM -->
       <div class="form-group" style="margin:0;">
-        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan JKM 0,72%</label>
+        <label class="form-label" style="font-size:0.78rem; font-weight:700;">Bulan JKM <?= esc($jkmLblPA) ?></label>
         <div style="display:flex; align-items:center; gap:4px;">
           <input type="number" name="durasi_jkm" min="1" max="14" value="<?= $filter['durasi_jkm'] ?>" class="form-control form-control-sm">
           <span style="font-size:0.8rem; color:var(--text-3);">Bln</span>
@@ -577,10 +583,10 @@
             <td colspan="6" style="padding:10px 16px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <span style="font-weight:900; color:#92400E; font-size:0.92rem;">
-                  <i class="bi bi-shield-check" style="margin-right:6px;"></i> III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK 0,24% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
+                  <i class="bi bi-shield-check" style="margin-right:6px;"></i> III. BELANJA IURAN JAMINAN KECELAKAAN KERJA (JKK <?= esc($jkkLblPA) ?> BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00022 s/d 00029)
                 </span>
                 <span style="font-size:0.75rem; color:#B45309; font-weight:700;">
-                  Koefisien: <?= $filter['durasi_jkk'] ?> Bulan &bull; Tarif 0,24% dari Gaji Pokok (PP 70/2015)
+                  Koefisien: <?= $filter['durasi_jkk'] ?> Bulan &bull; Tarif <?= esc($jkkLblPA) ?> dari Gaji Pokok (PP 70/2015)
                 </span>
               </div>
             </td>
@@ -603,7 +609,7 @@
                   [-] <?= esc($cr['sub_jkk']) ?>
                 </div>
                 <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
-                  Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,24% Beban Pemda)
+                  Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (<?= esc($jkkLblPA) ?> Beban Pemda)
                 </div>
               </td>
               <td class="text-center" style="font-weight:700; white-space:nowrap;">
@@ -615,7 +621,7 @@
             </tr>
           <?php endforeach; ?>
           <tr style="background:#FFFBEB; font-weight:800; border-bottom:2px solid #FDE68A;">
-            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#92400E;">SUB TOTAL IURAN JKK (0,24% PEMDA):</td>
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#92400E;">SUB TOTAL IURAN JKK (<?= esc($jkkLblPA) ?> PEMDA):</td>
             <td class="text-right" style="font-weight:900; color:#92400E; font-family:monospace; padding:10px 14px; font-size:1rem;">
               <?= rupiah($summary['total_jkk']) ?>
             </td>
@@ -628,10 +634,10 @@
             <td colspan="6" style="padding:10px 16px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <span style="font-weight:900; color:#991B1B; font-size:0.92rem;">
-                  <i class="bi bi-heart-pulse" style="margin-right:6px;"></i> IV. BELANJA IURAN JAMINAN KEMATIAN (JKM 0,72% BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037)
+                  <i class="bi bi-heart-pulse" style="margin-right:6px;"></i> IV. BELANJA IURAN JAMINAN KEMATIAN (JKM <?= esc($jkmLblPA) ?> BEBAN PEMDA) (AKUN BAS 5.1.02.02.0002.00030 s/d 00037)
                 </span>
                 <span style="font-size:0.75rem; color:#B91C1C; font-weight:700;">
-                  Koefisien: <?= $filter['durasi_jkm'] ?> Bulan &bull; Tarif 0,72% dari Gaji Pokok (PP 70/2015)
+                  Koefisien: <?= $filter['durasi_jkm'] ?> Bulan &bull; Tarif <?= esc($jkmLblPA) ?> dari Gaji Pokok (PP 70/2015)
                 </span>
               </div>
             </td>
@@ -654,7 +660,7 @@
                   [-] <?= esc($cr['sub_jkm']) ?>
                 </div>
                 <div style="font-size:0.7rem; color:var(--text-3); font-style:italic;">
-                  Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (0,72% Beban Pemda)
+                  Spesifikasi: <?= esc($cr['spesifikasi_upah']) ?> (<?= esc($jkmLblPA) ?> Beban Pemda)
                 </div>
               </td>
               <td class="text-center" style="font-weight:700; white-space:nowrap;">
@@ -666,7 +672,7 @@
             </tr>
           <?php endforeach; ?>
           <tr style="background:#FEF2F2; font-weight:800; border-bottom:2px solid #FECACA;">
-            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#991B1B;">SUB TOTAL IURAN JKM (0,72% PEMDA):</td>
+            <td colspan="5" class="text-right" style="padding:10px 14px; font-size:0.85rem; color:#991B1B;">SUB TOTAL IURAN JKM (<?= esc($jkmLblPA) ?> PEMDA):</td>
             <td class="text-right" style="font-weight:900; color:#991B1B; font-family:monospace; padding:10px 14px; font-size:1rem;">
               <?= rupiah($summary['total_jkm']) ?>
             </td>
@@ -1253,8 +1259,8 @@
             <th class="text-right">Rata-rata Upah/Bln</th>
             <th class="text-right">Belanja Upah</th>
             <th class="text-right" style="color:#7C3AED;">BPJS 4%</th>
-            <th class="text-right" style="color:#D97706;">JKK 0,24%</th>
-            <th class="text-right" style="color:#DC2626;">JKM 0,72%</th>
+            <th class="text-right" style="color:#D97706;">JKK <?= esc($jkkLblPA) ?></th>
+            <th class="text-right" style="color:#DC2626;">JKM <?= esc($jkmLblPA) ?></th>
             <th class="text-right" style="color:#059669;">Total Anggaran</th>
           </tr>
         </thead>
@@ -1311,8 +1317,8 @@
             <th class="text-center" style="width:70px;">Jiwa</th>
             <th class="text-right">Belanja Upah</th>
             <th class="text-right" style="color:#7C3AED;">BPJS 4%</th>
-            <th class="text-right" style="color:#D97706;">JKK 0,24%</th>
-            <th class="text-right" style="color:#DC2626;">JKM 0,72%</th>
+            <th class="text-right" style="color:#D97706;">JKK <?= esc($jkkLblPA) ?></th>
+            <th class="text-right" style="color:#DC2626;">JKM <?= esc($jkmLblPA) ?></th>
             <th class="text-right" style="color:#059669;">Total Alokasi SKPD</th>
           </tr>
         </thead>

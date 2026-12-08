@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.7] - 2026-12-08
+
+### 🔄 Sinkronisasi Label Persentase JKK & JKM Dinamis pada `/perencanaan-anggaran`
+- **Label Dinamis Tampilan, Cetak A4 & Ekspor CSV (`perencanaan_anggaran/index.php`, `print.php`, `PerencanaanAnggaranController.php`)**: Seluruh label persentase **JKK** & **JKM** pada halaman, cetakan dokumen, dan ekspor CSV Perencanaan Anggaran kini otomatis mengikuti tarif aktif yang diatur di **Pengaturan &rarr; Kebijakan** (tidak lagi tertulis statis `0,24%` / `0,72%`).
+
+---
+
 ## [v2.26.6] - 2026-12-08
 
 ### 🐞 Perbaikan Input Rupiah UMP/UMR & Plafon BPJS (Anti-Error Validasi & Anti-Dobel `00`)

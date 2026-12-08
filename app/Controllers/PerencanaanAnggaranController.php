@@ -193,9 +193,12 @@ class PerencanaanAnggaranController extends BaseController
         // Output UTF-8 BOM agar terbaca sempurna di Excel Indonesia
         fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
+        $jkkLblCsv = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkkRate(), 2, ',', ''), '0'), ',') . '%';
+        $jkmLblCsv = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkmRate(), 2, ',', ''), '0'), ',') . '%';
+
         if ($mode === 'skpd') {
             // Ekspor Rekap per SKPD
-            fputcsv($out, ['No', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Jumlah Jiwa', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', 'JKK 0,24% Pemda (Rp)', 'JKM 0,72% Pemda (Rp)', 'Total Kebutuhan Anggaran (Rp)'], ';');
+            fputcsv($out, ['No', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Jumlah Jiwa', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', "JKK {$jkkLblCsv} Pemda (Rp)", "JKM {$jkmLblCsv} Pemda (Rp)", 'Total Kebutuhan Anggaran (Rp)'], ';');
             $no = 1;
             foreach ($calcData['rekapSkpd'] as $rs) {
                 fputcsv($out, [
@@ -356,7 +359,7 @@ class PerencanaanAnggaranController extends BaseController
             }
         } elseif ($mode === 'jabatan') {
             // Ekspor Rekap Jabatan Spesifik
-            fputcsv($out, ['No', 'Nama Jabatan Pegawai PPPK-PW', 'Rumpun SIPD', 'Jumlah Jiwa', 'Rata-rata Upah/Bulan (Rp)', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', 'JKK 0,24% Pemda (Rp)', 'JKM 0,72% Pemda (Rp)', 'Total Anggaran (Rp)'], ';');
+            fputcsv($out, ['No', 'Nama Jabatan Pegawai PPPK-PW', 'Rumpun SIPD', 'Jumlah Jiwa', 'Rata-rata Upah/Bulan (Rp)', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', "JKK {$jkkLblCsv} Pemda (Rp)", "JKM {$jkmLblCsv} Pemda (Rp)", 'Total Anggaran (Rp)'], ';');
             $no = 1;
             foreach ($calcData['rekapJabatanSpesifik'] as $rj) {
                 $avgU = $rj['count'] > 0 ? round($rj['tot_bruto_bln'] / $rj['count']) : 0;

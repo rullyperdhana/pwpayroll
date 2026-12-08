@@ -227,6 +227,15 @@ class SettingController extends BaseController
         if ($postSk !== null) {
             $model->setVal('bpjs_sk_dasar', trim((string) $postSk));
         }
+        foreach (['jkk_rate_pct', 'jkm_rate_pct'] as $rk) {
+            $rv = $this->request->getPost($rk);
+            if ($rv !== null) {
+                $numRate = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', trim((string) $rv)));
+                if ($numRate > 0 && $numRate <= 10) {
+                    $model->setVal($rk, rtrim(rtrim(number_format($numRate, 4, '.', ''), '0'), '.'));
+                }
+            }
+        }
 
         \App\Libraries\TaxCalculator::clearRuntimeCache();
         $umr    = \App\Libraries\TaxCalculator::getActiveUmr();

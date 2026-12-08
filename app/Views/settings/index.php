@@ -559,26 +559,26 @@ $curTab = $activeTab ?? 'policy';
                         <div class="form-group">
                             <label class="form-label">Nilai UMP/UMR Acuan BPJS (Rp)</label>
                             <input type="number" name="bpjs_umr" id="set_bpjs_umr" class="form-control" min="100000"
-                                step="1000" value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
+                                step="1" value="<?= (int) $bpjsUmrVal ?>" oninput="updateBpjsPreview()">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Plafon Batas Atas BPJS (Rp)</label>
                             <input type="number" name="bpjs_max_cap" id="set_bpjs_cap" class="form-control"
-                                min="1000000" step="100000" value="<?= (int) $bpjsCapVal ?>">
+                                min="1000000" step="1" value="<?= (int) $bpjsCapVal ?>">
                         </div>
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label">Tarif JKK Pemda (% dari Gaji Pokok)</label>
-                            <input type="number" name="jkk_rate_pct" id="set_jkk_rate" class="form-control" min="0.01" max="10"
-                                step="0.01" value="<?= esc(rtrim(rtrim(number_format($jkkRateVal, 2, '.', ''), '0'), '.')) ?>">
-                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,24%</strong> (100% beban Pemda)</div>
+                            <input type="text" inputmode="decimal" name="jkk_rate_pct" id="set_jkk_rate" class="form-control"
+                                value="<?= esc(rtrim(rtrim(number_format($jkkRateVal, 4, '.', ''), '0'), '.')) ?>" placeholder="0.24">
+                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,24%</strong> (boleh ketik titik/koma, misal <code>0.24</code> atau <code>0,24</code>)</div>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Tarif JKM Pemda (% dari Gaji Pokok)</label>
-                            <input type="number" name="jkm_rate_pct" id="set_jkm_rate" class="form-control" min="0.01" max="10"
-                                step="0.01" value="<?= esc(rtrim(rtrim(number_format($jkmRateVal, 2, '.', ''), '0'), '.')) ?>">
-                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,72%</strong> (BPJS TK: 0,30%)</div>
+                            <input type="text" inputmode="decimal" name="jkm_rate_pct" id="set_jkm_rate" class="form-control"
+                                value="<?= esc(rtrim(rtrim(number_format($jkmRateVal, 4, '.', ''), '0'), '.')) ?>" placeholder="0.72">
+                            <div style="font-size:0.71rem; color:var(--text-3); margin-top:2px;">Default ASN/PPPK: <strong>0,72%</strong> (BPJS TK: <code>0.30</code> / <code>0,30</code>)</div>
                         </div>
                     </div>
                     <div class="form-group">
@@ -2115,11 +2115,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.4 -->
+            <!-- Versi 2.26.5 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.4</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.5</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">08 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Perbaikan Validasi Input UMP/UMR BPJS &amp; Tarif JKK/JKM</strong>: Mengubah <code>step</code> input UMR/Plafon menjadi <code>1</code> (menerima nominal ganjil seperti Rp 3.496.195), mengubah input tarif JKK/JKM menerima desimal titik maupun koma (<code>0.24</code> / <code>0,24</code>), serta ikut menyimpan tarif JKK/JKM saat tombol sinkronisasi BPJS diklik.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.4 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.4</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Kop Surat</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">07 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

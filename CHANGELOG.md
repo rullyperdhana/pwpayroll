@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.5] - 2026-12-08
+
+### 🐞 Perbaikan Validasi Input UMP/UMR BPJS & Tarif JKK/JKM (`/settings?tab=policy`)
+- **Hapus Batasan Kelipatan `step` & Terima Desimal Titik/Koma (`settings/index.php` & `SettingController.php`)**: Sebelumnya input `bpjs_umr` (`step="1000"`), `bpjs_max_cap` (`step="100000"`), dan tarif JKK/JKM (`type="number" step="0.01"`) menolak angka UMP ganjil (misal `3496195`) atau desimal berkoma (`0,24`). Kini `step="1"` untuk UMR/Plafon, input desimal fleksibel (`inputmode="decimal"`) untuk JKK/JKM, serta tarif JKK/JKM ikut tersimpan saat klik tombol *Simpan UMR & Sinkronkan IWP*.
+
+---
+
 ## [v2.26.4] - 2026-12-07
 
 ### 🏛️ Penyesuaian Model Kop Surat Resmi (Multi-Baris Tata Naskah Dinas Pemprov Kalsel)

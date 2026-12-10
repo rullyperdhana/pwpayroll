@@ -2115,11 +2115,23 @@ $curTab = $activeTab ?? 'policy';
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
             <!-- Versi 2.24.8 -->
-            <!-- Versi 2.26.8 -->
+            <!-- Versi 2.26.9 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.8</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.9</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">10 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Ekspor CSV Lengkap Rincian By Name (<code>/perencanaan-anggaran</code>)</strong>: Menambahkan tombol ekspor CSV seluruh pegawai aktif (tanpa batasan pratinjau 150 baris) lengkap dengan rincian per bulan &amp; setahun (Upah, BPJS 4%, JKK, JKM) di tab <em>Rincian By Name</em> maupun dropdown <em>Ekspor SIPD</em>.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.26.8 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.26.8</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Dropdown Fix</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">10 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

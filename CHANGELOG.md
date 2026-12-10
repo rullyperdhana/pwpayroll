@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.9] - 2026-12-10
+
+### 📥 Ekspor CSV Lengkap Rincian By Name (Seluruh Pegawai Aktif) (`/perencanaan-anggaran`)
+- **Ekspor By Name Tanpa Batas 150 Baris (`PerencanaanAnggaranModel.php`, `PerencanaanAnggaranController.php`, `perencanaan_anggaran/index.php`)**:
+  - Menambahkan opsi `detail_limit` pada `calculateSimulation()` (`150` untuk pratinjau cepat di tab, `0` untuk ekspor penuh seluruh pegawai aktif).
+  - Menambahkan mode ekspor `mode=byname` yang menghasilkan CSV lengkap berisi NIP (format aman Excel), Nama, Jabatan, Rumpun SIPD, Kode & Nama SKPD, Sumber Dana, Upah Flat/Bln, BPJS 4%/Bln, JKK/Bln, JKM/Bln, komponen setahun, serta Total Beban 1 Tahun.
+  - Menambahkan pilihan **Rincian By Name — Semua Pegawai (CSV)** pada dropdown **Ekspor SIPD** dan tombol langsung di header tab **Rincian By Name**.
+
+---
+
 ## [v2.26.8] - 2026-12-10
 
 ### 🎨 Perbaikan Dropdown Ekspor SIPD Transparan (`/perencanaan-anggaran`)

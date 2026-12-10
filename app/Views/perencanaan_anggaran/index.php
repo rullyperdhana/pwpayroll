@@ -59,6 +59,10 @@
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'jabatan']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-diagram-3" style="color:#8B5CF6; margin-right:6px;"></i> Rekap per Jabatan Spesifik (CSV)
         </a>
+        <div style="border-top:1px solid var(--border); margin:4px 0;"></div>
+        <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'byname']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem; font-weight:600;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
+          <i class="bi bi-people-fill" style="color:#0D9488; margin-right:6px;"></i> Rincian By Name — Semua Pegawai (CSV)
+        </a>
       </div>
     </div>
   </div>
@@ -1354,8 +1358,13 @@
 
   <!-- TAB 4: RINCIAN BY NAME -->
   <div id="tabContentDetail" style="display:none; padding:0;">
-    <div style="padding:10px 18px; background:var(--field); border-bottom:1px solid var(--border); font-size:0.8rem; color:var(--text-2);">
-      Menampilkan sampel data <strong><?= count($detailPegawai) ?></strong> dari total <strong><?= number_format($total_pegawai_count, 0, ',', '.') ?></strong> pegawai aktif di database untuk verifikasi nominal flat riil perorangan.
+    <div style="padding:10px 18px; background:var(--field); border-bottom:1px solid var(--border); font-size:0.8rem; color:var(--text-2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span>
+        Menampilkan pratinjau <strong><?= count($detailPegawai) ?></strong> dari total <strong><?= number_format($total_pegawai_count, 0, ',', '.') ?></strong> pegawai aktif di database untuk verifikasi nominal flat riil perorangan.
+      </span>
+      <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'byname']))) ?>" class="btn btn-sm btn-success" style="font-weight:700; white-space:nowrap;">
+        <i class="bi bi-file-earmark-spreadsheet-fill"></i> Ekspor Semua By Name (<?= number_format($total_pegawai_count, 0, ',', '.') ?> Pegawai — CSV)
+      </a>
     </div>
     <div class="table-responsive">
       <table class="table" style="margin:0;">

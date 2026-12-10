@@ -247,8 +247,9 @@ class PerencanaanAnggaranModel extends Model
         $defUpahBln = (int) ($options['durasi_upah'] ?? 12);
         $defBpjsBln = (int) ($options['durasi_bpjs'] ?? 12);
         $defJkkBln  = (int) ($options['durasi_jkk'] ?? 12);
-        $defJkmBln  = (int) ($options['durasi_jkm'] ?? 12);
-        $sumberDana = trim((string) ($options['sumber_dana'] ?? 'SEMUA'));
+        $defJkmBln    = (int) ($options['durasi_jkm'] ?? 12);
+        $detailLimit  = array_key_exists('detail_limit', $options) ? (int) $options['detail_limit'] : 150;
+        $sumberDana   = trim((string) ($options['sumber_dana'] ?? 'SEMUA'));
         if ($sumberDana === '' || $sumberDana === 'PENDAPATAN ASLI DAERAH (PAD) / SISA DANA PEMBIAYAAN') {
             $sumberDana = 'SEMUA';
         }
@@ -468,19 +469,25 @@ class PerencanaanAnggaranModel extends Model
             $rekapSkpd[$sid]['anggaran_jkm']  += $jkmTh;
             $rekapSkpd[$sid]['total_anggaran']+= $totTh;
 
-            // 4. Detail Pegawai Ringkas (ambil hingga 150 baris pertama untuk pratinjau cepat tab)
-            if (count($detailPegawai) < 150) {
+            // 4. Detail Pegawai Ringkas (By Name — 150 baris untuk pratinjau cepat tab, atau 0 = semua untuk ekspor CSV)
+            if ($detailLimit <= 0 || count($detailPegawai) < $detailLimit) {
                 $detailPegawai[] = [
                     'id'            => (int) $p['id'],
                     'nama'          => $p['nama'],
                     'nip'           => $p['nip'],
                     'jabatan'       => $rawJab,
                     'cluster_label' => $rekapRumpun[$cKey]['label'],
+                    'kode_skpd'     => $ks,
                     'skpd'          => $ns,
+                    'sumber_dana'   => strtoupper(trim((string) ($p['sumber_dana'] ?? 'APBD')) ?: 'APBD'),
                     'bruto_bln'     => $br,
                     'bpjs_bln'      => $bpjs4_bln,
                     'jkk_bln'       => $jkk_bln,
                     'jkm_bln'       => $jkm_bln,
+                    'upah_thn'      => $upahTh,
+                    'bpjs_thn'      => $bpjsTh,
+                    'jkk_thn'       => $jkkTh,
+                    'jkm_thn'       => $jkmTh,
                     'total_setahun' => $totTh,
                 ];
             }

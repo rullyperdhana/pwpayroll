@@ -179,8 +179,11 @@ class PerencanaanAnggaranController extends BaseController
         }
 
         $filter   = $this->getFilterParams();
-        $calcData = $this->planModel->calculateSimulation($filter['year'], $filter, $filter['skpd_id'] > 0 ? $filter['skpd_id'] : null);
         $mode     = (string) ($this->request->getGet('mode') ?: 'rka');
+        if ($mode === 'byname') {
+            $filter['detail_limit'] = 0; // Tarik seluruh pegawai aktif tanpa batas 150 baris
+        }
+        $calcData = $this->planModel->calculateSimulation($filter['year'], $filter, $filter['skpd_id'] > 0 ? $filter['skpd_id'] : null);
 
         $filename = sprintf('RKA_PERENCANAAN_PPPK_PW_TA%d_%s.csv', $filter['year'], strtoupper($mode));
 
@@ -196,7 +199,51 @@ class PerencanaanAnggaranController extends BaseController
         $jkkLblCsv = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkkRate(), 2, ',', ''), '0'), ',') . '%';
         $jkmLblCsv = rtrim(rtrim(number_format(\App\Libraries\TaxCalculator::getActiveJkmRate(), 2, ',', ''), '0'), ',') . '%';
 
-        if ($mode === 'skpd') {
+        if ($mode === 'byname') {
+            // Ekspor Rincian By Name (Seluruh Pegawai Aktif — tanpa batas 150 baris)
+            fputcsv($out, [
+                'No',
+                'NIP',
+                'Nama Pegawai',
+                'Jabatan',
+                'Rumpun SIPD',
+                'Kode SKPD',
+                'SKPD / Unit Kerja',
+                'Sumber Dana',
+                'Upah Flat/Bln (Rp)',
+                'BPJS 4%/Bln (Rp)',
+                "JKK {$jkkLblCsv}/Bln (Rp)",
+                "JKM {$jkmLblCsv}/Bln (Rp)",
+                'Upah Setahun (Rp)',
+                'BPJS 4% Setahun (Rp)',
+                "JKK {$jkkLblCsv} Setahun (Rp)",
+                "JKM {$jkmLblCsv} Setahun (Rp)",
+                'Total Beban 1 Tahun (Rp)',
+            ], ';');
+            $no = 1;
+            foreach ($calcData['detailPegawai'] as $dp) {
+                $nipSafe = ! empty($dp['nip']) ? '="' . $dp['nip'] . '"' : '';
+                fputcsv($out, [
+                    $no++,
+                    $nipSafe,
+                    $dp['nama'],
+                    $dp['jabatan'],
+                    $dp['cluster_label'],
+                    $dp['kode_skpd'] ?? '',
+                    $dp['skpd'],
+                    $dp['sumber_dana'] ?? 'APBD',
+                    number_format((float) $dp['bruto_bln'], 2, ',', ''),
+                    number_format((float) $dp['bpjs_bln'], 2, ',', ''),
+                    number_format((float) $dp['jkk_bln'], 2, ',', ''),
+                    number_format((float) $dp['jkm_bln'], 2, ',', ''),
+                    number_format((float) ($dp['upah_thn'] ?? 0), 2, ',', ''),
+                    number_format((float) ($dp['bpjs_thn'] ?? 0), 2, ',', ''),
+                    number_format((float) ($dp['jkk_thn'] ?? 0), 2, ',', ''),
+                    number_format((float) ($dp['jkm_thn'] ?? 0), 2, ',', ''),
+                    number_format((float) $dp['total_setahun'], 2, ',', ''),
+                ], ';');
+            }
+        } elseif ($mode === 'skpd') {
             // Ekspor Rekap per SKPD
             fputcsv($out, ['No', 'Kode SKPD', 'Nama SKPD / Unit Kerja', 'Jumlah Jiwa', 'Belanja Upah (Rp)', 'BPJS 4% Pemda (Rp)', "JKK {$jkkLblCsv} Pemda (Rp)", "JKM {$jkmLblCsv} Pemda (Rp)", 'Total Kebutuhan Anggaran (Rp)'], ';');
             $no = 1;

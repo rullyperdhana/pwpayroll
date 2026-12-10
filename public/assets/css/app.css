@@ -11,6 +11,8 @@
   --bg:            #F5F5F9;
   --surface:       #FFFFFF;
   --field:         #F7F7FA;
+  --card:          var(--surface);
+  --card-hover:    var(--field);
   --border:        #D9DEE3;
   --border-soft:   #ECEEF1;
   --text:          #32475C;

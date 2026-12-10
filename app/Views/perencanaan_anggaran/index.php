@@ -43,7 +43,7 @@
       <button type="button" class="btn btn-secondary" onclick="toggleExportMenu()">
         <i class="bi bi-file-earmark-spreadsheet-fill" style="color:#059669;"></i> Ekspor SIPD <i class="bi bi-chevron-down" style="font-size:0.75rem;"></i>
       </button>
-      <div id="exportMenu" style="display:none; position:absolute; right:0; top:100%; margin-top:4px; background:var(--card); border:1px solid var(--border); border-radius:8px; box-shadow:0 10px 25px rgba(0,0,0,0.15); z-index:100; min-width:220px; padding:6px 0;">
+      <div id="exportMenu" style="display:none; position:absolute; right:0; top:100%; margin-top:4px; background:var(--surface, #ffffff); border:1px solid var(--border); border-radius:8px; box-shadow:0 12px 28px rgba(0,0,0,0.18); z-index:200; min-width:240px; padding:6px 0;">
         <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'rka']))) ?>" style="display:block; padding:8px 14px; color:var(--text); text-decoration:none; font-size:0.85rem;" onmouseover="this.style.background='var(--field)'" onmouseout="this.style.background='transparent'">
           <i class="bi bi-table" style="color:#2563EB; margin-right:6px;"></i> Format RKA SIPD-RI (CSV)
         </a>

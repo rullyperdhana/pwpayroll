@@ -9,6 +9,13 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.26.8] - 2026-12-10
+
+### 🎨 Perbaikan Dropdown Ekspor SIPD Transparan (`/perencanaan-anggaran`)
+- **Definisi Variabel `--card` & `--card-hover` (`app.css` & `perencanaan_anggaran/index.php`)**: Memperbaiki menu dropdown **Ekspor SIPD** yang sebelumnya tampak transparan karena variabel CSS `--card` belum terdefinisi. Kini menggunakan `var(--surface, #ffffff)` dengan `z-index: 200` serta menambahkan alias `--card` dan `--card-hover` di `app.css` agar seluruh kartu dan dropdown tampil solid di mode terang maupun gelap.
+
+---
+
 ## [v2.26.7] - 2026-12-08
 
 ### 🔄 Sinkronisasi Label Persentase JKK & JKM Dinamis pada `/perencanaan-anggaran`

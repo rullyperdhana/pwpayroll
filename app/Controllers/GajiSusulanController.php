@@ -100,12 +100,21 @@ class GajiSusulanController extends BaseController
             return redirect()->to('/gaji-susulan')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan Gaji Susulan.');
         }
 
+        @set_time_limit(180);
+
         $rkaId        = (int) $this->request->getPost('rka_id');
         $paymentDate  = (string) $this->request->getPost('payment_date');
         $dasar        = trim((string) $this->request->getPost('dasar_pembayaran'));
         $periodeMonth = (int) $this->request->getPost('periode_month');
         $periodeYear  = $this->fiscalYearLocked ? $this->activeYear : (int) ($this->request->getPost('periode_year') ?: $this->activeYear);
-        $selectedIds  = (array) $this->request->getPost('emp_ids');
+
+        $payloadRaw = trim((string) $this->request->getPost('payload_json'));
+        $payload    = $payloadRaw !== '' ? json_decode($payloadRaw, true) : null;
+        if (is_array($payload) && isset($payload['emp_ids'])) {
+            $selectedIds = (array) $payload['emp_ids'];
+        } else {
+            $selectedIds = (array) $this->request->getPost('emp_ids');
+        }
 
         if (! $rkaId || $paymentDate === '' || ! $periodeMonth || empty($selectedIds)) {
             return redirect()->back()->with('error', 'Harap lengkapi RKA, periode bulan susulan, tanggal bayar, dan pilih pegawai.');
@@ -133,7 +142,7 @@ class GajiSusulanController extends BaseController
                 $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
-            return redirect()->back()->withInput()->with('error', 'Gagal memproses Gaji Susulan: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+            return redirect()->back()->with('error', 'Gagal memproses Gaji Susulan: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
         }
 
         // Proteksi Anti-Ganda: Maksimal 1x penerimaan gaji per bulan (cek Gaji Bulanan & Gaji Susulan pada periode yang sama)
@@ -224,13 +233,19 @@ class GajiSusulanController extends BaseController
             'created_at'       => date('Y-m-d H:i:s'),
         ], true);
 
-        $detailModel = new GajiSusulanDetailModel();
-        foreach ($detailRows as $dr) {
+        foreach ($detailRows as &$dr) {
             $dr['susulan_id'] = $susulanId;
-            $detailModel->insert($dr);
+        }
+        unset($dr);
+        foreach (array_chunk($detailRows, 500) as $chunk) {
+            $db->table('tb_gaji_susulan_detail')->insertBatch($chunk);
         }
 
         $db->transComplete();
+
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'Gagal menyimpan transaksi Gaji Susulan ke database.');
+        }
 
         AuditLogger::log('CREATE_SUSULAN', "Membuat Gaji Susulan #{$susulanId} ({$rka['nama_skpd']})", 'tb_gaji_susulan', $susulanId);
 

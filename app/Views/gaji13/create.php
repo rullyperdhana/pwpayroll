@@ -22,8 +22,9 @@
 </div>
 <?php endif; ?>
 
-<form action="<?= site_url('gaji13/store') ?>" method="post">
+<form action="<?= site_url('gaji13/store') ?>" method="post" id="gaji13Form">
   <?= csrf_field() ?>
+  <input type="hidden" name="payload_json" id="g13_payload_json" value="">
 
   <div class="card">
     <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">1. Pengaturan RKA & Metode Perhitungan</h3>
@@ -112,7 +113,7 @@
         Dipilih: <strong id="g13Count">0</strong> pegawai |
         <strong style="color:var(--success); font-size:1.05rem;">Total: <span id="g13Total">Rp 0</span></strong>
       </div>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pembayaran Gaji Ke-13</button>
+      <button type="submit" id="g13SubmitBtn" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pembayaran Gaji Ke-13</button>
     </div>
   </div>
 </form>
@@ -199,6 +200,52 @@
     tbody.querySelectorAll('.g-cb').forEach(function (c) { c.checked = false; });
     recalc();
   });
+
+  var g13Form = document.getElementById('gaji13Form');
+  if (g13Form) {
+    g13Form.addEventListener('submit', function (e) {
+      var rows = [];
+      tbody.querySelectorAll('tr.g-row').forEach(function (tr) {
+        var cb = tr.querySelector('.g-cb');
+        if (cb && !cb.disabled && cb.checked) {
+          var eid = parseInt(cb.value, 10);
+          if (!isNaN(eid) && eid > 0) {
+            var gpEl  = tr.querySelector('.g-gapok');
+            var blnEl = tr.querySelector('.g-bln');
+            var brEl  = tr.querySelector('.g-bruto');
+            var pjkEl = tr.querySelector('.g-pajak');
+            rows.push({
+              id: eid,
+              gapok: gpEl ? (window.parseAngkaId ? window.parseAngkaId(gpEl.value) : (parseFloat(gpEl.value) || 0)) : 0,
+              bulan_kerja: blnEl ? (parseFloat(blnEl.value) || 0) : 12,
+              bruto: brEl ? (window.parseAngkaId ? window.parseAngkaId(brEl.value) : (parseFloat(brEl.value) || 0)) : 0,
+              pajak: pjkEl ? (window.parseAngkaId ? window.parseAngkaId(pjkEl.value) : (parseFloat(pjkEl.value) || 0)) : 0
+            });
+          }
+        }
+      });
+
+      if (rows.length === 0) {
+        e.preventDefault();
+        alert('Pilih minimal 1 pegawai penerima Gaji Ke-13.');
+        return;
+      }
+
+      var payloadEl = document.getElementById('g13_payload_json');
+      if (payloadEl) {
+        payloadEl.value = JSON.stringify({ rows: rows });
+        tbody.querySelectorAll('input').forEach(function (el) {
+          el.disabled = true;
+        });
+      }
+
+      var submitBtn = document.getElementById('g13SubmitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menyimpan ' + rows.length.toLocaleString('id-ID') + ' pegawai...';
+      }
+    });
+  }
 })();
 </script>
 <?= $this->endSection() ?>

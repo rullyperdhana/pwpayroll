@@ -2114,12 +2114,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.24.8 -->
-            <!-- Versi 2.27.0 -->
+            <!-- Versi 2.27.1 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.27.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.27.1</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">11 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Optimasi Simpan Daftar Gaji Ribuan Pegawai (Anti-<code>max_input_vars</code> &amp; Batch Insert)</strong>: Memperbaiki kegagalan simpan di server produksi saat memproses 2.500+ pegawai pada Gaji Bulanan, Gaji Susulan, THR, dan Gaji-13 dengan mengompresi payload form ke <code>payload_json</code> serta mengganti ribuan query satuan menjadi <code>insertBatch()</code> per 500 baris.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.27.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.27.0</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Cetak per UPT</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">11 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

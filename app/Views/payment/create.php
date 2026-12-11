@@ -25,6 +25,7 @@
 <form action="<?= site_url('payment/store') ?>" method="post" id="paymentForm">
   <?= csrf_field() ?>
   <input type="hidden" name="year" id="f_year" value="<?= (int) $activeYear ?>">
+  <input type="hidden" name="payload_json" id="f_payload_json" value="">
 
   <div class="card">
     <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
@@ -466,7 +467,7 @@
     });
   });
 
-  // Pop-out blokir saat tombol Simpan diklik ketika usulan melebihi sisa pagu anggaran
+  // Pop-out blokir saat tombol Simpan diklik ketika usulan melebihi sisa pagu anggaran + kompresi payload ke JSON
   var payForm = document.getElementById('paymentForm');
   if (payForm) {
     payForm.addEventListener('submit', function (e) {
@@ -481,6 +482,46 @@
         document.getElementById('obmUsulan').textContent  = fmtIDR(lastGrand);
         document.getElementById('obmDefisit').textContent = fmtIDR(defisit);
         document.getElementById('overBudgetModal').classList.add('show');
+        return;
+      }
+
+      var empIds = [];
+      var empNotes = {};
+      tbody.querySelectorAll('tr.emp-row').forEach(function (tr) {
+        var cb = tr.querySelector('.emp-cb');
+        if (cb && !cb.disabled && cb.checked) {
+          var eid = parseInt(cb.value, 10);
+          if (!isNaN(eid) && eid > 0) {
+            empIds.push(eid);
+            var noteInput = tr.querySelector('input[name^="emp_notes["]');
+            if (noteInput) {
+              var noteVal = noteInput.value.trim();
+              if (noteVal !== '') {
+                empNotes[eid] = noteVal;
+              }
+            }
+          }
+        }
+      });
+
+      if (empIds.length === 0) {
+        e.preventDefault();
+        alert('Pilih minimal 1 pegawai penerima gaji.');
+        return;
+      }
+
+      var payloadEl = document.getElementById('f_payload_json');
+      if (payloadEl) {
+        payloadEl.value = JSON.stringify({ emp_ids: empIds, emp_notes: empNotes });
+        tbody.querySelectorAll('input[name^="emp_ids"], input[name^="emp_notes"]').forEach(function (el) {
+          el.disabled = true;
+        });
+      }
+
+      var submitBtn = document.getElementById('btnSubmit');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menyimpan ' + empIds.length.toLocaleString('id-ID') + ' pegawai...';
       }
     });
   }

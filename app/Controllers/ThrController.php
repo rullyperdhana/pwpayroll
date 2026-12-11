@@ -149,11 +149,39 @@ class ThrController extends BaseController
             return redirect()->to('/thr')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan THR.');
         }
 
+        @set_time_limit(180);
+
         $rkaId       = (int) $this->request->getPost('rka_id');
         $calcType    = (string) ($this->request->getPost('jenis_perhitungan') ?: 'fix');
         $fixVal      = (float) ($this->request->getPost('nilai_fix') ?: 600000);
         $paymentDate = (string) $this->request->getPost('payment_date');
-        $selectedIds = (array) $this->request->getPost('emp_ids');
+
+        $payloadRaw = trim((string) $this->request->getPost('payload_json'));
+        $payload    = $payloadRaw !== '' ? json_decode($payloadRaw, true) : null;
+        if (is_array($payload) && isset($payload['rows']) && is_array($payload['rows'])) {
+            $selectedIds = [];
+            $gapokPost   = [];
+            $bulanPost   = [];
+            $brutoPost   = [];
+            $pajakPost   = [];
+            foreach ($payload['rows'] as $row) {
+                $eid = (int) ($row['id'] ?? 0);
+                if ($eid <= 0) {
+                    continue;
+                }
+                $selectedIds[]   = $eid;
+                $gapokPost[$eid] = $row['gapok'] ?? 0;
+                $bulanPost[$eid] = $row['bulan_kerja'] ?? 12;
+                $brutoPost[$eid] = $row['bruto'] ?? 0;
+                $pajakPost[$eid] = $row['pajak'] ?? 0;
+            }
+        } else {
+            $selectedIds = (array) $this->request->getPost('emp_ids');
+            $gapokPost   = (array) $this->request->getPost('gapok');
+            $bulanPost   = (array) $this->request->getPost('bulan_kerja');
+            $brutoPost   = (array) $this->request->getPost('bruto');
+            $pajakPost   = (array) $this->request->getPost('pajak');
+        }
 
         if (! $rkaId || $paymentDate === '' || empty($selectedIds)) {
             return redirect()->back()->with('error', 'Pilih Sub-Kegiatan, tanggal pembayaran, dan minimal 1 pegawai penerima THR.');
@@ -164,11 +192,6 @@ class ThrController extends BaseController
         if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
             return redirect()->to('/thr')->with('error', 'Akses ditolak.');
         }
-
-        $gapokPost = (array) $this->request->getPost('gapok');
-        $bulanPost = (array) $this->request->getPost('bulan_kerja');
-        $brutoPost = (array) $this->request->getPost('bruto');
-        $pajakPost = (array) $this->request->getPost('pajak');
 
         // Proteksi Ketat: Pegawai berstatus Pensiun / Tidak Aktif dilarang masuk daftar THR
         $selectedIntIds = array_map('intval', $selectedIds);
@@ -186,7 +209,7 @@ class ThrController extends BaseController
                 $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
-            return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar THR: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar THR: ' . implode(', ', $pensiunList));
+            return redirect()->back()->with('error', 'Gagal memproses daftar THR: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar THR: ' . implode(', ', $pensiunList));
         }
 
         $detailRows = [];
@@ -247,13 +270,19 @@ class ThrController extends BaseController
             'created_at'        => date('Y-m-d H:i:s'),
         ], true);
 
-        $detailModel = new ThrDetailModel();
-        foreach ($detailRows as $dr) {
+        foreach ($detailRows as &$dr) {
             $dr['thr_id'] = $thrId;
-            $detailModel->insert($dr);
+        }
+        unset($dr);
+        foreach (array_chunk($detailRows, 500) as $chunk) {
+            $db->table('tb_thr_detail')->insertBatch($chunk);
         }
 
         $db->transComplete();
+
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'Gagal menyimpan transaksi pembayaran THR ke database.');
+        }
 
         AuditLogger::log(
             'CREATE_THR',

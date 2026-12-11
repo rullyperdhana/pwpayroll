@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.27.1] - 2026-12-11
+
+### 🚀 Optimasi Pembuatan Daftar Gaji Skala Ribuan Pegawai (Anti-Limit `max_input_vars` & `insertBatch`)
+- **Kompresi Payload Form ke JSON (`payment/create.php`, `gaji_susulan/create.php`, `thr/create.php`, `gaji13/create.php`)**: Saat menyimpan daftar gaji (Gaji Bulanan, Gaji Susulan, THR, dan Gaji-13), data pilihan pegawai dikompresi di sisi klien ke dalam 1 field `payload_json` dan input per baris dinonaktifkan sebelum submit sehingga tidak melampaui batas `max_input_vars` PHP (default `1000`) ketika memproses 2.500+ pegawai sekaligus, dilengkapi tombol loading anti double-submit.
+- **Batch Insert 500 Baris & Batas Eksekusi (`PaymentController`, `GajiSusulanController`, `ThrController`, `Gaji13Controller`)**:
+  - Menambahkan dukungan `payload_json` (dengan fallback kompatibel untuk format POST lama) serta `@set_time_limit(180);`.
+  - Mengganti loop ribuan query `INSERT` satuan menjadi `insertBatch()` per 500 baris di dalam transaksi database agar penyimpanan ribuan detail pegawai selesai dalam hitungan milidetik tanpa timeout di server produksi.
+
+---
+
 ## [v2.27.0] - 2026-12-11
 
 ### 🖨️ Cetak Daftar Gaji Pisah Halaman Otomatis per UPT + Pilihan Filter (Bulanan, Susulan, THR, Gaji-13)

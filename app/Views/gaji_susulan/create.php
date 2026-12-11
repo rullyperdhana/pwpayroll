@@ -22,8 +22,9 @@
 </div>
 <?php endif; ?>
 
-<form action="<?= site_url('gaji-susulan/store') ?>" method="post">
+<form action="<?= site_url('gaji-susulan/store') ?>" method="post" id="gajiSusulanForm">
   <?= csrf_field() ?>
+  <input type="hidden" name="payload_json" id="gs_payload_json" value="">
 
   <div class="card">
     <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">1. Informasi Anggaran & Dasar Pembayaran</h3>
@@ -147,7 +148,7 @@
         <span style="margin:0 10px; color:var(--border);">|</span>
         <span style="font-size:0.95rem; font-weight:800; color:var(--success);">Estimasi Pencairan: <span id="gsBotNet">Rp 0</span></span>
       </div>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pembayaran Gaji Susulan</button>
+      <button type="submit" id="gsSubmitBtn" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pembayaran Gaji Susulan</button>
     </div>
   </div>
 </form>
@@ -301,6 +302,39 @@
       tr.style.display = (!q || tr.getAttribute('data-q').indexOf(q) !== -1) ? '' : 'none';
     });
   });
+
+  var gsForm = document.getElementById('gajiSusulanForm');
+  if (gsForm) {
+    gsForm.addEventListener('submit', function (e) {
+      var empIds = [];
+      tbody.querySelectorAll('.gs-cb').forEach(function (cb) {
+        if (!cb.disabled && cb.checked) {
+          var eid = parseInt(cb.value, 10);
+          if (!isNaN(eid) && eid > 0) empIds.push(eid);
+        }
+      });
+
+      if (empIds.length === 0) {
+        e.preventDefault();
+        alert('Pilih minimal 1 pegawai penerima gaji susulan.');
+        return;
+      }
+
+      var payloadEl = document.getElementById('gs_payload_json');
+      if (payloadEl) {
+        payloadEl.value = JSON.stringify({ emp_ids: empIds });
+        tbody.querySelectorAll('.gs-cb').forEach(function (cb) {
+          cb.disabled = true;
+        });
+      }
+
+      var submitBtn = document.getElementById('gsSubmitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menyimpan ' + empIds.length.toLocaleString('id-ID') + ' pegawai...';
+      }
+    });
+  }
 })();
 </script>
 <?= $this->endSection() ?>

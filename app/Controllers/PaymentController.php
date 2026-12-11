@@ -183,11 +183,22 @@ class PaymentController extends BaseController
             return redirect()->to('/payment')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan gaji.');
         }
 
+        @set_time_limit(180);
+
         $rkaId       = (int) $this->request->getPost('rka_id');
         $month       = (int) $this->request->getPost('month');
         $year        = $this->fiscalYearLocked ? $this->activeYear : (int) $this->request->getPost('year');
         $paymentDate = (string) $this->request->getPost('payment_date');
-        $selectedIds = (array) $this->request->getPost('emp_ids');
+
+        $payloadRaw = trim((string) $this->request->getPost('payload_json'));
+        $payload    = $payloadRaw !== '' ? json_decode($payloadRaw, true) : null;
+        if (is_array($payload) && isset($payload['emp_ids'])) {
+            $selectedIds = (array) $payload['emp_ids'];
+            $notesPost   = (array) ($payload['emp_notes'] ?? []);
+        } else {
+            $selectedIds = (array) $this->request->getPost('emp_ids');
+            $notesPost   = (array) $this->request->getPost('emp_notes');
+        }
 
         if (! $rkaId || ! $month || ! $year || $paymentDate === '' || empty($selectedIds)) {
             return redirect()->back()->with('error', 'Harap pilih Sub-Kegiatan (RKA), tanggal pembayaran, dan minimal 1 pegawai penerima.');
@@ -210,7 +221,6 @@ class PaymentController extends BaseController
         $pajakPost      = (array) $this->request->getPost('pajak');
         $iwpPost        = (array) $this->request->getPost('iwp');
         $potPost        = (array) $this->request->getPost('potongan');
-        $notesPost      = (array) $this->request->getPost('emp_notes');
 
         $repModel = new ReportSettingModel();
         $rep      = $repModel->getBySkpd((int) $rka['skpd_id']);
@@ -231,7 +241,7 @@ class PaymentController extends BaseController
                 $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
-            return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar gaji: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar gaji: ' . implode(', ', $pensiunList));
+            return redirect()->back()->with('error', 'Gagal memproses daftar gaji: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar gaji: ' . implode(', ', $pensiunList));
         }
 
         // Tarik nominal resmi langsung dari Master Pegawai (pegawai_pw) agar nominal tidak bisa diubah manual saat pembuatan gaji
@@ -319,10 +329,12 @@ class PaymentController extends BaseController
             'created_at'        => date('Y-m-d H:i:s'),
         ], true);
 
-        $detailModel = new PaymentDetailModel();
-        foreach ($detailRows as $dr) {
+        foreach ($detailRows as &$dr) {
             $dr['payment_id'] = $paymentId;
-            $detailModel->insert($dr);
+        }
+        unset($dr);
+        foreach (array_chunk($detailRows, 500) as $chunk) {
+            $db->table('tb_payment_detail')->insertBatch($chunk);
         }
 
         $db->transComplete();

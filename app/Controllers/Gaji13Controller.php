@@ -144,11 +144,39 @@ class Gaji13Controller extends BaseController
             return redirect()->to('/gaji13')->with('error', 'Akses ditolak: Anda tidak memiliki izin membuat pengajuan Gaji Ke-13.');
         }
 
+        @set_time_limit(180);
+
         $rkaId       = (int) $this->request->getPost('rka_id');
         $calcType    = (string) ($this->request->getPost('jenis_perhitungan') ?: 'fix');
         $fixVal      = (float) ($this->request->getPost('nilai_fix') ?: 600000);
         $paymentDate = (string) $this->request->getPost('payment_date');
-        $selectedIds = (array) $this->request->getPost('emp_ids');
+
+        $payloadRaw = trim((string) $this->request->getPost('payload_json'));
+        $payload    = $payloadRaw !== '' ? json_decode($payloadRaw, true) : null;
+        if (is_array($payload) && isset($payload['rows']) && is_array($payload['rows'])) {
+            $selectedIds = [];
+            $gapokPost   = [];
+            $bulanPost   = [];
+            $brutoPost   = [];
+            $pajakPost   = [];
+            foreach ($payload['rows'] as $row) {
+                $eid = (int) ($row['id'] ?? 0);
+                if ($eid <= 0) {
+                    continue;
+                }
+                $selectedIds[]   = $eid;
+                $gapokPost[$eid] = $row['gapok'] ?? 0;
+                $bulanPost[$eid] = $row['bulan_kerja'] ?? 12;
+                $brutoPost[$eid] = $row['bruto'] ?? 0;
+                $pajakPost[$eid] = $row['pajak'] ?? 0;
+            }
+        } else {
+            $selectedIds = (array) $this->request->getPost('emp_ids');
+            $gapokPost   = (array) $this->request->getPost('gapok');
+            $bulanPost   = (array) $this->request->getPost('bulan_kerja');
+            $brutoPost   = (array) $this->request->getPost('bruto');
+            $pajakPost   = (array) $this->request->getPost('pajak');
+        }
 
         if (! $rkaId || $paymentDate === '' || empty($selectedIds)) {
             return redirect()->back()->with('error', 'Pilih Sub-Kegiatan, tanggal pembayaran, dan minimal 1 pegawai penerima.');
@@ -159,11 +187,6 @@ class Gaji13Controller extends BaseController
         if (! $rka || ! $this->canAccessSkpd((int) $rka['skpd_id'])) {
             return redirect()->to('/gaji13')->with('error', 'Akses ditolak.');
         }
-
-        $gapokPost = (array) $this->request->getPost('gapok');
-        $bulanPost = (array) $this->request->getPost('bulan_kerja');
-        $brutoPost = (array) $this->request->getPost('bruto');
-        $pajakPost = (array) $this->request->getPost('pajak');
 
         // Proteksi Ketat: Pegawai berstatus Pensiun / Tidak Aktif dilarang masuk daftar Gaji Ke-13
         $selectedIntIds = array_map('intval', $selectedIds);
@@ -181,7 +204,7 @@ class Gaji13Controller extends BaseController
                 $statusLabel = $be['status_aktif'] === 'Pensiun/BUP' ? 'PENSIUN / BUP' : $be['status_aktif'];
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
-            return redirect()->back()->withInput()->with('error', 'Gagal memproses daftar Gaji Ke-13: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+            return redirect()->back()->with('error', 'Gagal memproses daftar Gaji Ke-13: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
         }
 
         $detailRows = [];
@@ -241,13 +264,19 @@ class Gaji13Controller extends BaseController
             'created_at'        => date('Y-m-d H:i:s'),
         ], true);
 
-        $detailModel = new Gaji13DetailModel();
-        foreach ($detailRows as $dr) {
+        foreach ($detailRows as &$dr) {
             $dr['gaji13_id'] = $g13Id;
-            $detailModel->insert($dr);
+        }
+        unset($dr);
+        foreach (array_chunk($detailRows, 500) as $chunk) {
+            $db->table('tb_gaji13_detail')->insertBatch($chunk);
         }
 
         $db->transComplete();
+
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'Gagal menyimpan transaksi pembayaran Gaji Ke-13 ke database.');
+        }
 
         AuditLogger::log(
             'CREATE_GAJI13',

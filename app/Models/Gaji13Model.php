@@ -63,7 +63,7 @@ class Gaji13Model extends Model
     public function getDetails(int $gaji13Id): array
     {
         return $this->db->table('tb_gaji13_detail d')
-            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.no_rekening, e.nama_bank, e.nama_rekening, e.npwp, e.sumber_dana')
+            ->select('d.*, e.nip, e.nama, e.nik, e.jabatan, e.golru, e.upt, e.satker, e.no_rekening, e.nama_bank, e.nama_rekening, e.npwp, e.sumber_dana')
             ->join('pegawai_pw e', 'e.id = d.employee_id', 'inner')
             ->where('d.gaji13_id', $gaji13Id)
             ->orderBy('e.nama', 'ASC')

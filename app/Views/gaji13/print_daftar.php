@@ -6,6 +6,8 @@
   $namaBend   = $reportSetting['nama_bendahara'] ?: '-';
   $nipBend    = $reportSetting['nip_bendahara'] ?: '-';
   $jabBend    = $reportSetting['jabatan_bendahara'] ?: 'Bendahara Pengeluaran';
+  $printPrep   = prepare_print_daftar_groups($details ?? []);
+  $printGroups = $printPrep['groups'];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -40,6 +42,17 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      .upt-page-section {
+        page-break-before: always;
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-top: none !important;
+      }
+    }
+    .upt-page-section {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 2px dashed #CBD5E1;
     }
     .watermark-draft {
       position: fixed;
@@ -100,79 +113,94 @@
       <?php endif; ?>
     </div>
     <button class="print-btn" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF (A4)</button>
+    <?= render_print_daftar_filter_bar($printPrep) ?>
   </div>
 
-  <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
+  <?php if (empty($printGroups)): ?>
+    <div style="padding:36px; text-align:center; border:1px dashed #CBD5E1; border-radius:8px; color:#64748B;">
+      Tidak ada data pegawai yang sesuai dengan filter cetak yang dipilih.
+    </div>
+  <?php else: ?>
+    <?php foreach ($printGroups as $gIdx => $grp): ?>
+      <?php $grpRows = $grp['rows']; ?>
+      <div class="<?= $gIdx > 0 ? 'upt-page-section' : '' ?>">
+        <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
-  <div style="text-align:center; font-weight:bold; font-size:11.5pt; margin-bottom:6px;">
-    DAFTAR PEMBAYARAN GAJI KE-13 PPPK PARUH WAKTU TAHUN ANGGARAN <?= (int) $header['year'] ?><br>
-    SUB-KEGIATAN: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?> (SUMBER DANA: <?= esc($header['sumber_dana'] ?? 'APBD') ?>)
-  </div>
+        <div style="text-align:center; font-weight:bold; font-size:11.5pt; margin-bottom:6px;">
+          DAFTAR PEMBAYARAN GAJI KE-13 PPPK PARUH WAKTU TAHUN ANGGARAN <?= (int) $header['year'] ?><br>
+          SUB-KEGIATAN: <?= esc($header['kode_sub_giat']) ?> — <?= esc($header['nama_sub_giat']) ?> (SUMBER DANA: <?= esc($printPrep['filter_sd'] ?: ($header['sumber_dana'] ?? 'APBD')) ?>)
+          <?php if ($printPrep['mode'] === 'per_upt' || $printPrep['filter_upt'] !== '' || $printPrep['filter_jabatan'] !== ''): ?>
+            <br><span style="font-size:10pt;">UNIT / UPT: <?= esc(strtoupper($grp['label'])) ?> (<?= count($grpRows) ?> Orang)</span>
+          <?php endif; ?>
+        </div>
 
-  <?= print_draft_stamp($header['workflow_status'] ?? 'draft') ?>
+        <?= print_draft_stamp($header['workflow_status'] ?? 'draft') ?>
 
-  <table class="data">
-    <thead>
-      <tr>
-        <th style="width:32px;">No</th>
-        <th>Nama Pegawai / NIP</th>
-        <th>Jabatan</th>
-        <th>Gapok Acuan (Rp)</th>
-        <th>Bulan Kerja</th>
-        <th>Gaji 13 Bruto (Rp)</th>
-        <th>Pajak (Rp)</th>
-        <th>Jumlah Bersih (Rp)</th>
-        <th style="width:110px;">Tanda Tangan</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php
-        $sBruto = 0; $sPjk = 0; $sNet = 0;
-        foreach ($details as $i => $d):
-          $sBruto += (float) $d['gaji13_bruto'];
-          $sPjk   += (float) $d['pajak'];
-          $sNet   += (float) $d['total_amount'];
-      ?>
-      <tr>
-        <td class="ctr"><?= $i + 1 ?></td>
-        <td><strong><?= esc($d['nama']) ?></strong><br><span style="font-size:8pt;">NIP. <?= esc($d['nip']) ?></span></td>
-        <td><?= esc($d['jabatan'] ?: '-') ?></td>
-        <td class="num"><?= rupiah($d['gaji_pokok'], false) ?></td>
-        <td class="ctr"><?= (float) $d['bulan_kerja'] ?></td>
-        <td class="num"><?= rupiah($d['gaji13_bruto'], false) ?></td>
-        <td class="num"><?= rupiah($d['pajak'], false) ?></td>
-        <td class="num"><strong><?= rupiah($d['total_amount'], false) ?></strong></td>
-        <td><?= $i + 1 ?>. ...............</td>
-      </tr>
-      <?php endforeach; ?>
-      <tr style="font-weight:bold; background:#F8FAFC;">
-        <td colspan="5" class="ctr">JUMLAH KESELURUHAN</td>
-        <td class="num"><?= rupiah($sBruto, false) ?></td>
-        <td class="num"><?= rupiah($sPjk, false) ?></td>
-        <td class="num"><?= rupiah($sNet, false) ?></td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:32px;">No</th>
+              <th>Nama Pegawai / NIP</th>
+              <th>Jabatan</th>
+              <th>Gapok Acuan (Rp)</th>
+              <th>Bulan Kerja</th>
+              <th>Gaji 13 Bruto (Rp)</th>
+              <th>Pajak (Rp)</th>
+              <th>Jumlah Bersih (Rp)</th>
+              <th style="width:110px;">Tanda Tangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php
+              $sBruto = 0; $sPjk = 0; $sNet = 0;
+              foreach ($grpRows as $i => $d):
+                $sBruto += (float) $d['gaji13_bruto'];
+                $sPjk   += (float) $d['pajak'];
+                $sNet   += (float) $d['total_amount'];
+            ?>
+            <tr>
+              <td class="ctr"><?= $i + 1 ?></td>
+              <td><strong><?= esc($d['nama']) ?></strong><br><span style="font-size:8pt;">NIP. <?= esc($d['nip']) ?></span></td>
+              <td><?= esc($d['jabatan'] ?: '-') ?></td>
+              <td class="num"><?= rupiah($d['gaji_pokok'], false) ?></td>
+              <td class="ctr"><?= (float) $d['bulan_kerja'] ?></td>
+              <td class="num"><?= rupiah($d['gaji13_bruto'], false) ?></td>
+              <td class="num"><?= rupiah($d['pajak'], false) ?></td>
+              <td class="num"><strong><?= rupiah($d['total_amount'], false) ?></strong></td>
+              <td><?= $i + 1 ?>. ...............</td>
+            </tr>
+            <?php endforeach; ?>
+            <tr style="font-weight:bold; background:#F8FAFC;">
+              <td colspan="5" class="ctr">JUMLAH<?= $printPrep['mode'] === 'per_upt' ? ' (' . esc($grp['label']) . ')' : ' KESELURUHAN' ?></td>
+              <td class="num"><?= rupiah($sBruto, false) ?></td>
+              <td class="num"><?= rupiah($sPjk, false) ?></td>
+              <td class="num"><?= rupiah($sNet, false) ?></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
 
-  <div style="margin-top:8px;"><strong>Terbilang:</strong> <em># <?= esc(terbilang($sNet)) ?> #</em></div>
+        <div style="margin-top:8px;"><strong>Terbilang:</strong> <em># <?= esc(terbilang($sNet)) ?> #</em></div>
 
-  <table style="width:100%; margin-top:24px; text-align:center; page-break-inside:avoid;">
-    <tr>
-      <td style="width:33%;">
-        Mengetahui / Menyetujui,<br><strong><?= esc($jabKepala) ?></strong><br><br><br><br>
-        <strong><u><?= esc($namaKepala) ?></u></strong><br>NIP. <?= esc($nipKepala) ?>
-      </td>
-      <td style="width:33%;">
-        Pejabat Pelaksana Teknis Kegiatan,<br><strong>PPTK</strong><br><br><br><br>
-        <strong><u><?= esc($header['nama_pptk'] ?: '-') ?></u></strong><br>NIP. <?= esc($header['nip_pptk'] ?: '-') ?>
-      </td>
-      <td style="width:33%;">
-        Banjarbaru, <?= tgl_indo($header['payment_date']) ?><br><strong><?= esc($jabBend) ?></strong><br><br><br><br>
-        <strong><u><?= esc($namaBend) ?></u></strong><br>NIP. <?= esc($nipBend) ?>
-      </td>
-    </tr>
-  </table>
+        <table style="width:100%; margin-top:24px; text-align:center; page-break-inside:avoid;">
+          <tr>
+            <td style="width:33%;">
+              Mengetahui / Menyetujui,<br><strong><?= esc($jabKepala) ?></strong><br><br><br><br>
+              <strong><u><?= esc($namaKepala) ?></u></strong><br>NIP. <?= esc($nipKepala) ?>
+            </td>
+            <td style="width:33%;">
+              Pejabat Pelaksana Teknis Kegiatan,<br><strong>PPTK</strong><br><br><br><br>
+              <strong><u><?= esc($header['nama_pptk'] ?: '-') ?></u></strong><br>NIP. <?= esc($header['nip_pptk'] ?: '-') ?>
+            </td>
+            <td style="width:33%;">
+              Banjarbaru, <?= tgl_indo($header['payment_date']) ?><br><strong><?= esc($jabBend) ?></strong><br><br><br><br>
+              <strong><u><?= esc($namaBend) ?></u></strong><br>NIP. <?= esc($nipBend) ?>
+            </td>
+          </tr>
+        </table>
+      </div>
+    <?php endforeach; ?>
+  <?php endif; ?>
 </body>
 </html>
 

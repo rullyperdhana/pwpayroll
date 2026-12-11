@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.27.0] - 2026-12-11
+
+### 🖨️ Cetak Daftar Gaji Pisah Halaman Otomatis per UPT + Pilihan Filter (Bulanan, Susulan, THR, Gaji-13)
+- **Helper Terpusat (`payroll_helper.php`, `ThrModel.php`, `Gaji13Model.php`)**: Menambahkan `prepare_print_daftar_groups()` dan `render_print_daftar_filter_bar()` serta melengkapi kolom `upt` dan `satker` pada `ThrModel::getDetails()` dan `Gaji13Model::getDetails()`.
+- **Default Pisah Halaman per UPT & Filter Interaktif (`payment/print_daftar.php`, `gaji_susulan/print_daftar.php`, `thr/print_daftar.php`, `gaji13/print_daftar.php`)**:
+  - Secara default, pratinjau & cetak Daftar Pembayaran otomatis dipisah per **UPT / Bidang** (*Induk SKPD* di urutan pertama, diikuti setiap UPT dengan nomor urut `1..N`, jumlah total, terbilang, kop surat, dan blok tanda tangan masing-masing halaman).
+  - Tersedia toolbar pilihan di bar atas pratinjau (tersembunyi saat print/PDF): **Mode Cetak** (*Pisah Halaman per UPT (Default)* vs *Gabungan Semua*), **Filter UPT**, **Filter Sumber Dana**, dan **Filter Jabatan**.
+
+---
+
 ## [v2.26.9] - 2026-12-10
 
 ### 📥 Ekspor CSV Lengkap Rincian By Name (Seluruh Pegawai Aktif) (`/perencanaan-anggaran`)

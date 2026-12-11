@@ -404,3 +404,224 @@ if (! function_exists('app_codename')) {
         return defined('APP_CODENAME') ? APP_CODENAME : 'Bumi Lambung Mangkurat';
     }
 }
+
+if (! function_exists('prepare_print_daftar_groups')) {
+    /**
+     * Saring & kelompokkan daftar detail pembayaran untuk halaman cetak daftar gaji.
+     * Default mode: 'per_upt' (pisah halaman otomatis per UPT/Bidang).
+     *
+     * @param list<array<string, mixed>> $details
+     * @param array<string, mixed>|null  $query
+     * @return array<string, mixed>
+     */
+    function prepare_print_daftar_groups(array $details, ?array $query = null): array
+    {
+        $q = $query ?? $_GET;
+
+        $mode = (string) ($q['mode'] ?? 'per_upt');
+        if (! in_array($mode, ['per_upt', 'gabungan'], true)) {
+            $mode = 'per_upt';
+        }
+        $filterUpt = trim((string) ($q['upt'] ?? ''));
+        $filterSd  = trim((string) ($q['sumber_dana'] ?? ''));
+        $filterJab = trim((string) ($q['jabatan'] ?? ''));
+
+        $hasInduk   = false;
+        $uptSet     = [];
+        $sdSet      = [];
+        $jabSet     = [];
+        $uniqueUpts = [];
+
+        foreach ($details as $d) {
+            $u  = trim((string) ($d['upt'] ?? ''));
+            $sd = strtoupper(trim((string) ($d['sumber_dana'] ?? '')));
+            $jb = trim((string) ($d['jabatan'] ?? ''));
+
+            if ($u === '') {
+                $hasInduk = true;
+                $uniqueUpts['__INDUK__'] = true;
+            } else {
+                $uptSet[$u] = $u;
+                $uniqueUpts['UPT::' . $u] = true;
+            }
+            if ($sd !== '') {
+                $sdSet[$sd] = $sd;
+            }
+            if ($jb !== '') {
+                $jabSet[$jb] = $jb;
+            }
+        }
+
+        $uptList = array_values($uptSet);
+        sort($uptList, SORT_NATURAL | SORT_FLAG_CASE);
+        $uptOptions = [];
+        if ($hasInduk) {
+            $uptOptions['__INDUK__'] = 'Induk SKPD (Tanpa UPT)';
+        }
+        foreach ($uptList as $uName) {
+            $uptOptions[$uName] = $uName;
+        }
+
+        $sdOptions = array_values($sdSet);
+        sort($sdOptions, SORT_STRING);
+
+        $jabatanOptions = array_values($jabSet);
+        sort($jabatanOptions, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $filtered = array_values(array_filter($details, static function (array $d) use ($filterUpt, $filterSd, $filterJab): bool {
+            $u  = trim((string) ($d['upt'] ?? ''));
+            $sd = trim((string) ($d['sumber_dana'] ?? ''));
+            $jb = trim((string) ($d['jabatan'] ?? ''));
+
+            if ($filterUpt === '__INDUK__' && $u !== '') {
+                return false;
+            }
+            if ($filterUpt !== '' && $filterUpt !== '__INDUK__' && $u !== $filterUpt) {
+                return false;
+            }
+            if ($filterSd !== '' && strcasecmp($sd, $filterSd) !== 0) {
+                return false;
+            }
+            if ($filterJab !== '' && $jb !== $filterJab) {
+                return false;
+            }
+            return true;
+        }));
+
+        $groups = [];
+        if (! empty($filtered)) {
+            if ($mode === 'per_upt') {
+                $buckets = [];
+                foreach ($filtered as $row) {
+                    $u   = trim((string) ($row['upt'] ?? ''));
+                    $key = $u === '' ? '__INDUK__' : $u;
+                    if (! isset($buckets[$key])) {
+                        $buckets[$key] = [
+                            'key'   => $key,
+                            'label' => $u === '' ? 'Induk SKPD (Tanpa UPT)' : $u,
+                            'rows'  => [],
+                        ];
+                    }
+                    $buckets[$key]['rows'][] = $row;
+                }
+                uksort($buckets, static function (string $a, string $b): int {
+                    if ($a === '__INDUK__' && $b !== '__INDUK__') {
+                        return -1;
+                    }
+                    if ($b === '__INDUK__' && $a !== '__INDUK__') {
+                        return 1;
+                    }
+                    return strnatcasecmp($a, $b);
+                });
+                $groups = array_values($buckets);
+            } else {
+                $parts = [];
+                if ($filterUpt === '__INDUK__') {
+                    $parts[] = 'Induk SKPD (Tanpa UPT)';
+                } elseif ($filterUpt !== '') {
+                    $parts[] = $filterUpt;
+                }
+                if ($filterSd !== '') {
+                    $parts[] = 'Sumber Dana ' . strtoupper($filterSd);
+                }
+                if ($filterJab !== '') {
+                    $parts[] = 'Jabatan ' . $filterJab;
+                }
+                $label    = ! empty($parts) ? implode(' · ', $parts) : 'Semua Unit / Gabungan';
+                $groups[] = [
+                    'key'   => 'ALL',
+                    'label' => $label,
+                    'rows'  => $filtered,
+                ];
+            }
+        }
+
+        return [
+            'mode'             => $mode,
+            'filter_upt'       => $filterUpt,
+            'filter_sd'        => $filterSd,
+            'filter_jabatan'   => $filterJab,
+            'upt_options'      => $uptOptions,
+            'sd_options'       => $sdOptions,
+            'jabatan_options'  => $jabatanOptions,
+            'total_all'        => count($details),
+            'total_filtered'   => count($filtered),
+            'groups'           => $groups,
+            'has_multiple_upt' => count($uniqueUpts) > 1,
+        ];
+    }
+}
+
+if (! function_exists('render_print_daftar_filter_bar')) {
+    /**
+     * Render toolbar filter pilihan cetak di dalam .print-bar (tersembunyi saat print/PDF).
+     *
+     * @param array<string, mixed> $prep Hasil prepare_print_daftar_groups()
+     */
+    function render_print_daftar_filter_bar(array $prep): string
+    {
+        $escape = static function ($v): string {
+            return function_exists('esc') ? esc($v) : htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        };
+
+        $actionUrl = strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?') ?: '';
+        $hasFilter = ($prep['mode'] !== 'per_upt')
+            || $prep['filter_upt'] !== ''
+            || $prep['filter_sd'] !== ''
+            || $prep['filter_jabatan'] !== '';
+
+        $selStyle = 'padding:5px 8px; border:1px solid #C7D2FE; border-radius:6px; background:#fff; color:#1E293B; font-size:12px; font-weight:600; max-width:210px;';
+
+        $html  = '<form method="get" action="' . $escape($actionUrl) . '" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; padding-top:8px; margin-top:8px; border-top:1px dashed #C7D2FE;">';
+
+        $html .= '<label style="font-size:11.5px; font-weight:700; color:#3730A3;">Mode:</label>';
+        $html .= '<select name="mode" onchange="this.form.submit()" style="' . $selStyle . '">';
+        $html .= '<option value="per_upt"' . ($prep['mode'] === 'per_upt' ? ' selected' : '') . '>Pisah Halaman per UPT (Default)</option>';
+        $html .= '<option value="gabungan"' . ($prep['mode'] === 'gabungan' ? ' selected' : '') . '>Gabungan Semua (1 Daftar)</option>';
+        $html .= '</select>';
+
+        $html .= '<label style="font-size:11.5px; font-weight:700; color:#3730A3;">UPT:</label>';
+        $html .= '<select name="upt" onchange="this.form.submit()" style="' . $selStyle . '">';
+        $html .= '<option value="">Semua UPT (' . count($prep['upt_options']) . ')</option>';
+        foreach ($prep['upt_options'] as $uVal => $uLabel) {
+            $sel = ((string) $prep['filter_upt'] === (string) $uVal) ? ' selected' : '';
+            $html .= '<option value="' . $escape($uVal) . '"' . $sel . '>' . $escape($uLabel) . '</option>';
+        }
+        $html .= '</select>';
+
+        if (! empty($prep['sd_options'])) {
+            $html .= '<label style="font-size:11.5px; font-weight:700; color:#3730A3;">Dana:</label>';
+            $html .= '<select name="sumber_dana" onchange="this.form.submit()" style="' . $selStyle . '">';
+            $html .= '<option value="">Semua</option>';
+            foreach ($prep['sd_options'] as $sdVal) {
+                $sel = (strcasecmp((string) $prep['filter_sd'], (string) $sdVal) === 0) ? ' selected' : '';
+                $html .= '<option value="' . $escape($sdVal) . '"' . $sel . '>' . $escape($sdVal) . '</option>';
+            }
+            $html .= '</select>';
+        }
+
+        if (! empty($prep['jabatan_options'])) {
+            $html .= '<label style="font-size:11.5px; font-weight:700; color:#3730A3;">Jabatan:</label>';
+            $html .= '<select name="jabatan" onchange="this.form.submit()" style="' . $selStyle . '">';
+            $html .= '<option value="">Semua Jabatan</option>';
+            foreach ($prep['jabatan_options'] as $jbVal) {
+                $sel = ((string) $prep['filter_jabatan'] === (string) $jbVal) ? ' selected' : '';
+                $html .= '<option value="' . $escape($jbVal) . '"' . $sel . '>' . $escape($jbVal) . '</option>';
+            }
+            $html .= '</select>';
+        }
+
+        $groupCount = count($prep['groups']);
+        $html .= '<span style="font-size:11.5px; color:#334155; font-weight:600; margin-left:auto;">';
+        $html .= 'Menampilkan <strong>' . (int) $prep['total_filtered'] . '</strong> dari ' . (int) $prep['total_all'] . ' pegawai &middot; <strong>' . $groupCount . '</strong> halaman/grup';
+        $html .= '</span>';
+
+        if ($hasFilter) {
+            $html .= '<a href="' . $escape($actionUrl) . '" style="padding:4px 10px; background:#fff; border:1px solid #C7D2FE; border-radius:6px; color:#4338CA; font-size:11.5px; font-weight:700; text-decoration:none;">Reset</a>';
+        }
+
+        $html .= '</form>';
+
+        return $html;
+    }
+}

@@ -181,7 +181,7 @@ class DashboardController extends BaseController
         }
 
         $pegModel    = new PegawaiModel();
-        $bupWarnings = $pegModel->getBupWarnings($year, $this->allowedSkpdIds, 100);
+        $bupWarnings = $pegModel->getBupWarnings($year, $this->allowedSkpdIds, 100, default_usia_bup($this->sysSettings));
 
         return $this->render('dashboard/index', [
             'title'           => 'Dashboard - PW-PAYROLL',

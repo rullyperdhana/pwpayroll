@@ -104,6 +104,7 @@ class SettingController extends BaseController
             'jkm_rate_pct',
             'active_fiscal_year',
             'lock_fiscal_year_skpd',
+            'default_usia_bup',
         ];
 
         $updated = [];
@@ -134,6 +135,9 @@ class SettingController extends BaseController
                     }
                 } elseif ($k === 'lock_fiscal_year_skpd') {
                     $clean = $clean === '1' ? '1' : '0';
+                } elseif ($k === 'default_usia_bup') {
+                    $bupVal = (int) $clean;
+                    $clean  = (string) (($bupVal >= 40 && $bupVal <= 75) ? $bupVal : 58);
                 }
                 $model->setVal($k, $clean);
                 $updated[$k] = $clean;

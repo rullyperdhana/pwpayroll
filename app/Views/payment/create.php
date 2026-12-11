@@ -171,6 +171,17 @@
       </div>
     </div>
 
+    <!-- Banner Peringatan Pegawai Melewati BUP (Terkunci Otomatis) -->
+    <div id="bupWarningBanner" style="display:none; margin-bottom:14px; padding:11px 14px; border-radius:var(--radius-sm); background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:0.82rem; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <i class="bi bi-person-x-fill"></i>
+        <strong>Perhatian BUP:</strong> Terdapat <strong id="bupBannerCount">0</strong> pegawai aktif yang telah memasuki/melewati Batas Usia Pensiun (TMT BUP) untuk periode ini dan <strong>dikunci otomatis</strong>.
+      </div>
+      <button type="button" class="btn btn-sm" style="background:#dc2626; color:#fff; border:none;" onclick="document.getElementById('bupBlockedModal').classList.add('show')">
+        <i class="bi bi-list-ul"></i> Lihat Daftar Pegawai BUP (<span id="bupBannerBtnCount">0</span>)
+      </button>
+    </div>
+
     <div class="table-responsive" style="max-height:540px; overflow-y:auto;">
       <table class="table" id="empTable">
         <thead style="position:sticky; top:0; z-index:5;">
@@ -248,6 +259,43 @@
     </div>
   </div>
 </div>
+
+<!-- Pop-Out Peringatan Pegawai Melewati BUP -->
+<div class="modal-backdrop" id="bupBlockedModal">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header" style="background:#fef2f2; border-bottom:1px solid #fecaca; color:#991b1b;">
+      <span style="display:flex; align-items:center; gap:8px; font-weight:700;">
+        <i class="bi bi-person-x-fill" style="font-size:1.1rem;"></i> Pegawai Melewati BUP Dikunci Otomatis
+      </span>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bupBlockedModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.86rem; color:var(--text); line-height:1.5; margin-bottom:12px;">
+        Sebanyak <strong id="bupModalCount" style="color:#dc2626;">0</strong> pegawai berikut telah memasuki/melewati <strong>Batas Usia Pensiun (BUP)</strong> pada periode gaji yang dipilih, sehingga <strong>diblokir otomatis</strong> dan tidak dapat dicentang untuk mencegah kelebihan bayar (TGR).
+      </div>
+      <div class="table-responsive" style="max-height:280px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
+        <table class="table" style="margin-bottom:0; font-size:0.8rem;">
+          <thead>
+            <tr>
+              <th>Nama Pegawai &amp; NIP</th>
+              <th>Tgl Lahir</th>
+              <th class="text-center">Usia BUP</th>
+              <th>TMT BUP</th>
+            </tr>
+          </thead>
+          <tbody id="bupBlockedTbody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:0.76rem; color:var(--text-3); margin-top:10px; line-height:1.45;">
+        Segera tetapkan status <strong>Pensiun/BUP</strong> &amp; unggah SK melalui menu <strong>Riwayat Mutasi &amp; BUP</strong>, atau sesuaikan angka <strong>Usia BUP</strong> di menu Edit Pegawai apabila pegawai termasuk jabatan fungsional (misal 60 tahun).
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <a href="<?= site_url('mutasi') ?>" class="btn btn-warning"><i class="bi bi-file-earmark-arrow-up"></i> Proses SK Pensiun / BUP</a>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('bupBlockedModal').classList.remove('show')"><i class="bi bi-check2"></i> Mengerti, Lanjutkan</button>
+    </div>
+  </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -267,6 +315,39 @@
 
   function fmtIDR(n) {
     return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+  }
+
+  function escHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderBupBlockedModal(bupList) {
+    var banner = document.getElementById('bupWarningBanner');
+    var tbBup  = document.getElementById('bupBlockedTbody');
+    var modal  = document.getElementById('bupBlockedModal');
+    if (!bupList || bupList.length === 0) {
+      if (banner) banner.style.display = 'none';
+      if (tbBup) tbBup.innerHTML = '';
+      return;
+    }
+    var cntText = bupList.length.toLocaleString('id-ID');
+    if (document.getElementById('bupBannerCount')) document.getElementById('bupBannerCount').textContent = cntText;
+    if (document.getElementById('bupBannerBtnCount')) document.getElementById('bupBannerBtnCount').textContent = cntText;
+    if (document.getElementById('bupModalCount')) document.getElementById('bupModalCount').textContent = cntText;
+    if (tbBup) {
+      var rowsHtml = '';
+      bupList.forEach(function (b) {
+        rowsHtml += '<tr>' +
+          '<td><div style="font-weight:700;">' + escHtml(b.nama) + '</div><div style="font-size:0.73rem; color:var(--text-3);">' + escHtml(b.nip) + '</div></td>' +
+          '<td>' + escHtml(b.tgl_lahir || '-') + '</td>' +
+          '<td class="text-center"><span class="badge badge-warning">' + escHtml(b.bup_age) + ' Thn</span></td>' +
+          '<td style="font-weight:700; color:#dc2626;">' + escHtml(b.tmt_bup_indo || b.tmt_bup || '-') + '</td>' +
+        '</tr>';
+      });
+      tbBup.innerHTML = rowsHtml;
+    }
+    if (banner) banner.style.display = 'flex';
+    if (modal) modal.classList.add('show');
   }
 
   function updateBudgetIndicator(grand) {
@@ -385,7 +466,7 @@
         document.getElementById('bgSisa').textContent = fmtIDR(curBudget.sisa);
 
         if (res.employees && res.employees.length > 0) {
-          var firstEmp = res.employees.find(function (x) { return !x.paid_in; }) || res.employees[0];
+          var firstEmp = res.employees.find(function (x) { return !x.paid_in && !x.bup_blocked; }) || res.employees[0];
           var pen = document.getElementById('f_penerima');
           var jab = document.getElementById('f_jab_penerima');
           if (!pen.value && firstEmp.nama) pen.value = firstEmp.nama;
@@ -397,14 +478,21 @@
           (res.hasPrevGroup ? ' (Otomatis mencentang kelompok pegawai bulan sebelumnya)' : '');
 
         var html = '';
+        var bupList = [];
         res.employees.forEach(function (e) {
-          var disabled = e.paid_in ? 'disabled' : '';
-          var checked  = (!e.paid_in && e.preselected) ? 'checked' : '';
-          var rowStyle = e.paid_in ? 'opacity:0.55; background:var(--field);' : '';
+          var isBup    = !!e.bup_blocked;
+          if (isBup) bupList.push(e);
+          var disabled = (e.paid_in || isBup) ? 'disabled' : '';
+          var checked  = (!e.paid_in && !isBup && e.preselected) ? 'checked' : '';
+          var rowStyle = isBup
+            ? 'background:#fef2f2; opacity:0.84;'
+            : (e.paid_in ? 'opacity:0.55; background:var(--field);' : '');
           var rekInfo  = e.no_rekening ? (' · Rek: ' + e.no_rekening) : ' · <span style="color:var(--warning);">Rek belum diisi</span>';
-          var statusCell = e.paid_in
-            ? '<span class="badge badge-warning" title="' + e.paid_in.replace(/"/g, '&quot;') + '">Sudah dibayar di RKA lain</span>'
-            : '<input type="text" name="emp_notes[' + e.id + ']" class="form-control" style="padding:5px 8px; font-size:0.78rem;" placeholder="Catatan...">';
+          var statusCell = isBup
+            ? '<button type="button" class="badge badge-danger" style="border:0; cursor:pointer; font-size:0.71rem;" onclick="document.getElementById(\'bupBlockedModal\').classList.add(\'show\')" title="Klik untuk melihat daftar pegawai BUP"><i class="bi bi-person-x-fill"></i> Terkunci BUP (TMT ' + escHtml(e.tmt_bup_indo || '-') + ')</button>'
+            : (e.paid_in
+                ? '<span class="badge badge-warning" title="' + e.paid_in.replace(/"/g, '&quot;') + '">Sudah dibayar di RKA lain</span>'
+                : '<input type="text" name="emp_notes[' + e.id + ']" class="form-control" style="padding:5px 8px; font-size:0.78rem;" placeholder="Catatan...">');
 
           var sdBadge  = (e.sumber_dana === 'BLUD')
             ? ' <span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
@@ -428,6 +516,7 @@
           cb.addEventListener('change', recalcAll);
         });
         recalcAll();
+        renderBupBlockedModal(bupList);
       });
   }
 

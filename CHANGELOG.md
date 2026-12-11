@@ -9,6 +9,19 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.28.0] - 2026-12-11
+
+### 🚫 Penyesuaian Batas Usia Pensiun (BUP) & Blokir Otomatis + Pop-Out Peringatan di Pembuatan Gaji
+- **Pengaturan Usia BUP Global & Per Pegawai (`settings/index.php`, `SettingController.php`, `pegawai/form.php`, `PegawaiController.php`, `PegawaiModel.php`)**:
+  - Menambahkan pengaturan **Usia BUP Default Sistem (Tahun)** pada tab **Kebijakan** (`/settings?tab=policy`, default `58`, rentang `40–75` tahun).
+  - Menambahkan input **Usia BUP (Tahun)** langsung di form tambah/edit pegawai ([pegawai/form.php](app/Views/pegawai/form.php)) agar pegawai jabatan fungsional tertentu (misal `60` tahun) dapat disesuaikan per orang tanpa mengganggu default sistem.
+  - Menyinkronkan perhitungan `getBupWarnings()` pada Dashboard & Riwayat Mutasi dengan pengaturan `default_usia_bup`.
+- **Blokir Otomatis Pegawai Melewati TMT BUP + Pop-Out Peringatan (`payroll_helper.php`, 4 Controller & 4 View Pembuatan Gaji)**:
+  - Menambahkan helper `default_usia_bup()` dan `evaluate_employee_bup()` (TMT BUP = tanggal 1 bulan berikutnya setelah ulang tahun ke-`usia_bup`).
+  - Pada pembuatan **Gaji Bulanan, Gaji Susulan, THR, dan Gaji-13**: pegawai aktif yang sudah memasuki/melewati TMT BUP pada periode gaji tersebut **otomatis dikunci di tabel** dengan badge **`Terkunci BUP (TMT ...)`**, memunculkan **pop-out `#bupBlockedModal`** berisi daftar nama, NIP, tanggal lahir, usia BUP, TMT BUP, dan tombol pintasan ke *Riwayat Mutasi & BUP*, serta ditolak di sisi server saat proses simpan.
+
+---
+
 ## [v2.27.1] - 2026-12-11
 
 ### 🚀 Optimasi Pembuatan Daftar Gaji Skala Ribuan Pegawai (Anti-Limit `max_input_vars` & `insertBatch`)

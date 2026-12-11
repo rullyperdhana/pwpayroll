@@ -139,9 +139,10 @@ class PegawaiModel extends Model
      * @param list<int>|null $allowedSkpdIds
      * @return list<array<string, mixed>>
      */
-    public function getBupWarnings(int $targetYear, ?array $allowedSkpdIds = null, int $limit = 60): array
+    public function getBupWarnings(int $targetYear, ?array $allowedSkpdIds = null, int $limit = 60, int $defaultBupAge = 58): array
     {
-        $params = [$targetYear];
+        $bupAgeSql = ($defaultBupAge >= 40 && $defaultBupAge <= 75) ? $defaultBupAge : 58;
+        $params    = [$targetYear];
         $skpdWhere = '';
         if (! empty($allowedSkpdIds)) {
             $placeholders = implode(',', array_fill(0, count($allowedSkpdIds), '?'));
@@ -154,15 +155,15 @@ class PegawaiModel extends Model
 
         $sql = "
             SELECT p.id, p.nip, p.nama, p.tgl_lahir, p.jabatan, p.idskpd, p.gapok,
-                   COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) AS bup_age,
-                   DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) YEAR) AS tgl_bup,
+                   COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), {$bupAgeSql}) AS bup_age,
+                   DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), {$bupAgeSql}) YEAR) AS tgl_bup,
                    s.nama_skpd
             FROM pegawai_pw p
             LEFT JOIN skpd s ON s.id_skpd = p.idskpd
             WHERE p.status_aktif = 'Aktif'
               AND p.tgl_lahir IS NOT NULL
               AND YEAR(p.tgl_lahir) > 1940
-              AND YEAR(DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), 58) YEAR)) <= ?
+              AND YEAR(DATE_ADD(p.tgl_lahir, INTERVAL COALESCE(NULLIF(CAST(p.usia_bup AS UNSIGNED), 0), {$bupAgeSql}) YEAR)) <= ?
               {$skpdWhere}
             ORDER BY tgl_bup ASC
             LIMIT ?

@@ -104,10 +104,12 @@ class ThrController extends BaseController
         )->getResultArray();
         $paidIds = array_map(static fn ($x) => (int) $x['employee_id'], $paidRows);
 
-        $pegawaiModel = new PegawaiModel();
-        $employees    = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
-        $employees    = array_values(array_filter($employees, fn ($e) => ($e['status_aktif'] ?? 'Aktif') === 'Aktif'));
-        $budget       = $rkaModel->getBudgetSummary($rkaId, $this->activeYear);
+        $pegawaiModel  = new PegawaiModel();
+        $employees     = $pegawaiModel->getBySkpd((int) $rka['skpd_id'], true);
+        $employees     = array_values(array_filter($employees, fn ($e) => ($e['status_aktif'] ?? 'Aktif') === 'Aktif'));
+        $budget        = $rkaModel->getBudgetSummary($rkaId, $this->activeYear);
+        $refMonth      = (int) ($this->sysSettings['thr_reference_month'] ?? date('n'));
+        $defaultBupAge = default_usia_bup($this->sysSettings);
 
         $result = [];
         foreach ($employees as $emp) {
@@ -117,20 +119,26 @@ class ThrController extends BaseController
             $bruto      = ($calcType === 'fix') ? $fixVal : round($gapok * ($bulanKerja / 12.0), 2);
             $pajak      = 0.0;
             $total      = $bruto - $pajak;
+            $bupInfo    = evaluate_employee_bup($emp, $this->activeYear, $refMonth, $defaultBupAge);
 
             $result[] = [
-                'id'          => $eid,
-                'nip'         => $emp['nip'],
-                'nama'        => $emp['nama'],
-                'jabatan'     => $emp['jabatan'],
-                'golru'       => $emp['golru'],
-                'no_rekening' => $emp['no_rekening'] ?? '',
-                'gapok'       => $gapok,
-                'bulan_kerja' => $bulanKerja,
-                'bruto'       => $bruto,
-                'pajak'       => $pajak,
-                'total'       => $total,
-                'alreadyPaid' => in_array($eid, $paidIds, true),
+                'id'           => $eid,
+                'nip'          => $emp['nip'],
+                'nama'         => $emp['nama'],
+                'jabatan'      => $emp['jabatan'],
+                'golru'        => $emp['golru'],
+                'no_rekening'  => $emp['no_rekening'] ?? '',
+                'gapok'        => $gapok,
+                'bulan_kerja'  => $bulanKerja,
+                'bruto'        => $bruto,
+                'pajak'        => $pajak,
+                'total'        => $total,
+                'alreadyPaid'  => in_array($eid, $paidIds, true),
+                'bup_blocked'  => $bupInfo['blocked'],
+                'bup_age'      => $bupInfo['bup_age'],
+                'tgl_lahir'    => $bupInfo['tgl_lahir'] ? tgl_indo($bupInfo['tgl_lahir']) : '-',
+                'tmt_bup'      => $bupInfo['tmt_bup'],
+                'tmt_bup_indo' => $bupInfo['tmt_bup_indo'],
             ];
         }
 
@@ -210,6 +218,27 @@ class ThrController extends BaseController
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
             return redirect()->back()->with('error', 'Gagal memproses daftar THR: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan dalam daftar THR: ' . implode(', ', $pensiunList));
+        }
+
+        // Proteksi Otomatis BUP: Blokir pegawai aktif yang sudah melewati TMT BUP
+        $payTs         = strtotime($paymentDate);
+        $checkYear     = $payTs ? (int) date('Y', $payTs) : $this->activeYear;
+        $checkMonth    = $payTs ? (int) date('n', $payTs) : (int) ($this->sysSettings['thr_reference_month'] ?? date('n'));
+        $defaultBupAge = default_usia_bup($this->sysSettings);
+        $activeCheck   = $db->table('pegawai_pw')
+            ->select('id, nip, nama, tgl_lahir, usia_bup')
+            ->whereIn('id', $selectedIntIds)
+            ->get()
+            ->getResultArray();
+        $bupBlockedList = [];
+        foreach ($activeCheck as $ac) {
+            $bupInfo = evaluate_employee_bup($ac, $checkYear, $checkMonth, $defaultBupAge);
+            if ($bupInfo['blocked']) {
+                $bupBlockedList[] = "{$ac['nama']} (NIP: {$ac['nip']} — BUP {$bupInfo['bup_age']} thn, TMT {$bupInfo['tmt_bup_indo']})";
+            }
+        }
+        if (! empty($bupBlockedList)) {
+            return redirect()->back()->with('error', 'Ditolak Otomatis (Melewati BUP): Terdapat pegawai yang sudah memasuki/melewati Batas Usia Pensiun: ' . implode(', ', $bupBlockedList));
         }
 
         $detailRows = [];

@@ -374,6 +374,21 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                 </div>
 
+                <!-- Kebijakan Batas Usia Pensiun (BUP) -->
+                <div class="card">
+                    <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-person-x"
+                            style="color:#DC2626;"></i> Kebijakan Batas Usia Pensiun (BUP)</h3>
+                    <?php $defBup = default_usia_bup($settings ?? []); ?>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Usia BUP Default Sistem (Tahun)</label>
+                        <input type="number" name="default_usia_bup" class="form-control" min="40" max="75"
+                            value="<?= (int) $defBup ?>" required>
+                        <div style="font-size:0.75rem; color:var(--text-3); margin-top:6px; line-height:1.45;">
+                            Berlaku bagi pegawai yang kolom <strong>Usia BUP</strong>-nya belum diisi khusus di Master Pegawai (umumnya <strong>58 tahun</strong>; jabatan fungsional/tertentu dapat diatur per pegawai di menu Edit Pegawai). Pegawai yang bulan pembayarannya sudah mencapai/melewati <strong>TMT BUP (tanggal 1 bulan berikutnya setelah ulang tahun BUP)</strong> otomatis diblokir dengan pop-out pada saat pembuatan daftar gaji.
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Parameter THR Keagamaan -->
                 <div class="card">
                     <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;"><i class="bi bi-stars"
@@ -2114,11 +2129,24 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.27.1 -->
+            <!-- Versi 2.28.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.27.1</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">11 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Pengaturan Usia BUP (Global &amp; Per Pegawai)</strong>: Menambahkan pengaturan <em>Usia BUP Default Sistem</em> di <code>/settings?tab=policy</code> serta input <em>Usia BUP (Tahun)</em> per pegawai di form Edit Pegawai.</li>
+                    <li><strong>Blokir Otomatis + Pop-Out Pegawai Melewati BUP</strong>: Pada pembuatan Gaji Bulanan, Gaji Susulan, THR, dan Gaji-13, pegawai aktif yang melewati TMT BUP (tanggal 1 bulan berikutnya) otomatis dikunci, memunculkan pop-out daftar rincian BUP beserta pintasan ke Riwayat Mutasi &amp; BUP, dan ditolak di server.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.27.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.27.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Performa Batch</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">11 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

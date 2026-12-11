@@ -132,6 +132,7 @@ class PaymentController extends BaseController
         $prevRkaEmpIds  = $paymentModel->getPreviousRkaEmployeeIds($rkaId);
         $repSetting     = $repModel->getBySkpd((int) $rka['skpd_id']);
         $budget         = $rkaModel->getBudgetSummary($rkaId, $year);
+        $defaultBupAge  = default_usia_bup($this->sysSettings);
 
         $result = [];
         foreach ($employees as $emp) {
@@ -143,26 +144,32 @@ class PaymentController extends BaseController
             $potongan  = (float) ($emp['potongan'] ?? 0);
             $bersih    = ($gapok + $tunjangan) - ($pajak + $iwp + $potongan);
 
+            $bupInfo     = evaluate_employee_bup($emp, $year, $month, $defaultBupAge);
             $paidIn      = $alreadyPaidMap[$eid] ?? null;
-            $preselected = ($paidIn === null) && (empty($prevRkaEmpIds) || in_array($eid, $prevRkaEmpIds, true));
+            $preselected = ! $bupInfo['blocked'] && ($paidIn === null) && (empty($prevRkaEmpIds) || in_array($eid, $prevRkaEmpIds, true));
 
             $result[] = [
-                'id'          => $eid,
-                'nip'         => $emp['nip'],
-                'nama'        => $emp['nama'],
-                'jabatan'     => $emp['jabatan'],
-                'golru'       => $emp['golru'],
-                'no_rekening' => $emp['no_rekening'] ?? '',
-                'status_ptkp' => $emp['status_ptkp'] ?? 'TK/0',
-                'sumber_dana' => $emp['sumber_dana'] ?? 'APBD',
-                'gapok'       => $gapok,
-                'tunjangan'   => $tunjangan,
-                'pajak'       => $pajak,
-                'iwp'         => $iwp,
-                'potongan'    => $potongan,
-                'total'       => $bersih,
-                'paid_in'     => $paidIn,
-                'preselected' => $preselected,
+                'id'           => $eid,
+                'nip'          => $emp['nip'],
+                'nama'         => $emp['nama'],
+                'jabatan'      => $emp['jabatan'],
+                'golru'        => $emp['golru'],
+                'no_rekening'  => $emp['no_rekening'] ?? '',
+                'status_ptkp'  => $emp['status_ptkp'] ?? 'TK/0',
+                'sumber_dana'  => $emp['sumber_dana'] ?? 'APBD',
+                'gapok'        => $gapok,
+                'tunjangan'    => $tunjangan,
+                'pajak'        => $pajak,
+                'iwp'          => $iwp,
+                'potongan'     => $potongan,
+                'total'        => $bersih,
+                'paid_in'      => $paidIn,
+                'preselected'  => $preselected,
+                'bup_blocked'  => $bupInfo['blocked'],
+                'bup_age'      => $bupInfo['bup_age'],
+                'tgl_lahir'    => $bupInfo['tgl_lahir'] ? tgl_indo($bupInfo['tgl_lahir']) : '-',
+                'tmt_bup'      => $bupInfo['tmt_bup'],
+                'tmt_bup_indo' => $bupInfo['tmt_bup_indo'],
             ];
         }
 
@@ -246,15 +253,27 @@ class PaymentController extends BaseController
 
         // Tarik nominal resmi langsung dari Master Pegawai (pegawai_pw) agar nominal tidak bisa diubah manual saat pembuatan gaji
         $empRows = $db->table('pegawai_pw')
-            ->select('id, gapok, tunjangan, pajak, iwp, potongan')
+            ->select('id, nip, nama, tgl_lahir, usia_bup, gapok, tunjangan, pajak, iwp, potongan')
             ->whereIn('id', $selectedIntIds)
             ->where('idskpd', (int) $rka['skpd_id'])
             ->where('status_aktif', 'Aktif')
             ->get()
             ->getResultArray();
-        $empMap = [];
+
+        $defaultBupAge  = default_usia_bup($this->sysSettings);
+        $bupBlockedList = [];
+        $empMap         = [];
         foreach ($empRows as $er) {
+            $bupInfo = evaluate_employee_bup($er, $year, $month, $defaultBupAge);
+            if ($bupInfo['blocked']) {
+                $bupBlockedList[] = "{$er['nama']} (NIP: {$er['nip']} — BUP {$bupInfo['bup_age']} thn, TMT {$bupInfo['tmt_bup_indo']})";
+                continue;
+            }
             $empMap[(int) $er['id']] = $er;
+        }
+
+        if (! empty($bupBlockedList)) {
+            return redirect()->back()->with('error', 'Ditolak Otomatis (Melewati BUP): Terdapat pegawai aktif yang sudah memasuki/melewati Batas Usia Pensiun pada periode ' . bulan_indo($month) . ' ' . $year . ': ' . implode(', ', $bupBlockedList));
         }
 
         $detailRows = [];

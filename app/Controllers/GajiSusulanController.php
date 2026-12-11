@@ -83,8 +83,19 @@ class GajiSusulanController extends BaseController
             ->orderBy('nama', 'ASC')
             ->findAll();
 
-        $paymentModel = new PaymentModel();
-        $alreadyPaid  = $paymentModel->getAlreadyPaidMap($skpdId, $periodeMonth, $periodeYear);
+        $paymentModel  = new PaymentModel();
+        $alreadyPaid   = $paymentModel->getAlreadyPaidMap($skpdId, $periodeMonth, $periodeYear);
+        $defaultBupAge = default_usia_bup($this->sysSettings);
+
+        foreach ($employees as &$emp) {
+            $bupInfo              = evaluate_employee_bup($emp, $periodeYear, $periodeMonth, $defaultBupAge);
+            $emp['bup_blocked']   = $bupInfo['blocked'];
+            $emp['bup_age']       = $bupInfo['bup_age'];
+            $emp['tgl_lahir_ind'] = $bupInfo['tgl_lahir'] ? tgl_indo($bupInfo['tgl_lahir']) : '-';
+            $emp['tmt_bup']       = $bupInfo['tmt_bup'];
+            $emp['tmt_bup_indo']  = $bupInfo['tmt_bup_indo'];
+        }
+        unset($emp);
 
         return $this->response->setJSON([
             'success'      => true,
@@ -143,6 +154,24 @@ class GajiSusulanController extends BaseController
                 $pensiunList[] = "{$be['nama']} (NIP: {$be['nip']} — Status: {$statusLabel})";
             }
             return redirect()->back()->with('error', 'Gagal memproses Gaji Susulan: Terdapat pegawai yang berstatus Pensiun / Tidak Aktif sehingga tidak dapat diikutsertakan: ' . implode(', ', $pensiunList));
+        }
+
+        // Proteksi Otomatis BUP: Blokir pegawai aktif yang sudah melewati TMT BUP pada periode gaji susulan
+        $defaultBupAge  = default_usia_bup($this->sysSettings);
+        $activeCheck    = $db->table('pegawai_pw')
+            ->select('id, nip, nama, tgl_lahir, usia_bup')
+            ->whereIn('id', $selectedIntIds)
+            ->get()
+            ->getResultArray();
+        $bupBlockedList = [];
+        foreach ($activeCheck as $ac) {
+            $bupInfo = evaluate_employee_bup($ac, $periodeYear, $periodeMonth, $defaultBupAge);
+            if ($bupInfo['blocked']) {
+                $bupBlockedList[] = "{$ac['nama']} (NIP: {$ac['nip']} — BUP {$bupInfo['bup_age']} thn, TMT {$bupInfo['tmt_bup_indo']})";
+            }
+        }
+        if (! empty($bupBlockedList)) {
+            return redirect()->back()->with('error', 'Ditolak Otomatis (Melewati BUP): Terdapat pegawai yang sudah memasuki/melewati Batas Usia Pensiun pada periode ' . bulan_indo($periodeMonth) . ' ' . $periodeYear . ': ' . implode(', ', $bupBlockedList));
         }
 
         // Proteksi Anti-Ganda: Maksimal 1x penerimaan gaji per bulan (cek Gaji Bulanan & Gaji Susulan pada periode yang sama)

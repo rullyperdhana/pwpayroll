@@ -338,12 +338,15 @@ class PegawaiController extends BaseController
             }
         }
 
+        $rawBup = (int) $this->request->getPost('usia_bup');
+
         $payload = [
             'idskpd'        => $idskpd,
             'nip'           => $nip,
             'nama'          => $nama,
             'tempat_lahir'  => trim((string) $this->request->getPost('tempat_lahir')),
             'tgl_lahir'     => $this->request->getPost('tgl_lahir') ?: null,
+            'usia_bup'      => ($rawBup >= 40 && $rawBup <= 75) ? $rawBup : null,
             'jk'            => $jkFinal,
             'status'        => trim((string) $this->request->getPost('status')) ?: 'PPPK Paruh Waktu',
             'agama'         => trim((string) $this->request->getPost('agama')),
@@ -678,7 +681,7 @@ class PegawaiController extends BaseController
         $pegModel    = new PegawaiModel();
         $search      = trim((string) $this->request->getGet('q')) ?: null;
 
-        $bupWarnings = $pegModel->getBupWarnings($this->activeYear, $this->allowedSkpdIds, 50);
+        $bupWarnings = $pegModel->getBupWarnings($this->activeYear, $this->allowedSkpdIds, 50, default_usia_bup($this->sysSettings));
 
         return $this->render('pegawai/mutasi', [
             'title'       => 'Mutasi & Status Keaktifan Pegawai',

@@ -226,7 +226,7 @@
       </div>
     </div>
 
-    <div class="grid-3">
+    <div class="grid-4">
       <div class="form-group">
         <label class="form-label">Tempat Lahir</label>
         <input type="text" name="tempat_lahir" class="form-control" value="<?= esc(old('tempat_lahir', $p['tempat_lahir'] ?? '')) ?>" placeholder="Kota/Kabupaten tempat lahir">
@@ -234,6 +234,12 @@
       <div class="form-group">
         <label class="form-label">Tanggal Lahir</label>
         <input type="date" name="tgl_lahir" id="f_tgl_lahir" class="form-control" value="<?= esc(old('tgl_lahir', $p['tgl_lahir'] ?? '')) ?>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Usia BUP (Tahun)</label>
+        <?php $sysBupDef = default_usia_bup($sysSettings ?? []); ?>
+        <input type="number" name="usia_bup" id="f_usia_bup" class="form-control" min="40" max="75" value="<?= esc(old('usia_bup', $p['usia_bup'] ?? '')) ?>" placeholder="Default <?= (int) $sysBupDef ?> thn">
+        <div style="font-size:0.71rem; color:var(--text-3); margin-top:3px;">Kosongkan untuk default sistem (<?= (int) $sysBupDef ?> thn); isi misal 60 jika jabatan fungsional.</div>
       </div>
       <div class="form-group">
         <label class="form-label">Jenis Kelamin</label>

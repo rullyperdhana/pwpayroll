@@ -625,3 +625,81 @@ if (! function_exists('render_print_daftar_filter_bar')) {
         return $html;
     }
 }
+
+if (! function_exists('default_usia_bup')) {
+    /**
+     * Ambil usia BUP default sistem (dibatasi 40..75 tahun, fallback 58).
+     */
+    function default_usia_bup(array $sysSettings): int
+    {
+        $age = (int) ($sysSettings['default_usia_bup'] ?? 58);
+        if ($age < 40 || $age > 75) {
+            return 58;
+        }
+        return $age;
+    }
+}
+
+if (! function_exists('evaluate_employee_bup')) {
+    /**
+     * Evaluasi apakah seorang pegawai telah melewati Batas Usia Pensiun (BUP)
+     * pada periode gaji tertentu (TMT BUP = tanggal 1 bulan berikutnya setelah ulang tahun BUP).
+     *
+     * @return array{
+     *   blocked: bool,
+     *   bup_age: int,
+     *   tgl_lahir: string|null,
+     *   tgl_bup: string|null,
+     *   tmt_bup: string|null,
+     *   tmt_bup_indo: string
+     * }
+     */
+    function evaluate_employee_bup(array $emp, int $targetYear, int $targetMonth, int $defaultBupAge = 58): array
+    {
+        $rawEmpBup = (int) ($emp['usia_bup'] ?? 0);
+        $bupAge    = ($rawEmpBup >= 40 && $rawEmpBup <= 75)
+            ? $rawEmpBup
+            : (($defaultBupAge >= 40 && $defaultBupAge <= 75) ? $defaultBupAge : 58);
+
+        $emptyResult = [
+            'blocked'      => false,
+            'bup_age'      => $bupAge,
+            'tgl_lahir'    => null,
+            'tgl_bup'      => null,
+            'tmt_bup'      => null,
+            'tmt_bup_indo' => '',
+        ];
+
+        $rawBirth = trim((string) ($emp['tgl_lahir'] ?? ''));
+        if ($rawBirth === '' || $rawBirth === '0000-00-00') {
+            return $emptyResult;
+        }
+
+        try {
+            $birth = new \DateTimeImmutable(substr($rawBirth, 0, 10));
+        } catch (\Throwable $e) {
+            return $emptyResult;
+        }
+
+        $birthYear = (int) $birth->format('Y');
+        if ($birthYear <= 1940) {
+            return $emptyResult;
+        }
+
+        $tglBup      = $birth->modify("+{$bupAge} years");
+        $tmtBup      = $tglBup->modify('first day of next month');
+        $safeMonth   = max(1, min(12, $targetMonth));
+        $periodStart = new \DateTimeImmutable(sprintf('%04d-%02d-01', $targetYear, $safeMonth));
+
+        $tmtStr = $tmtBup->format('Y-m-d');
+
+        return [
+            'blocked'      => $periodStart >= $tmtBup,
+            'bup_age'      => $bupAge,
+            'tgl_lahir'    => $birth->format('Y-m-d'),
+            'tgl_bup'      => $tglBup->format('Y-m-d'),
+            'tmt_bup'      => $tmtStr,
+            'tmt_bup_indo' => tgl_indo($tmtStr),
+        ];
+    }
+}

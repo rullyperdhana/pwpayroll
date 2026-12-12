@@ -9,6 +9,18 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.31.0] - 2026-12-12
+
+### 💼 Dukungan Verifikasi & Ceklist TPP PNS & TPP PPPK (`/verifikasi-sp2d`)
+- **Kategori Baru `TPP PNS` & `TPP PPPK` (`VerifikasiSp2dModel.php`, `VerifikasiSp2dController.php`)**:
+  - Menambahkan kolom `sys_bruto` & `usulan_bruto` (migrasi otomatis) serta tab filter kategori **TPP PNS** (`tpp_pns`) dan **TPP PPPK** (`tpp_pppk`).
+  - Mendukung 5 komponen standar TPP: **`JUM.PEG`**, **`NILAI SPM BRUTO TPP`**, **`IWP 1 %`**, **`PPH TPP`**, dan **`NETTO`**.
+- **Template Excel TPP Tunggal, Upload Massal & Input Satuan (`verifikasi-sp2d/template-tpp`, `verifikasi_sp2d/index.php`, `print.php`)**:
+  - Menambahkan tombol **Template TPP** (`.xlsx`) dengan dropdown `KATEGORI` (`TPP_PNS`, `TPP_PPPK`), seluruh SKPD PW-PAYROLL, dan 5 kolom header TPP.
+  - Modal ceklist Verifikator & modal Input Satuan Admin otomatis menyesuaikan tampilan kolom (`NILAI SPM BRUTO TPP`, `IWP 1 %`, `PPH TPP`, `NETTO`) untuk baris/kategori TPP, termasuk pada Ekspor CSV & Cetak Rekap A4 Landscape.
+
+---
+
 ## [v2.30.1] - 2026-12-12
 
 ### 📄 Template Excel Tunggal Nilai Dasar SP2D dengan Pilihan Kolom `KATEGORI`

@@ -20,11 +20,13 @@ class VerifikasiSp2dModel extends Model
         'year',
         'month',
         'sys_employees',
+        'sys_bruto',
         'sys_iwp1',
         'sys_iwp8',
         'sys_pph',
         'sys_amount',
         'usulan_employees',
+        'usulan_bruto',
         'usulan_iwp1',
         'usulan_iwp8',
         'usulan_pph',
@@ -74,11 +76,13 @@ class VerifikasiSp2dModel extends Model
                 `year` SMALLINT UNSIGNED NOT NULL,
                 `month` TINYINT UNSIGNED DEFAULT NULL,
                 `sys_employees` INT UNSIGNED NOT NULL DEFAULT 0,
+                `sys_bruto` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `sys_iwp1` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `sys_iwp8` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `sys_pph` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `sys_amount` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `usulan_employees` INT UNSIGNED DEFAULT NULL,
+                `usulan_bruto` DECIMAL(18,2) DEFAULT NULL,
                 `usulan_iwp1` DECIMAL(18,2) DEFAULT NULL,
                 `usulan_iwp8` DECIMAL(18,2) DEFAULT NULL,
                 `usulan_pph` DECIMAL(18,2) DEFAULT NULL,
@@ -115,10 +119,12 @@ class VerifikasiSp2dModel extends Model
             'kategori'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `kategori` VARCHAR(30) NOT NULL DEFAULT 'pppk_pw' AFTER `id`",
             'is_external'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `is_external` TINYINT(1) NOT NULL DEFAULT 0 AFTER `kategori`",
             'nama_unit_custom' => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `nama_unit_custom` VARCHAR(200) DEFAULT NULL AFTER `skpd_id`",
-            'sys_iwp1'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_iwp1` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_employees`",
+            'sys_bruto'        => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_bruto` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_employees`",
+            'sys_iwp1'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_iwp1` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_bruto`",
             'sys_iwp8'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_iwp8` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_iwp1`",
             'sys_pph'          => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_pph` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_iwp8`",
-            'usulan_iwp1'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_iwp1` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_employees`",
+            'usulan_bruto'     => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_bruto` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_employees`",
+            'usulan_iwp1'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_iwp1` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_bruto`",
             'usulan_iwp8'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_iwp8` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_iwp1`",
             'usulan_pph'       => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_pph` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_iwp8`",
         ];
@@ -151,7 +157,17 @@ class VerifikasiSp2dModel extends Model
             'pns'        => 'PNS',
             'pppk_penuh' => 'PPPK Penuh Waktu',
             'kd_wkd'     => 'KD & WKD',
+            'tpp_pns'    => 'TPP PNS',
+            'tpp_pppk'   => 'TPP PPPK',
         ];
+    }
+
+    /**
+     * Apakah kategori termasuk modul TPP (Tambahan Penghasilan Pegawai).
+     */
+    public static function isTppKategori(string $kategori): bool
+    {
+        return in_array($kategori, ['tpp_pns', 'tpp_pppk'], true);
     }
 
     /**
@@ -287,9 +303,11 @@ class VerifikasiSp2dModel extends Model
             }
 
             $namaSkpd = trim((string) ($row['nama_skpd'] ?: ($row['nama_unit_custom'] ?: 'Unit Eksternal')));
+            $kat      = (string) ($row['kategori'] ?? 'pns');
 
             return [
-                'kategori'            => (string) ($row['kategori'] ?? 'pns'),
+                'kategori'            => $kat,
+                'is_tpp'              => self::isTppKategori($kat) ? 1 : 0,
                 'is_external'         => 1,
                 'payment_type'        => $type,
                 'payment_id'          => $id,
@@ -297,11 +315,12 @@ class VerifikasiSp2dModel extends Model
                 'nama_skpd'           => $namaSkpd,
                 'sumber_dana'         => (string) ($row['sumber_dana'] ?? 'APBD'),
                 'kode_sub_giat'       => '-',
-                'nama_sub_giat'       => 'Data Nilai Dasar Aplikasi Lain (' . (self::kategoriLabelMap()[$row['kategori']] ?? strtoupper((string) $row['kategori'])) . ')',
+                'nama_sub_giat'       => 'Data Nilai Dasar Aplikasi Lain (' . (self::kategoriLabelMap()[$kat] ?? strtoupper($kat)) . ')',
                 'year'                => (int) $row['year'],
                 'month'               => (int) ($row['month'] ?? 0),
                 'payment_date'        => '',
                 'sys_employees'       => (int) ($row['sys_employees'] ?? 0),
+                'sys_bruto'           => (float) ($row['sys_bruto'] ?? 0),
                 'sys_iwp1'            => (float) ($row['sys_iwp1'] ?? 0),
                 'sys_iwp8'            => (float) ($row['sys_iwp8'] ?? 0),
                 'sys_pph'             => (float) ($row['sys_pph'] ?? 0),
@@ -777,6 +796,7 @@ class VerifikasiSp2dModel extends Model
 
             $items[] = [
                 'kategori'            => $kat,
+                'is_tpp'              => self::isTppKategori($kat) ? 1 : 0,
                 'is_external'         => 1,
                 'payment_type'        => (string) $er['payment_type'],
                 'jenis_gaji'          => $jns,
@@ -786,12 +806,13 @@ class VerifikasiSp2dModel extends Model
                 'nama_skpd'           => $nama,
                 'nama_unit_custom'    => (string) ($er['nama_unit_custom'] ?? ''),
                 'sumber_dana'         => (string) ($er['sumber_dana'] ?? 'APBD'),
-                'kode_sub_giat'       => 'Nilai Dasar',
+                'kode_sub_giat'       => self::isTppKategori($kat) ? 'Nilai Dasar TPP' : 'Nilai Dasar',
                 'nama_sub_giat'       => 'Data Aplikasi Lain (Upload/Input Admin)',
                 'year'                => (int) $er['year'],
                 'month'               => (int) ($er['month'] ?? 0),
                 'payment_date'        => '',
                 'sys_employees'       => (int) ($er['sys_employees'] ?? 0),
+                'sys_bruto'           => (float) ($er['sys_bruto'] ?? 0),
                 'sys_iwp1'            => (float) ($er['sys_iwp1'] ?? 0),
                 'sys_iwp8'            => (float) ($er['sys_iwp8'] ?? 0),
                 'sys_pph'             => (float) ($er['sys_pph'] ?? 0),
@@ -841,14 +862,30 @@ class VerifikasiSp2dModel extends Model
             $statusVerif = $v['status_verifikasi']
                 ?? (($it['workflow_status'] === 'sp2d' || $effNoSp2d !== '') ? 'sp2d_terbit' : 'belum_dicek');
 
+            $isTpp      = self::isTppKategori((string) $it['kategori']);
+            $sysBruto   = (float) ($it['sys_bruto'] ?? 0);
             $usulanEmp  = ($v && $v['usulan_employees'] !== null) ? (int) $v['usulan_employees'] : null;
+            $usulanBruto = ($v && isset($v['usulan_bruto']) && $v['usulan_bruto'] !== null) ? (float) $v['usulan_bruto'] : null;
             $usulanIwp1 = ($v && $v['usulan_iwp1'] !== null) ? (float) $v['usulan_iwp1'] : null;
             $usulanIwp8 = ($v && $v['usulan_iwp8'] !== null) ? (float) $v['usulan_iwp8'] : null;
             $usulanPph  = ($v && $v['usulan_pph'] !== null) ? (float) $v['usulan_pph'] : null;
             $usulanAmt  = ($v && $v['usulan_amount'] !== null) ? (float) $v['usulan_amount'] : null;
 
-            // Kompatibilitas 5 kolom vs 2 kolom (jika v2.29.0 hanya mengisi emp & netto)
-            if ($usulanEmp !== null && $usulanAmt !== null && $usulanIwp1 === null && $usulanIwp8 === null && $usulanPph === null) {
+            if ($isTpp) {
+                $isMatch = self::evaluateMatch5(
+                    (int) $it['sys_employees'],
+                    $sysBruto,
+                    (float) $it['sys_iwp1'],
+                    (float) $it['sys_pph'],
+                    (float) $it['sys_amount'],
+                    $usulanEmp,
+                    $usulanBruto,
+                    $usulanIwp1,
+                    $usulanPph,
+                    $usulanAmt
+                );
+            } elseif ($usulanEmp !== null && $usulanAmt !== null && $usulanIwp1 === null && $usulanIwp8 === null && $usulanPph === null) {
+                // Kompatibilitas 5 kolom vs 2 kolom (jika v2.29.0 hanya mengisi emp & netto)
                 $isMatch = ($usulanEmp === $it['sys_employees']) && (abs($usulanAmt - $it['sys_amount']) < 1.0);
             } else {
                 $isMatch = self::evaluateMatch5(
@@ -873,11 +910,24 @@ class VerifikasiSp2dModel extends Model
             $chkDiterima = (int) ($v['chk_berkas_diterima'] ?? 0);
             $chkDone     = $chkDicetak + $chkRekap + $chkSptjm + $chkRekening + $chkSesuai + $chkDiterima;
 
+            $tppTypeLabels = [
+                'gaji'    => 'TPP Bulanan',
+                'susulan' => 'TPP Susulan',
+                'thr'     => 'TPP THR',
+                'gaji13'  => 'TPP Ke-13',
+            ];
+            $resolvedTypeLabel = $isTpp
+                ? ($tppTypeLabels[$it['jenis_gaji']] ?? 'TPP')
+                : ($typeLabels[$it['jenis_gaji']] ?? strtoupper($it['jenis_gaji']));
+
             $row = array_merge($it, [
+                'is_tpp'              => $isTpp ? 1 : 0,
+                'sys_bruto'           => $sysBruto,
                 'kategori_label'      => $katLabels[$it['kategori']] ?? strtoupper($it['kategori']),
-                'type_label'          => $typeLabels[$it['jenis_gaji']] ?? strtoupper($it['jenis_gaji']),
+                'type_label'          => $resolvedTypeLabel,
                 'verif_id'            => $v ? (int) $v['id'] : null,
                 'usulan_employees'    => $usulanEmp,
+                'usulan_bruto'        => $usulanBruto,
                 'usulan_iwp1'         => $usulanIwp1,
                 'usulan_iwp8'         => $usulanIwp8,
                 'usulan_pph'          => $usulanPph,

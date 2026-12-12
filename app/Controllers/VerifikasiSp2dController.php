@@ -143,6 +143,93 @@ class VerifikasiSp2dController extends BaseController
     }
 
     /**
+     * Unduh Template Excel (.xlsx) tunggal untuk TPP (TPP_PNS & TPP_PPPK),
+     * berisi kolom KATEGORI, KODE_SKPD, NAMA_SKPD, serta 5 kolom TPP:
+     * JUM.PEG, NILAI SPM BRUTO TPP, IWP 1 %, PPH TPP, NETTO.
+     */
+    public function downloadTppTemplate()
+    {
+        if (! $this->isSuper) {
+            return redirect()->to('/verifikasi-sp2d')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat mengunduh template TPP.');
+        }
+
+        $db   = \Config\Database::connect();
+        $rows = $db->table('skpd')
+            ->select('kode_skpd, nama_skpd')
+            ->orderBy('kode_skpd', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $headers = ['KATEGORI', 'KODE_SKPD', 'NAMA_SKPD', 'JUM.PEG', 'NILAI SPM BRUTO TPP', 'IWP 1 %', 'PPH TPP', 'NETTO'];
+
+        $colName = static function (int $idx): string {
+            $s = '';
+            $n = $idx + 1;
+            while ($n > 0) {
+                $m = ($n - 1) % 26;
+                $s = chr(65 + $m) . $s;
+                $n = intdiv($n - $m, 26);
+            }
+            return $s;
+        };
+
+        $buildRowXml = static function (int $rNum, array $vals, array $numCols = []) use ($colName): string {
+            $xml = '<row r="' . $rNum . '">';
+            foreach ($vals as $i => $v) {
+                $ref = $colName($i) . $rNum;
+                if (in_array($i, $numCols, true) && is_numeric($v)) {
+                    $xml .= '<c r="' . $ref . '"><v>' . $v . '</v></c>';
+                } else {
+                    $xml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></is></c>';
+                }
+            }
+            return $xml . '</row>';
+        };
+
+        $rowsXml = $buildRowXml(1, $headers);
+        $rNum    = 2;
+        foreach (['TPP_PNS', 'TPP_PPPK'] as $katOpt) {
+            foreach ($rows as $s) {
+                $rowsXml .= $buildRowXml($rNum++, [
+                    $katOpt,
+                    (string) ($s['kode_skpd'] ?? ''),
+                    (string) ($s['nama_skpd'] ?? ''),
+                    0, 0, 0, 0, 0,
+                ], [3, 4, 5, 6, 7]);
+            }
+        }
+        $maxRow = max(2, $rNum - 1);
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetData>' . $rowsXml . '</sheetData>'
+            . '<dataValidations count="1">'
+            . '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="A2:A' . $maxRow . '">'
+            . '<formula1>"TPP_PNS,TPP_PPPK"</formula1>'
+            . '</dataValidation>'
+            . '</dataValidations>'
+            . '</worksheet>';
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'tpl_tpp_') . '.xlsx';
+        $zip = new ZipArchive();
+        $zip->open($tmpFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Nilai_Dasar_TPP" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        $bytes = (string) file_get_contents($tmpFile);
+        @unlink($tmpFile);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="Template_Nilai_Dasar_TPP_TA_' . $this->activeYear . '.xlsx"')
+            ->setBody($bytes);
+    }
+
+    /**
      * Upload Excel (.xlsx / .csv) Nilai Dasar oleh Admin (JUM.PEG, 1%, 8%, PPH, Netto).
      * Mendukung 1 file gabungan dengan kolom KATEGORI (PNS / PPPK / KD_WKD) maupun fallback kategori tunggal.
      */
@@ -157,7 +244,7 @@ class VerifikasiSp2dController extends BaseController
         $month     = (int) $this->request->getPost('month');
         $year      = $this->activeYear;
 
-        if (! in_array($formKat, ['auto', 'pns', 'pppk_penuh', 'kd_wkd'], true)) {
+        if (! in_array($formKat, ['auto', 'pns', 'pppk_penuh', 'kd_wkd', 'tpp_pns', 'tpp_pppk'], true)) {
             $formKat = 'auto';
         }
         if (! in_array($jenisGaji, ['gaji', 'susulan', 'thr', 'gaji13'], true)) {
@@ -212,7 +299,7 @@ class VerifikasiSp2dController extends BaseController
         $now         = date('Y-m-d H:i:s');
         $imported    = 0;
         $skipped     = 0;
-        $countsByKat = ['pns' => 0, 'pppk_penuh' => 0, 'kd_wkd' => 0];
+        $countsByKat = ['pns' => 0, 'pppk_penuh' => 0, 'kd_wkd' => 0, 'tpp_pns' => 0, 'tpp_pppk' => 0];
 
         foreach ($parsedRows as $row) {
             $rawKat  = trim((string) ($row['KATEGORI'] ?? $row['KAT'] ?? $row['JENISPEGAWAI'] ?? ''));
@@ -220,16 +307,17 @@ class VerifikasiSp2dController extends BaseController
             $rawNama = trim((string) ($row['NAMASKPD'] ?? $row['SKPD'] ?? $row['OPD'] ?? $row['UNITKERJA'] ?? ''));
 
             $empVal = $this->parseNumberCell($row['JUMPEG'] ?? $row['UMPEG'] ?? $row['JUMLAHPEGAWAI'] ?? $row['PEG'] ?? '');
-            $iwp1   = $this->parseNumberCell($row['1%'] ?? $row['IWP1%'] ?? $row['IWP1'] ?? $row['1'] ?? '');
+            $bruto  = $this->parseNumberCell($row['NILAISPMBRUTOTPP'] ?? $row['BRUTOTPP'] ?? $row['NILAIBRUTO'] ?? $row['BRUTO'] ?? '');
+            $iwp1   = $this->parseNumberCell($row['IWP1%'] ?? $row['1%'] ?? $row['IWP1'] ?? $row['1'] ?? '');
             $iwp8   = $this->parseNumberCell($row['8%'] ?? $row['IWP8%'] ?? $row['IWP8'] ?? $row['BPJS8%'] ?? $row['8'] ?? '');
-            $pph    = $this->parseNumberCell($row['PPH'] ?? $row['PPH21'] ?? $row['PAJAK'] ?? '');
+            $pph    = $this->parseNumberCell($row['PPHTPP'] ?? $row['PPH'] ?? $row['PPH21'] ?? $row['PAJAK'] ?? '');
             $netto  = $this->parseNumberCell($row['NETTO'] ?? $row['JUMLAHNETTO'] ?? $row['BERSIH'] ?? $row['TOTAL'] ?? '');
 
             // Lewati baris kosong atau seluruh nilai 0
             if ($rawNama === '' && $rawKode === '') {
                 continue;
             }
-            if ($empVal <= 0 && $iwp1 <= 0 && $iwp8 <= 0 && $pph <= 0 && $netto <= 0) {
+            if ($empVal <= 0 && $bruto <= 0 && $iwp1 <= 0 && $iwp8 <= 0 && $pph <= 0 && $netto <= 0) {
                 $skipped++;
                 continue;
             }
@@ -238,6 +326,13 @@ class VerifikasiSp2dController extends BaseController
             if ($rowKat === null) {
                 $skipped++;
                 continue;
+            }
+
+            $isTppRow = VerifikasiSp2dModel::isTppKategori($rowKat);
+            if ($isTppRow) {
+                $iwp8 = 0.0;
+            } else {
+                $bruto = 0.0;
             }
 
             $payType  = 'ext_' . $rowKat . '_' . $jenisGaji;
@@ -258,16 +353,16 @@ class VerifikasiSp2dController extends BaseController
             $sysEmp   = (int) round($empVal);
 
             if ($existing) {
-                $uEmp  = $existing['usulan_employees'] !== null ? (int) $existing['usulan_employees'] : null;
-                $uIwp1 = $existing['usulan_iwp1'] !== null ? (float) $existing['usulan_iwp1'] : null;
-                $uIwp8 = $existing['usulan_iwp8'] !== null ? (float) $existing['usulan_iwp8'] : null;
-                $uPph  = $existing['usulan_pph'] !== null ? (float) $existing['usulan_pph'] : null;
-                $uAmt  = $existing['usulan_amount'] !== null ? (float) $existing['usulan_amount'] : null;
+                $uEmp   = $existing['usulan_employees'] !== null ? (int) $existing['usulan_employees'] : null;
+                $uBruto = isset($existing['usulan_bruto']) && $existing['usulan_bruto'] !== null ? (float) $existing['usulan_bruto'] : null;
+                $uIwp1  = $existing['usulan_iwp1'] !== null ? (float) $existing['usulan_iwp1'] : null;
+                $uIwp8  = $existing['usulan_iwp8'] !== null ? (float) $existing['usulan_iwp8'] : null;
+                $uPph   = $existing['usulan_pph'] !== null ? (float) $existing['usulan_pph'] : null;
+                $uAmt   = $existing['usulan_amount'] !== null ? (float) $existing['usulan_amount'] : null;
 
-                $isMatch = VerifikasiSp2dModel::evaluateMatch5(
-                    $sysEmp, $iwp1, $iwp8, $pph, $netto,
-                    $uEmp, $uIwp1, $uIwp8, $uPph, $uAmt
-                );
+                $isMatch = $isTppRow
+                    ? VerifikasiSp2dModel::evaluateMatch5($sysEmp, $bruto, $iwp1, $pph, $netto, $uEmp, $uBruto, $uIwp1, $uPph, $uAmt)
+                    : VerifikasiSp2dModel::evaluateMatch5($sysEmp, $iwp1, $iwp8, $pph, $netto, $uEmp, $uIwp1, $uIwp8, $uPph, $uAmt);
 
                 $model->update((int) $existing['id'], [
                     'kategori'         => $rowKat,
@@ -275,6 +370,7 @@ class VerifikasiSp2dController extends BaseController
                     'skpd_id'          => $skpdId,
                     'nama_unit_custom' => $customName,
                     'sys_employees'    => $sysEmp,
+                    'sys_bruto'        => $bruto,
                     'sys_iwp1'         => $iwp1,
                     'sys_iwp8'         => $iwp8,
                     'sys_pph'          => $pph,
@@ -293,6 +389,7 @@ class VerifikasiSp2dController extends BaseController
                     'year'              => $year,
                     'month'             => $month,
                     'sys_employees'     => $sysEmp,
+                    'sys_bruto'         => $bruto,
                     'sys_iwp1'          => $iwp1,
                     'sys_iwp8'          => $iwp8,
                     'sys_pph'           => $pph,
@@ -349,7 +446,7 @@ class VerifikasiSp2dController extends BaseController
         $skpdId     = (int) $this->request->getPost('skpd_id');
         $customName = trim((string) $this->request->getPost('nama_unit_custom'));
 
-        if (! in_array($kategori, ['pns', 'pppk_penuh', 'kd_wkd'], true)) {
+        if (! in_array($kategori, ['pns', 'pppk_penuh', 'kd_wkd', 'tpp_pns', 'tpp_pppk'], true)) {
             return redirect()->to('/verifikasi-sp2d')->with('error', 'Kategori eksternal tidak valid.');
         }
         if (! in_array($jenisGaji, ['gaji', 'susulan', 'thr', 'gaji13'], true)) {
@@ -369,9 +466,11 @@ class VerifikasiSp2dController extends BaseController
             $customName = '';
         }
 
+        $isTpp    = VerifikasiSp2dModel::isTppKategori($kategori);
         $sysEmp   = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('sys_employees')));
+        $sysBruto = $isTpp ? ($this->parseRupiahNullable((string) $this->request->getPost('sys_bruto')) ?? 0.0) : 0.0;
         $sysIwp1  = $this->parseRupiahNullable((string) $this->request->getPost('sys_iwp1')) ?? 0.0;
-        $sysIwp8  = $this->parseRupiahNullable((string) $this->request->getPost('sys_iwp8')) ?? 0.0;
+        $sysIwp8  = $isTpp ? 0.0 : ($this->parseRupiahNullable((string) $this->request->getPost('sys_iwp8')) ?? 0.0);
         $sysPph   = $this->parseRupiahNullable((string) $this->request->getPost('sys_pph')) ?? 0.0;
         $sysNetto = $this->parseRupiahNullable((string) $this->request->getPost('sys_amount')) ?? 0.0;
 
@@ -394,16 +493,16 @@ class VerifikasiSp2dController extends BaseController
         }
 
         if ($existing) {
-            $uEmp  = $existing['usulan_employees'] !== null ? (int) $existing['usulan_employees'] : null;
-            $uIwp1 = $existing['usulan_iwp1'] !== null ? (float) $existing['usulan_iwp1'] : null;
-            $uIwp8 = $existing['usulan_iwp8'] !== null ? (float) $existing['usulan_iwp8'] : null;
-            $uPph  = $existing['usulan_pph'] !== null ? (float) $existing['usulan_pph'] : null;
-            $uAmt  = $existing['usulan_amount'] !== null ? (float) $existing['usulan_amount'] : null;
+            $uEmp   = $existing['usulan_employees'] !== null ? (int) $existing['usulan_employees'] : null;
+            $uBruto = isset($existing['usulan_bruto']) && $existing['usulan_bruto'] !== null ? (float) $existing['usulan_bruto'] : null;
+            $uIwp1  = $existing['usulan_iwp1'] !== null ? (float) $existing['usulan_iwp1'] : null;
+            $uIwp8  = $existing['usulan_iwp8'] !== null ? (float) $existing['usulan_iwp8'] : null;
+            $uPph   = $existing['usulan_pph'] !== null ? (float) $existing['usulan_pph'] : null;
+            $uAmt   = $existing['usulan_amount'] !== null ? (float) $existing['usulan_amount'] : null;
 
-            $isMatch = VerifikasiSp2dModel::evaluateMatch5(
-                $sysEmp, $sysIwp1, $sysIwp8, $sysPph, $sysNetto,
-                $uEmp, $uIwp1, $uIwp8, $uPph, $uAmt
-            );
+            $isMatch = $isTpp
+                ? VerifikasiSp2dModel::evaluateMatch5($sysEmp, $sysBruto, $sysIwp1, $sysPph, $sysNetto, $uEmp, $uBruto, $uIwp1, $uPph, $uAmt)
+                : VerifikasiSp2dModel::evaluateMatch5($sysEmp, $sysIwp1, $sysIwp8, $sysPph, $sysNetto, $uEmp, $uIwp1, $uIwp8, $uPph, $uAmt);
 
             $model->update((int) $existing['id'], [
                 'kategori'         => $kategori,
@@ -413,6 +512,7 @@ class VerifikasiSp2dController extends BaseController
                 'nama_unit_custom' => $customName !== '' ? $customName : null,
                 'month'            => $month,
                 'sys_employees'    => $sysEmp,
+                'sys_bruto'        => $sysBruto,
                 'sys_iwp1'         => $sysIwp1,
                 'sys_iwp8'         => $sysIwp8,
                 'sys_pph'          => $sysPph,
@@ -432,6 +532,7 @@ class VerifikasiSp2dController extends BaseController
                 'year'              => $year,
                 'month'             => $month,
                 'sys_employees'     => $sysEmp,
+                'sys_bruto'         => $sysBruto,
                 'sys_iwp1'          => $sysIwp1,
                 'sys_iwp8'          => $sysIwp8,
                 'sys_pph'           => $sysPph,
@@ -496,21 +597,35 @@ class VerifikasiSp2dController extends BaseController
             ? max(0, (int) preg_replace('/\D/', '', $rawUsulanEmp))
             : null;
 
-        $usulanIwp1 = $this->parseRupiahNullable((string) $this->request->getPost('usulan_iwp1'));
-        $usulanIwp8 = $this->parseRupiahNullable((string) $this->request->getPost('usulan_iwp8'));
-        $usulanPph  = $this->parseRupiahNullable((string) $this->request->getPost('usulan_pph'));
-        $usulanAmt  = $this->parseRupiahNullable((string) $this->request->getPost('usulan_amount'));
+        $usulanBruto = $this->parseRupiahNullable((string) $this->request->getPost('usulan_bruto'));
+        $usulanIwp1  = $this->parseRupiahNullable((string) $this->request->getPost('usulan_iwp1'));
+        $usulanIwp8  = $this->parseRupiahNullable((string) $this->request->getPost('usulan_iwp8'));
+        $usulanPph   = $this->parseRupiahNullable((string) $this->request->getPost('usulan_pph'));
+        $usulanAmt   = $this->parseRupiahNullable((string) $this->request->getPost('usulan_amount'));
 
-        $sysEmp  = (int) $target['sys_employees'];
-        $sysIwp1 = (float) ($target['sys_iwp1'] ?? 0);
-        $sysIwp8 = (float) ($target['sys_iwp8'] ?? 0);
-        $sysPph  = (float) ($target['sys_pph'] ?? 0);
-        $sysAmt  = (float) $target['sys_amount'];
+        $targetKat = (string) ($target['kategori'] ?? 'pppk_pw');
+        $isTpp     = VerifikasiSp2dModel::isTppKategori($targetKat);
 
-        $matchBool = VerifikasiSp2dModel::evaluateMatch5(
-            $sysEmp, $sysIwp1, $sysIwp8, $sysPph, $sysAmt,
-            $usulanEmp, $usulanIwp1, $usulanIwp8, $usulanPph, $usulanAmt
-        );
+        $sysEmp   = (int) $target['sys_employees'];
+        $sysBruto = (float) ($target['sys_bruto'] ?? 0);
+        $sysIwp1  = (float) ($target['sys_iwp1'] ?? 0);
+        $sysIwp8  = (float) ($target['sys_iwp8'] ?? 0);
+        $sysPph   = (float) ($target['sys_pph'] ?? 0);
+        $sysAmt   = (float) $target['sys_amount'];
+
+        if ($isTpp) {
+            $usulanIwp8 = 0.0;
+            $matchBool  = VerifikasiSp2dModel::evaluateMatch5(
+                $sysEmp, $sysBruto, $sysIwp1, $sysPph, $sysAmt,
+                $usulanEmp, $usulanBruto, $usulanIwp1, $usulanPph, $usulanAmt
+            );
+        } else {
+            $usulanBruto = null;
+            $matchBool   = VerifikasiSp2dModel::evaluateMatch5(
+                $sysEmp, $sysIwp1, $sysIwp8, $sysPph, $sysAmt,
+                $usulanEmp, $usulanIwp1, $usulanIwp8, $usulanPph, $usulanAmt
+            );
+        }
         $isMatch = $matchBool === null ? null : ($matchBool ? 1 : 0);
 
         $statusVerif   = trim((string) $this->request->getPost('status_verifikasi'));
@@ -539,11 +654,13 @@ class VerifikasiSp2dController extends BaseController
             'year'                => (int) $target['year'],
             'month'               => (int) $target['month'],
             'sys_employees'       => $sysEmp,
+            'sys_bruto'           => $sysBruto,
             'sys_iwp1'            => $sysIwp1,
             'sys_iwp8'            => $sysIwp8,
             'sys_pph'             => $sysPph,
             'sys_amount'          => $sysAmt,
             'usulan_employees'    => $usulanEmp,
+            'usulan_bruto'        => $usulanBruto,
             'usulan_iwp1'         => $usulanIwp1,
             'usulan_iwp8'         => $usulanIwp8,
             'usulan_pph'          => $usulanPph,
@@ -622,11 +739,13 @@ class VerifikasiSp2dController extends BaseController
             'SKPD / Unit Kerja',
             'Kode Sub-Kegiatan',
             'Acuan JUM.PEG',
+            'Acuan Bruto TPP',
             'Acuan 1%',
             'Acuan 8%',
             'Acuan PPH',
             'Acuan Netto',
             'Rekap SPM JUM.PEG',
+            'Rekap SPM Bruto TPP',
             'Rekap SPM 1%',
             'Rekap SPM 8%',
             'Rekap SPM PPH',
@@ -660,11 +779,13 @@ class VerifikasiSp2dController extends BaseController
                 $r['nama_skpd'],
                 $r['kode_sub_giat'],
                 $r['sys_employees'],
+                $fmtNum($r['sys_bruto'] ?? 0),
                 $fmtNum($r['sys_iwp1']),
                 $fmtNum($r['sys_iwp8']),
                 $fmtNum($r['sys_pph']),
                 $fmtNum($r['sys_amount']),
                 $r['usulan_employees'] !== null ? $r['usulan_employees'] : '',
+                $fmtNum($r['usulan_bruto'] ?? null),
                 $fmtNum($r['usulan_iwp1']),
                 $fmtNum($r['usulan_iwp8']),
                 $fmtNum($r['usulan_pph']),
@@ -933,6 +1054,12 @@ class VerifikasiSp2dController extends BaseController
     {
         $k = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($rawKat))) ?? '';
         if ($k !== '') {
+            if (str_contains($k, 'TPP') && (str_contains($k, 'PPPK') || str_contains($k, 'P3K'))) {
+                return 'tpp_pppk';
+            }
+            if (str_contains($k, 'TPP') && str_contains($k, 'PNS')) {
+                return 'tpp_pns';
+            }
             if (str_contains($k, 'KD') || str_contains($k, 'WKD') || str_contains($k, 'KEPALADAERAH')) {
                 return 'kd_wkd';
             }
@@ -944,7 +1071,7 @@ class VerifikasiSp2dController extends BaseController
             }
             return null;
         }
-        return in_array($fallback, ['pns', 'pppk_penuh', 'kd_wkd'], true) ? $fallback : null;
+        return in_array($fallback, ['pns', 'pppk_penuh', 'kd_wkd', 'tpp_pns', 'tpp_pppk'], true) ? $fallback : null;
     }
 
     private function normalizeSkpdName(string $name): string

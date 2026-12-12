@@ -42,7 +42,7 @@
 
   <div class="doc-title">
     REKAPITULASI MONITORING VERIFIKASI &amp; PENCOCOKAN REKAP SPM (5 KOLOM)<br>
-    PPPK PARUH WAKTU, PNS, PPPK PENUH WAKTU &amp; KD/WKD — PEMERINTAH PROVINSI KALIMANTAN SELATAN
+    GAJI (PPPK-PW, PNS, PPPK PENUH, KD/WKD) &amp; TPP (PNS, PPPK) — PEMPROV KALSEL
   </div>
   <div class="doc-sub">PERIODE: <?= esc(strtoupper($periodeLabel)) ?></div>
 
@@ -63,8 +63,8 @@
         <th style="width:24px;">No</th>
         <th>Kategori &amp; SKPD / Unit Kerja</th>
         <th>Jenis &amp; Periode</th>
-        <th>Acuan / Sistem<br>(JUM.PEG | 1% | 8% | PPH | Netto)</th>
-        <th>Rekap SPM Verifikator<br>(JUM.PEG | 1% | 8% | PPH | Netto)</th>
+        <th>Acuan / Sistem<br>(5 Kolom Komponen)</th>
+        <th>Rekap SPM Verifikator<br>(5 Kolom Komponen)</th>
         <th>Cocok</th>
         <th>Dicetak / Diterima</th>
         <th>Status &amp; No. SP2D</th>
@@ -78,7 +78,8 @@
         <?php foreach ($rows as $i => $r):
           $stLabel  = $statusMeta[$r['status_verifikasi']]['label'] ?? $r['status_verifikasi'];
           $matchLbl = $r['is_match_system'] === null ? '-' : ($r['is_match_system'] ? 'COCOK' : 'SELISIH');
-          $hasSpm   = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || $r['usulan_iwp1'] !== null);
+          $isTppRow = ! empty($r['is_tpp']);
+          $hasSpm   = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || ($r['usulan_bruto'] ?? null) !== null || $r['usulan_iwp1'] !== null);
         ?>
         <tr>
           <td class="ctr"><?= $i + 1 ?></td>
@@ -86,12 +87,20 @@
           <td><?= esc($r['type_label']) ?><br><?= $r['month'] > 0 ? esc(bulan_indo($r['month'])) . ' ' : '' ?><?= (int) $r['year'] ?></td>
           <td class="num">
             <?= (int) $r['sys_employees'] ?> org · <strong><?= rupiah((float) $r['sys_amount']) ?></strong><br>
-            1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> | 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> | PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+            <?php if ($isTppRow): ?>
+              Bruto: <?= number_format((float) ($r['sys_bruto'] ?? 0), 0, ',', '.') ?> | IWP 1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> | PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+            <?php else: ?>
+              1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> | 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> | PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+            <?php endif; ?>
           </td>
           <td class="num">
             <?php if ($hasSpm): ?>
               <?= (int) ($r['usulan_employees'] ?? 0) ?> org · <strong><?= rupiah((float) ($r['usulan_amount'] ?? 0)) ?></strong><br>
-              1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> | 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> | PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+              <?php if ($isTppRow): ?>
+                Bruto: <?= number_format((float) ($r['usulan_bruto'] ?? 0), 0, ',', '.') ?> | IWP 1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> | PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+              <?php else: ?>
+                1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> | 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> | PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+              <?php endif; ?>
             <?php else: ?>
               -
             <?php endif; ?>

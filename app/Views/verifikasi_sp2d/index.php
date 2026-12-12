@@ -19,12 +19,15 @@
 <div class="page-header">
   <div>
     <h1 class="page-title"><i class="bi bi-clipboard2-check-fill" style="color:var(--accent);"></i> Verifikasi &amp; Monitoring Berkas SP2D (TA <?= (int) $activeYear ?>)</h1>
-    <p class="page-desc">Monitoring berkas usulan &amp; pencocokan 5 kolom Rekap SPM (<code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>) untuk PPPK-PW, PNS, PPPK Penuh &amp; KD/WKD</p>
+    <p class="page-desc">Monitoring berkas usulan &amp; pencocokan 5 kolom Rekap SPM (Gaji &amp; TPP) untuk PPPK-PW, PNS, PPPK Penuh, KD/WKD, TPP PNS &amp; TPP PPPK</p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <?php if (! empty($isAdminBaseline)): ?>
-      <a href="<?= site_url('verifikasi-sp2d/template') ?>" class="btn btn-secondary" title="Unduh Template Excel SKPD PW-PAYROLL (JUM.PEG, 1%, 8%, PPH, Netto)">
-        <i class="bi bi-file-earmark-excel"></i> Template Excel
+      <a href="<?= site_url('verifikasi-sp2d/template') ?>" class="btn btn-secondary" title="Unduh Template Excel Gaji (PNS / PPPK / KD_WKD)">
+        <i class="bi bi-file-earmark-excel"></i> Template Gaji
+      </a>
+      <a href="<?= site_url('verifikasi-sp2d/template-tpp') ?>" class="btn btn-secondary" style="border-color:#8b5cf6; color:#7c3aed;" title="Unduh Template Excel TPP (TPP_PNS &amp; TPP_PPPK)">
+        <i class="bi bi-file-earmark-excel"></i> Template TPP
       </a>
       <button type="button" class="btn btn-primary" onclick="document.getElementById('importBaselineModal').classList.add('show')">
         <i class="bi bi-cloud-upload"></i> Upload Nilai Dasar
@@ -203,17 +206,21 @@
                 'pns'        => 'background:#0284c718; color:#0369a1; border:1px solid #0284c735;',
                 'pppk_penuh' => 'background:#05966918; color:#047857; border:1px solid #05966935;',
                 'kd_wkd'     => 'background:#d9770618; color:#b45309; border:1px solid #d9770635;',
+                'tpp_pns'    => 'background:#7c3aed18; color:#6d28d9; border:1px solid #7c3aed35;',
+                'tpp_pppk'   => 'background:#db277718; color:#be185d; border:1px solid #db277735;',
                 default      => 'background:#696cff18; color:#4f46e5; border:1px solid #696cff35;',
             };
             $sdBadge = ($r['sumber_dana'] === 'BLUD')
               ? '<span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
               : '<span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem;">APBD</span>';
 
-            $hasRekapSpm = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || $r['usulan_iwp1'] !== null || $r['usulan_iwp8'] !== null || $r['usulan_pph'] !== null);
+            $isTppRow    = ! empty($r['is_tpp']);
+            $hasRekapSpm = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || ($r['usulan_bruto'] ?? null) !== null || $r['usulan_iwp1'] !== null || $r['usulan_iwp8'] !== null || $r['usulan_pph'] !== null);
 
             $modalPayload = [
                 'kategori'            => $r['kategori'],
                 'kategori_label'      => $r['kategori_label'],
+                'is_tpp'              => $isTppRow ? 1 : 0,
                 'is_external'         => $r['is_external'],
                 'payment_type'        => $r['payment_type'],
                 'payment_id'          => $r['payment_id'],
@@ -223,11 +230,13 @@
                 'nama_sub_giat'       => $r['nama_sub_giat'],
                 'periode'             => ($r['month'] > 0 ? bulan_indo($r['month']) . ' ' : '') . $r['year'],
                 'sys_employees'       => $r['sys_employees'],
+                'sys_bruto'           => $r['sys_bruto'] ?? 0,
                 'sys_iwp1'            => $r['sys_iwp1'],
                 'sys_iwp8'            => $r['sys_iwp8'],
                 'sys_pph'             => $r['sys_pph'],
                 'sys_amount'          => $r['sys_amount'],
                 'usulan_employees'    => $r['usulan_employees'],
+                'usulan_bruto'        => $r['usulan_bruto'] ?? null,
                 'usulan_iwp1'         => $r['usulan_iwp1'],
                 'usulan_iwp8'         => $r['usulan_iwp8'],
                 'usulan_pph'          => $r['usulan_pph'],
@@ -254,6 +263,7 @@
                 'skpd_id'          => $r['skpd_id'],
                 'nama_unit_custom' => $r['nama_unit_custom'] ?? $r['nama_skpd'],
                 'sys_employees'    => $r['sys_employees'],
+                'sys_bruto'        => $r['sys_bruto'] ?? 0,
                 'sys_iwp1'         => $r['sys_iwp1'],
                 'sys_iwp8'         => $r['sys_iwp8'],
                 'sys_pph'          => $r['sys_pph'],
@@ -285,7 +295,11 @@
               <div style="font-weight:700;"><?= rupiah((float) $r['sys_amount']) ?></div>
               <div style="font-size:0.73rem; color:var(--text-2); font-weight:600;">JUM.PEG: <?= number_format((int) $r['sys_employees'], 0, ',', '.') ?></div>
               <div style="font-size:0.69rem; color:var(--text-3);">
-                1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> · PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+                <?php if ($isTppRow): ?>
+                  Bruto: <?= number_format((float) ($r['sys_bruto'] ?? 0), 0, ',', '.') ?> · IWP 1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+                <?php else: ?>
+                  1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> · PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+                <?php endif; ?>
               </div>
             </td>
             <td class="text-right" style="white-space:nowrap;">
@@ -297,7 +311,11 @@
                   JUM.PEG: <?= number_format((int) ($r['usulan_employees'] ?? 0), 0, ',', '.') ?>
                 </div>
                 <div style="font-size:0.69rem; color:var(--text-3);">
-                  1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> · PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+                  <?php if ($isTppRow): ?>
+                    Bruto: <?= number_format((float) ($r['usulan_bruto'] ?? 0), 0, ',', '.') ?> · IWP 1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+                  <?php else: ?>
+                    1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> · PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+                  <?php endif; ?>
                 </div>
                 <?php if ($r['is_match_system']): ?>
                   <span class="badge badge-success" style="font-size:0.66rem; margin-top:2px;"><i class="bi bi-check-circle-fill"></i> COCOK (5/5)</span>
@@ -434,20 +452,26 @@
                   <td><input type="number" name="usulan_employees" id="vm_usulan_emp" class="form-control" min="0" placeholder="Jumlah pegawai pada SPM"></td>
                   <td class="text-center" id="vm_diff_emp">-</td>
                 </tr>
-                <tr>
-                  <td><strong>IWP 1%</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
-                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_iwp1_lbl">Rp 0</td>
-                  <td><input type="text" inputmode="numeric" name="usulan_iwp1" id="vm_usulan_iwp1" class="form-control rupiah-input" placeholder="Nilai 1% pada SPM"></td>
-                  <td class="text-center" id="vm_diff_iwp1">-</td>
+                <tr id="vm_row_bruto" style="display:none;">
+                  <td><strong>NILAI SPM BRUTO TPP</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_bruto_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_bruto" id="vm_usulan_bruto" class="form-control rupiah-input" placeholder="Nilai SPM Bruto TPP"></td>
+                  <td class="text-center" id="vm_diff_bruto">-</td>
                 </tr>
                 <tr>
+                  <td><strong id="vm_lbl_iwp1">IWP 1%</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_iwp1_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_iwp1" id="vm_usulan_iwp1" class="form-control rupiah-input" placeholder="Nilai IWP 1% pada SPM"></td>
+                  <td class="text-center" id="vm_diff_iwp1">-</td>
+                </tr>
+                <tr id="vm_row_iwp8">
                   <td><strong>BPJS 8%</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
                   <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_iwp8_lbl">Rp 0</td>
                   <td><input type="text" inputmode="numeric" name="usulan_iwp8" id="vm_usulan_iwp8" class="form-control rupiah-input" placeholder="Nilai 8% pada SPM (0 bila PPPK-PW)"></td>
                   <td class="text-center" id="vm_diff_iwp8">-</td>
                 </tr>
                 <tr>
-                  <td><strong>PPH</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td><strong id="vm_lbl_pph">PPH</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
                   <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_pph_lbl">Rp 0</td>
                   <td><input type="text" inputmode="numeric" name="usulan_pph" id="vm_usulan_pph" class="form-control rupiah-input" placeholder="Nilai PPH pada SPM"></td>
                   <td class="text-center" id="vm_diff_pph">-</td>
@@ -567,17 +591,19 @@
       <div class="modal-body">
         <div class="alert alert-info" style="font-size:0.79rem; margin-bottom:14px;">
           <i class="bi bi-info-circle-fill"></i>
-          <span>Gunakan <strong>1 file</strong> <a href="<?= site_url('verifikasi-sp2d/template') ?>" style="font-weight:700; text-decoration:underline;">Template Excel SKPD PW-PAYROLL</a> yang sudah berisi kolom pilihan <code>KATEGORI</code> (<code>PNS</code> / <code>PPPK</code> / <code>KD_WKD</code>), <code>KODE_SKPD</code>, <code>NAMA_SKPD</code>, <code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>. Baris bernilai 0 otomatis dilewati.</span>
+          <span>Pilih 1 file <a href="<?= site_url('verifikasi-sp2d/template') ?>" style="font-weight:700; text-decoration:underline;">Template Excel Gaji</a> (<code>PNS / PPPK / KD_WKD</code>) atau <a href="<?= site_url('verifikasi-sp2d/template-tpp') ?>" style="font-weight:700; text-decoration:underline;">Template Excel TPP</a> (<code>TPP_PNS / TPP_PPPK</code>: <code>JUM.PEG</code>, <code>NILAI SPM BRUTO TPP</code>, <code>IWP 1 %</code>, <code>PPH TPP</code>, <code>NETTO</code>). Baris bernilai 0 dilewati.</span>
         </div>
 
         <div class="grid-3" style="gap:10px;">
           <div class="form-group">
             <label class="form-label">Kategori</label>
             <select name="kategori" class="form-select" required>
-              <option value="auto" selected>Otomatis dari Kolom KATEGORI di Excel (PNS / PPPK / KD_WKD)</option>
-              <option value="pns">PNS (Semua baris di file ini PNS)</option>
+              <option value="auto" selected>Otomatis dari Kolom KATEGORI di Excel (Gaji / TPP)</option>
+              <option value="pns">PNS (Semua baris PNS)</option>
               <option value="pppk_penuh">PPPK Penuh Waktu (Semua baris PPPK)</option>
-              <option value="kd_wkd">KD &amp; WKD (Semua baris KD &amp; WKD)</option>
+              <option value="kd_wkd">KD &amp; WKD</option>
+              <option value="tpp_pns">TPP PNS (Semua baris TPP PNS)</option>
+              <option value="tpp_pppk">TPP PPPK (Semua baris TPP PPPK)</option>
             </select>
           </div>
           <div class="form-group">
@@ -632,6 +658,8 @@
               <option value="pns">PNS</option>
               <option value="pppk_penuh">PPPK Penuh Waktu</option>
               <option value="kd_wkd">KD &amp; WKD</option>
+              <option value="tpp_pns">TPP PNS</option>
+              <option value="tpp_pppk">TPP PPPK</option>
             </select>
           </div>
           <div class="form-group">
@@ -672,11 +700,15 @@
             <label class="form-label">JUM.PEG (Orang) <span style="color:var(--error);">*</span></label>
             <input type="number" name="sys_employees" id="bm_emp" class="form-control" min="0" required value="0">
           </div>
-          <div class="form-group">
-            <label class="form-label">1% (Rp)</label>
-            <input type="text" inputmode="numeric" name="sys_iwp1" id="bm_iwp1" class="form-control rupiah-input" value="0">
+          <div class="form-group" id="bm_bruto_wrap" style="display:none;">
+            <label class="form-label">NILAI SPM BRUTO TPP (Rp)</label>
+            <input type="text" inputmode="numeric" name="sys_bruto" id="bm_bruto" class="form-control rupiah-input" value="0">
           </div>
           <div class="form-group">
+            <label class="form-label" id="bm_lbl_iwp1">1% (Rp)</label>
+            <input type="text" inputmode="numeric" name="sys_iwp1" id="bm_iwp1" class="form-control rupiah-input" value="0">
+          </div>
+          <div class="form-group" id="bm_iwp8_wrap">
             <label class="form-label">8% (Rp)</label>
             <input type="text" inputmode="numeric" name="sys_iwp8" id="bm_iwp8" class="form-control rupiah-input" value="0">
           </div>
@@ -684,11 +716,11 @@
 
         <div class="grid-2" style="gap:10px;">
           <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">PPH (Rp)</label>
+            <label class="form-label" id="bm_lbl_pph">PPH (Rp)</label>
             <input type="text" inputmode="numeric" name="sys_pph" id="bm_pph" class="form-control rupiah-input" value="0">
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Netto (Rp) <span style="color:var(--error);">*</span></label>
+            <label class="form-label">NETTO (Rp) <span style="color:var(--error);">*</span></label>
             <input type="text" inputmode="numeric" name="sys_amount" id="bm_amt" class="form-control rupiah-input" required value="0">
           </div>
         </div>
@@ -706,7 +738,7 @@
 <?= $this->section('scripts') ?>
 <script>
 (function () {
-  var curSys = { emp: 0, iwp1: 0, iwp8: 0, pph: 0, amt: 0 };
+  var curSys = { isTpp: false, emp: 0, bruto: 0, iwp1: 0, iwp8: 0, pph: 0, amt: 0 };
 
   function fmtIDR(n) {
     return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
@@ -738,45 +770,54 @@
   }
 
   function updateMatchIndicator() {
-    var ind   = document.getElementById('vm_match_indicator');
-    var empV  = parseNum(document.getElementById('vm_usulan_emp'));
-    var iwp1V = parseNum(document.getElementById('vm_usulan_iwp1'));
-    var iwp8V = parseNum(document.getElementById('vm_usulan_iwp8'));
-    var pphV  = parseNum(document.getElementById('vm_usulan_pph'));
-    var amtV  = parseNum(document.getElementById('vm_usulan_amt'));
+    var ind    = document.getElementById('vm_match_indicator');
+    var empV   = parseNum(document.getElementById('vm_usulan_emp'));
+    var brutoV = curSys.isTpp ? parseNum(document.getElementById('vm_usulan_bruto')) : null;
+    var iwp1V  = parseNum(document.getElementById('vm_usulan_iwp1'));
+    var iwp8V  = curSys.isTpp ? null : parseNum(document.getElementById('vm_usulan_iwp8'));
+    var pphV   = parseNum(document.getElementById('vm_usulan_pph'));
+    var amtV   = parseNum(document.getElementById('vm_usulan_amt'));
 
-    var dEmp  = empV  !== null ? (Math.round(empV) - curSys.emp) : null;
-    var dIwp1 = iwp1V !== null ? (iwp1V - curSys.iwp1) : null;
-    var dIwp8 = iwp8V !== null ? (iwp8V - curSys.iwp8) : null;
-    var dPph  = pphV  !== null ? (pphV - curSys.pph) : null;
-    var dAmt  = amtV  !== null ? (amtV - curSys.amt) : null;
+    var dEmp   = empV   !== null ? (Math.round(empV) - curSys.emp) : null;
+    var dBruto = brutoV !== null ? (brutoV - curSys.bruto) : null;
+    var dIwp1  = iwp1V  !== null ? (iwp1V - curSys.iwp1) : null;
+    var dIwp8  = iwp8V  !== null ? (iwp8V - curSys.iwp8) : null;
+    var dPph   = pphV   !== null ? (pphV - curSys.pph) : null;
+    var dAmt   = amtV   !== null ? (amtV - curSys.amt) : null;
 
     setDiffCell('vm_diff_emp', dEmp, false);
+    setDiffCell('vm_diff_bruto', dBruto, true);
     setDiffCell('vm_diff_iwp1', dIwp1, true);
     setDiffCell('vm_diff_iwp8', dIwp8, true);
     setDiffCell('vm_diff_pph', dPph, true);
     setDiffCell('vm_diff_amt', dAmt, true);
 
     if (!ind) return;
-    if (empV === null && iwp1V === null && iwp8V === null && pphV === null && amtV === null) {
+    var col2V = curSys.isTpp ? brutoV : iwp8V;
+    var dCol2 = curSys.isTpp ? dBruto : dIwp8;
+    if (empV === null && col2V === null && iwp1V === null && pphV === null && amtV === null) {
       ind.style.display = 'none';
       return;
     }
 
-    var allFilled = (empV !== null && iwp1V !== null && iwp8V !== null && pphV !== null && amtV !== null);
-    var allMatch  = allFilled && dEmp === 0 && Math.abs(dIwp1) < 1 && Math.abs(dIwp8) < 1 && Math.abs(dPph) < 1 && Math.abs(dAmt) < 1;
+    var allFilled = (empV !== null && col2V !== null && iwp1V !== null && pphV !== null && amtV !== null);
+    var allMatch  = allFilled && dEmp === 0 && Math.abs(dCol2) < 1 && Math.abs(dIwp1) < 1 && Math.abs(dPph) < 1 && Math.abs(dAmt) < 1;
 
     ind.style.display = 'block';
     if (allMatch) {
       ind.style.background = '#dcfce7';
       ind.style.border = '1px solid #86efac';
       ind.style.color = '#166534';
-      ind.innerHTML = '<i class="bi bi-check-circle-fill"></i> COCOK 5/5 — Seluruh komponen (JUM.PEG, 1%, 8%, PPH, Netto) pada Rekap SPM identik dengan Nilai Dasar / Sistem.';
+      ind.innerHTML = curSys.isTpp
+        ? '<i class="bi bi-check-circle-fill"></i> COCOK 5/5 — Seluruh komponen TPP (JUM.PEG, Bruto TPP, IWP 1%, PPH TPP, NETTO) identik dengan Nilai Dasar.'
+        : '<i class="bi bi-check-circle-fill"></i> COCOK 5/5 — Seluruh komponen (JUM.PEG, 1%, 8%, PPH, Netto) pada Rekap SPM identik dengan Nilai Dasar / Sistem.';
     } else if (!allFilled) {
       ind.style.background = '#fef3c7';
       ind.style.border = '1px solid #fcd34d';
       ind.style.color = '#92400e';
-      ind.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> Lengkapi seluruh 5 kolom Rekap SPM (JUM.PEG, 1%, 8%, PPH, Netto) agar status cocok terhitung akurat.';
+      ind.innerHTML = curSys.isTpp
+        ? '<i class="bi bi-exclamation-circle-fill"></i> Lengkapi seluruh 5 kolom Rekap SPM TPP (JUM.PEG, Bruto TPP, IWP 1%, PPH TPP, NETTO).'
+        : '<i class="bi bi-exclamation-circle-fill"></i> Lengkapi seluruh 5 kolom Rekap SPM (JUM.PEG, 1%, 8%, PPH, Netto) agar status cocok terhitung akurat.';
     } else {
       ind.style.background = '#fef2f2';
       ind.style.border = '1px solid #fecaca';
@@ -800,13 +841,21 @@
   }
 
   window.openVerifikasiModal = function (d) {
+    var isTpp = !!parseInt(d.is_tpp || 0, 10);
     curSys = {
-      emp:  parseInt(d.sys_employees || 0, 10) || 0,
-      iwp1: parseFloat(d.sys_iwp1 || 0) || 0,
-      iwp8: parseFloat(d.sys_iwp8 || 0) || 0,
-      pph:  parseFloat(d.sys_pph || 0) || 0,
-      amt:  parseFloat(d.sys_amount || 0) || 0
+      isTpp: isTpp,
+      emp:   parseInt(d.sys_employees || 0, 10) || 0,
+      bruto: parseFloat(d.sys_bruto || 0) || 0,
+      iwp1:  parseFloat(d.sys_iwp1 || 0) || 0,
+      iwp8:  parseFloat(d.sys_iwp8 || 0) || 0,
+      pph:   parseFloat(d.sys_pph || 0) || 0,
+      amt:   parseFloat(d.sys_amount || 0) || 0
     };
+
+    document.getElementById('vm_row_bruto').style.display = isTpp ? '' : 'none';
+    document.getElementById('vm_row_iwp8').style.display  = isTpp ? 'none' : '';
+    document.getElementById('vm_lbl_iwp1').textContent = isTpp ? 'IWP 1 %' : 'IWP 1%';
+    document.getElementById('vm_lbl_pph').textContent  = isTpp ? 'PPH TPP' : 'PPH';
 
     document.getElementById('vm_type').value = d.payment_type || '';
     document.getElementById('vm_pid').value  = d.payment_id || '';
@@ -814,17 +863,19 @@
     document.getElementById('vm_skpd').textContent = d.nama_skpd || '';
     document.getElementById('vm_meta').textContent = (d.type_label || '') + ' · ' + (d.periode || '') + ' · ' + (d.kode_sub_giat || '') + ' ' + (d.nama_sub_giat || '');
 
-    document.getElementById('vm_sys_emp_lbl').textContent  = curSys.emp.toLocaleString('id-ID') + ' org';
-    document.getElementById('vm_sys_iwp1_lbl').textContent = fmtIDR(curSys.iwp1);
-    document.getElementById('vm_sys_iwp8_lbl').textContent = fmtIDR(curSys.iwp8);
-    document.getElementById('vm_sys_pph_lbl').textContent  = fmtIDR(curSys.pph);
-    document.getElementById('vm_sys_amt_lbl').textContent  = fmtIDR(curSys.amt);
+    document.getElementById('vm_sys_emp_lbl').textContent   = curSys.emp.toLocaleString('id-ID') + ' org';
+    document.getElementById('vm_sys_bruto_lbl').textContent = fmtIDR(curSys.bruto);
+    document.getElementById('vm_sys_iwp1_lbl').textContent  = fmtIDR(curSys.iwp1);
+    document.getElementById('vm_sys_iwp8_lbl').textContent  = fmtIDR(curSys.iwp8);
+    document.getElementById('vm_sys_pph_lbl').textContent   = fmtIDR(curSys.pph);
+    document.getElementById('vm_sys_amt_lbl').textContent   = fmtIDR(curSys.amt);
 
     document.getElementById('vm_usulan_emp').value = (d.usulan_employees !== null && d.usulan_employees !== undefined) ? d.usulan_employees : '';
-    setRupiahInput(document.getElementById('vm_usulan_iwp1'), d.usulan_iwp1);
-    setRupiahInput(document.getElementById('vm_usulan_iwp8'), d.usulan_iwp8);
-    setRupiahInput(document.getElementById('vm_usulan_pph'),  d.usulan_pph);
-    setRupiahInput(document.getElementById('vm_usulan_amt'),  d.usulan_amount);
+    setRupiahInput(document.getElementById('vm_usulan_bruto'), d.usulan_bruto);
+    setRupiahInput(document.getElementById('vm_usulan_iwp1'),  d.usulan_iwp1);
+    setRupiahInput(document.getElementById('vm_usulan_iwp8'),  d.usulan_iwp8);
+    setRupiahInput(document.getElementById('vm_usulan_pph'),   d.usulan_pph);
+    setRupiahInput(document.getElementById('vm_usulan_amt'),   d.usulan_amount);
 
     document.getElementById('vm_chk_dicetak').checked  = !!parseInt(d.chk_daftar_dicetak || 0, 10);
     document.getElementById('vm_chk_rekap').checked    = !!parseInt(d.chk_rekap_kwitansi || 0, 10);
@@ -845,7 +896,7 @@
     document.getElementById('verifikasiModal').classList.add('show');
   };
 
-  ['vm_usulan_emp', 'vm_usulan_iwp1', 'vm_usulan_iwp8', 'vm_usulan_pph', 'vm_usulan_amt'].forEach(function (id) {
+  ['vm_usulan_emp', 'vm_usulan_bruto', 'vm_usulan_iwp1', 'vm_usulan_iwp8', 'vm_usulan_pph', 'vm_usulan_amt'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', updateMatchIndicator);
   });
@@ -854,8 +905,12 @@
   if (btnMatch) {
     btnMatch.addEventListener('click', function () {
       document.getElementById('vm_usulan_emp').value = curSys.emp;
+      if (curSys.isTpp) {
+        setRupiahInput(document.getElementById('vm_usulan_bruto'), curSys.bruto);
+      } else {
+        setRupiahInput(document.getElementById('vm_usulan_iwp8'), curSys.iwp8);
+      }
       setRupiahInput(document.getElementById('vm_usulan_iwp1'), curSys.iwp1);
-      setRupiahInput(document.getElementById('vm_usulan_iwp8'), curSys.iwp8);
       setRupiahInput(document.getElementById('vm_usulan_pph'),  curSys.pph);
       setRupiahInput(document.getElementById('vm_usulan_amt'),  curSys.amt);
       var chkSesuai = document.getElementById('vm_chk_sesuai');
@@ -864,15 +919,29 @@
     });
   }
 
-  function syncBaselineCustomWrap() {
+  function syncBaselineFields() {
     var skpdSel = document.getElementById('bm_skpd');
     var wrap    = document.getElementById('bm_custom_wrap');
-    if (!skpdSel || !wrap) return;
-    wrap.style.display = (parseInt(skpdSel.value || '0', 10) === 0) ? 'block' : 'none';
+    if (skpdSel && wrap) {
+      wrap.style.display = (parseInt(skpdSel.value || '0', 10) === 0) ? 'block' : 'none';
+    }
+    var katEl   = document.getElementById('bm_kategori');
+    var katVal  = katEl ? katEl.value : 'pns';
+    var isTpp   = (katVal === 'tpp_pns' || katVal === 'tpp_pppk');
+    var brWrap  = document.getElementById('bm_bruto_wrap');
+    var i8Wrap  = document.getElementById('bm_iwp8_wrap');
+    var lIwp1   = document.getElementById('bm_lbl_iwp1');
+    var lPph    = document.getElementById('bm_lbl_pph');
+    if (brWrap) brWrap.style.display = isTpp ? '' : 'none';
+    if (i8Wrap) i8Wrap.style.display = isTpp ? 'none' : '';
+    if (lIwp1)  lIwp1.textContent = isTpp ? 'IWP 1 % (Rp)' : '1% (Rp)';
+    if (lPph)   lPph.textContent  = isTpp ? 'PPH TPP (Rp)' : 'PPH (Rp)';
   }
 
   var bmSkpdEl = document.getElementById('bm_skpd');
-  if (bmSkpdEl) bmSkpdEl.addEventListener('change', syncBaselineCustomWrap);
+  var bmKatEl  = document.getElementById('bm_kategori');
+  if (bmSkpdEl) bmSkpdEl.addEventListener('change', syncBaselineFields);
+  if (bmKatEl)  bmKatEl.addEventListener('change', syncBaselineFields);
 
   window.openBaselineModal = function (d) {
     var modal = document.getElementById('baselineManualModal');
@@ -886,12 +955,13 @@
       document.getElementById('bm_skpd').value        = d.skpd_id || 0;
       document.getElementById('bm_custom').value      = d.nama_unit_custom || '';
       document.getElementById('bm_emp').value         = d.sys_employees || 0;
-      setRupiahInput(document.getElementById('bm_iwp1'), d.sys_iwp1 || 0);
-      setRupiahInput(document.getElementById('bm_iwp8'), d.sys_iwp8 || 0);
-      setRupiahInput(document.getElementById('bm_pph'),  d.sys_pph || 0);
-      setRupiahInput(document.getElementById('bm_amt'),  d.sys_amount || 0);
+      setRupiahInput(document.getElementById('bm_bruto'), d.sys_bruto || 0);
+      setRupiahInput(document.getElementById('bm_iwp1'),  d.sys_iwp1 || 0);
+      setRupiahInput(document.getElementById('bm_iwp8'),  d.sys_iwp8 || 0);
+      setRupiahInput(document.getElementById('bm_pph'),   d.sys_pph || 0);
+      setRupiahInput(document.getElementById('bm_amt'),   d.sys_amount || 0);
     } else {
-      document.getElementById('bm_title').textContent = 'Input Satuan Nilai Dasar (PNS / PPPK Penuh / KD & WKD)';
+      document.getElementById('bm_title').textContent = 'Input Satuan Nilai Dasar (Gaji / TPP)';
       document.getElementById('bm_id').value          = '';
       document.getElementById('bm_kategori').value    = '<?= $curKat !== '' && $curKat !== 'pppk_pw' ? esc($curKat) : 'pns' ?>';
       document.getElementById('bm_jenis').value       = 'gaji';
@@ -899,12 +969,13 @@
       document.getElementById('bm_skpd').value        = '0';
       document.getElementById('bm_custom').value      = '';
       document.getElementById('bm_emp').value         = '0';
-      setRupiahInput(document.getElementById('bm_iwp1'), 0);
-      setRupiahInput(document.getElementById('bm_iwp8'), 0);
-      setRupiahInput(document.getElementById('bm_pph'),  0);
-      setRupiahInput(document.getElementById('bm_amt'),  0);
+      setRupiahInput(document.getElementById('bm_bruto'), 0);
+      setRupiahInput(document.getElementById('bm_iwp1'),  0);
+      setRupiahInput(document.getElementById('bm_iwp8'),  0);
+      setRupiahInput(document.getElementById('bm_pph'),   0);
+      setRupiahInput(document.getElementById('bm_amt'),   0);
     }
-    syncBaselineCustomWrap();
+    syncBaselineFields();
     modal.classList.add('show');
   };
 })();

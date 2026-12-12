@@ -42,165 +42,235 @@
       </button>
     </div>
 
+    <?php
+      $activeMenuKey   = (string) ($activeMenu ?? '');
+      $activeTreeGroup = '';
+      if (in_array($activeMenuKey, ['executive-dashboard', 'monitoring', 'rekon-iwp', 'audit-rekening'], true)) {
+          $activeTreeGroup = 'eksekutif';
+      } elseif (in_array($activeMenuKey, ['pegawai', 'laporan-pegawai', 'mutasi', 'koreksi-nip'], true)) {
+          $activeTreeGroup = 'sdm';
+      } elseif (in_array($activeMenuKey, ['verifikasi-sp2d', 'payment', 'thr', 'gaji13', 'gaji-susulan'], true)) {
+          $activeTreeGroup = 'payroll';
+      } elseif (in_array($activeMenuKey, ['perencanaan-anggaran', 'referensi-gaji', 'rka', 'pptk', 'reports', 'skpd', 'kegiatan'], true)) {
+          $activeTreeGroup = 'anggaran';
+      } elseif (in_array($activeMenuKey, ['users', 'audit-logs', 'settings'], true)) {
+          $activeTreeGroup = 'sistem';
+      }
+    ?>
     <nav class="sidebar-menu">
-      <!-- 1. EKSEKUTIF & PENGAWASAN -->
-      <?php if ($canAccess('dashboard') || $canAccess('executive-dashboard') || $canAccess('monitoring') || $canAccess('rekon-iwp') || $canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <div class="menu-category"><i class="bi bi-speedometer2"></i> Eksekutif &amp; Pengawasan</div>
+      <!-- DASHBOARD UTAMA (1 Klik Langsung) -->
       <?php if ($canAccess('dashboard')): ?>
-      <a href="<?= site_url('dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>">
+      <a href="<?= site_url('dashboard') ?>" class="nav-item <?= $activeMenuKey === 'dashboard' ? 'active' : '' ?>" style="margin-bottom:4px;">
         <i class="bi bi-grid-1x2"></i> <span>Dashboard Utama</span>
       </a>
       <?php endif; ?>
-      <?php if ($canAccess('executive-dashboard') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <a href="<?= site_url('executive-dashboard') ?>" class="nav-item <?= ($activeMenu ?? '') === 'executive-dashboard' ? 'active' : '' ?>">
-        <i class="bi bi-speedometer2"></i> <span>Executive BI Dashboard</span>
-        <span class="badge badge-success" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">BI</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('monitoring')): ?>
-      <a href="<?= site_url('monitoring') ?>" class="nav-item <?= ($activeMenu ?? '') === 'monitoring' ? 'active' : '' ?>">
-        <i class="bi bi-calendar2-check"></i> <span>Matriks Kepatuhan</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <a href="<?= site_url('rekon-iwp') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rekon-iwp' ? 'active' : '' ?>">
-        <i class="bi bi-shield-check"></i> <span>Rekon IWP BPJS</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <a href="<?= site_url('audit-rekening') ?>" class="nav-item <?= ($activeMenu ?? '') === 'audit-rekening' ? 'active' : '' ?>">
-        <i class="bi bi-shield-lock-fill"></i> <span>Audit Rekening Bank</span>
-      </a>
-      <?php endif; ?>
+
+      <!-- 1. EKSEKUTIF & PENGAWASAN -->
+      <?php if ($canAccess('executive-dashboard') || $canAccess('monitoring') || $canAccess('rekon-iwp') || $canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'):
+        $isGrpOpen = ($activeTreeGroup === 'eksekutif');
+      ?>
+      <div class="nav-tree-group <?= $isGrpOpen ? 'has-active is-open' : '' ?>" data-tree-group="eksekutif">
+        <button type="button" class="nav-tree-toggle" aria-expanded="<?= $isGrpOpen ? 'true' : 'false' ?>">
+          <i class="bi bi-speedometer2 nav-tree-icon"></i>
+          <span>Eksekutif &amp; Pengawasan</span>
+          <i class="bi bi-chevron-right nav-tree-chevron"></i>
+        </button>
+        <div class="nav-tree-children">
+          <?php if ($canAccess('executive-dashboard') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+          <a href="<?= site_url('executive-dashboard') ?>" class="nav-item <?= $activeMenuKey === 'executive-dashboard' ? 'active' : '' ?>">
+            <i class="bi bi-speedometer2"></i> <span>Executive BI Dashboard</span>
+            <span class="badge badge-success" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">BI</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('monitoring')): ?>
+          <a href="<?= site_url('monitoring') ?>" class="nav-item <?= $activeMenuKey === 'monitoring' ? 'active' : '' ?>">
+            <i class="bi bi-calendar2-check"></i> <span>Matriks Kepatuhan</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('rekon-iwp') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+          <a href="<?= site_url('rekon-iwp') ?>" class="nav-item <?= $activeMenuKey === 'rekon-iwp' ? 'active' : '' ?>">
+            <i class="bi bi-shield-check"></i> <span>Rekon IWP BPJS</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('audit-rekening') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+          <a href="<?= site_url('audit-rekening') ?>" class="nav-item <?= $activeMenuKey === 'audit-rekening' ? 'active' : '' ?>">
+            <i class="bi bi-shield-lock-fill"></i> <span>Audit Rekening Bank</span>
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
       <?php endif; ?>
 
       <!-- 2. KEPEGAWAIAN (SDM) -->
-      <?php if ($canAccess('pegawai') || $canAccess('laporan-pegawai') || $canAccess('mutasi')): ?>
-      <div class="menu-category"><i class="bi bi-people"></i> Kepegawaian (SDM)</div>
-      <?php if ($canAccess('pegawai')): ?>
-      <a href="<?= site_url('pegawai') ?>" class="nav-item <?= ($activeMenu ?? '') === 'pegawai' ? 'active' : '' ?>">
-        <i class="bi bi-person-lines-fill"></i> <span>Data Pegawai PPPK-PW</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('laporan-pegawai') || $canAccess('pegawai')): ?>
-      <a href="<?= site_url('pegawai/laporan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'laporan-pegawai' ? 'active' : '' ?>">
-        <i class="bi bi-bar-chart-line-fill"></i> <span>Dashboard &amp; Laporan SDM</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('mutasi')): ?>
-      <a href="<?= site_url('mutasi') ?>" class="nav-item <?= ($activeMenu ?? '') === 'mutasi' ? 'active' : '' ?>">
-        <i class="bi bi-arrow-left-right"></i> <span>Mutasi &amp; Status BUP</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($isSuper): ?>
-      <a href="<?= site_url('pegawai/koreksi-nip') ?>" class="nav-item <?= ($activeMenu ?? '') === 'koreksi-nip' ? 'active' : '' ?>">
-        <i class="bi bi-person-vcard"></i> <span>Koreksi NIP Pegawai</span>
-      </a>
-      <?php endif; ?>
+      <?php if ($canAccess('pegawai') || $canAccess('laporan-pegawai') || $canAccess('mutasi') || $isSuper):
+        $isGrpOpen = ($activeTreeGroup === 'sdm');
+      ?>
+      <div class="nav-tree-group <?= $isGrpOpen ? 'has-active is-open' : '' ?>" data-tree-group="sdm">
+        <button type="button" class="nav-tree-toggle" aria-expanded="<?= $isGrpOpen ? 'true' : 'false' ?>">
+          <i class="bi bi-people nav-tree-icon"></i>
+          <span>Kepegawaian (SDM)</span>
+          <i class="bi bi-chevron-right nav-tree-chevron"></i>
+        </button>
+        <div class="nav-tree-children">
+          <?php if ($canAccess('pegawai')): ?>
+          <a href="<?= site_url('pegawai') ?>" class="nav-item <?= $activeMenuKey === 'pegawai' ? 'active' : '' ?>">
+            <i class="bi bi-person-lines-fill"></i> <span>Data Pegawai PPPK-PW</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('laporan-pegawai') || $canAccess('pegawai')): ?>
+          <a href="<?= site_url('pegawai/laporan') ?>" class="nav-item <?= $activeMenuKey === 'laporan-pegawai' ? 'active' : '' ?>">
+            <i class="bi bi-bar-chart-line-fill"></i> <span>Dashboard &amp; Laporan SDM</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('mutasi')): ?>
+          <a href="<?= site_url('mutasi') ?>" class="nav-item <?= $activeMenuKey === 'mutasi' ? 'active' : '' ?>">
+            <i class="bi bi-arrow-left-right"></i> <span>Mutasi &amp; Status BUP</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($isSuper): ?>
+          <a href="<?= site_url('pegawai/koreksi-nip') ?>" class="nav-item <?= $activeMenuKey === 'koreksi-nip' ? 'active' : '' ?>">
+            <i class="bi bi-person-vcard"></i> <span>Koreksi NIP Pegawai</span>
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
       <?php endif; ?>
 
       <!-- 3. PENGGAJIAN (PAYROLL) -->
-      <?php if ($canAccess('payment') || $canAccess('thr') || $canAccess('gaji13') || $canAccess('gaji-susulan') || $canAccess('verifikasi-sp2d')): ?>
-      <div class="menu-category"><i class="bi bi-cash-stack"></i> Penggajian (Payroll)</div>
-      <?php if ($canAccess('verifikasi-sp2d') || $isSuper || ! empty($isVerifikator)): ?>
-      <a href="<?= site_url('verifikasi-sp2d') ?>" class="nav-item <?= ($activeMenu ?? '') === 'verifikasi-sp2d' ? 'active' : '' ?>">
-        <i class="bi bi-clipboard2-check-fill"></i> <span>Verifikasi &amp; Ceklist SP2D</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('payment')): ?>
-      <a href="<?= site_url('payment') ?>" class="nav-item <?= ($activeMenu ?? '') === 'payment' ? 'active' : '' ?>">
-        <i class="bi bi-cash"></i> <span>Gaji Bulanan</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('thr') && ($isSuper || ($sysSettings['thr_enabled'] ?? '1') === '1')): ?>
-      <a href="<?= site_url('thr') ?>" class="nav-item <?= ($activeMenu ?? '') === 'thr' ? 'active' : '' ?>">
-        <i class="bi bi-stars"></i> <span>THR Keagamaan</span>
-        <?php if ($isSuper && ($sysSettings['thr_enabled'] ?? '1') !== '1'): ?>
-          <span class="badge badge-warning" style="margin-left:auto;">Off</span>
-        <?php endif; ?>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('gaji13') && ($isSuper || ($sysSettings['gaji13_enabled'] ?? '0') === '1')): ?>
-      <a href="<?= site_url('gaji13') ?>" class="nav-item <?= ($activeMenu ?? '') === 'gaji13' ? 'active' : '' ?>">
-        <i class="bi bi-gift"></i> <span>Gaji Ke-13</span>
-        <?php if ($isSuper && ($sysSettings['gaji13_enabled'] ?? '0') !== '1'): ?>
-          <span class="badge badge-warning" style="margin-left:auto;">Off</span>
-        <?php endif; ?>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('gaji-susulan')): ?>
-      <a href="<?= site_url('gaji-susulan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'gaji-susulan' ? 'active' : '' ?>">
-        <i class="bi bi-clock-history"></i> <span>Gaji Susulan / Rapel</span>
-      </a>
-      <?php endif; ?>
+      <?php if ($canAccess('payment') || $canAccess('thr') || $canAccess('gaji13') || $canAccess('gaji-susulan') || $canAccess('verifikasi-sp2d') || $isSuper || ! empty($isVerifikator)):
+        $isGrpOpen = ($activeTreeGroup === 'payroll');
+      ?>
+      <div class="nav-tree-group <?= $isGrpOpen ? 'has-active is-open' : '' ?>" data-tree-group="payroll">
+        <button type="button" class="nav-tree-toggle" aria-expanded="<?= $isGrpOpen ? 'true' : 'false' ?>">
+          <i class="bi bi-cash-stack nav-tree-icon"></i>
+          <span>Penggajian (Payroll)</span>
+          <i class="bi bi-chevron-right nav-tree-chevron"></i>
+        </button>
+        <div class="nav-tree-children">
+          <?php if ($canAccess('verifikasi-sp2d') || $isSuper || ! empty($isVerifikator)): ?>
+          <a href="<?= site_url('verifikasi-sp2d') ?>" class="nav-item <?= $activeMenuKey === 'verifikasi-sp2d' ? 'active' : '' ?>">
+            <i class="bi bi-clipboard2-check-fill"></i> <span>Verifikasi &amp; Ceklist SP2D</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('payment')): ?>
+          <a href="<?= site_url('payment') ?>" class="nav-item <?= $activeMenuKey === 'payment' ? 'active' : '' ?>">
+            <i class="bi bi-cash"></i> <span>Gaji Bulanan</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('thr') && ($isSuper || ($sysSettings['thr_enabled'] ?? '1') === '1')): ?>
+          <a href="<?= site_url('thr') ?>" class="nav-item <?= $activeMenuKey === 'thr' ? 'active' : '' ?>">
+            <i class="bi bi-stars"></i> <span>THR Keagamaan</span>
+            <?php if ($isSuper && ($sysSettings['thr_enabled'] ?? '1') !== '1'): ?>
+              <span class="badge badge-warning" style="margin-left:auto;">Off</span>
+            <?php endif; ?>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('gaji13') && ($isSuper || ($sysSettings['gaji13_enabled'] ?? '0') === '1')): ?>
+          <a href="<?= site_url('gaji13') ?>" class="nav-item <?= $activeMenuKey === 'gaji13' ? 'active' : '' ?>">
+            <i class="bi bi-gift"></i> <span>Gaji Ke-13</span>
+            <?php if ($isSuper && ($sysSettings['gaji13_enabled'] ?? '0') !== '1'): ?>
+              <span class="badge badge-warning" style="margin-left:auto;">Off</span>
+            <?php endif; ?>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('gaji-susulan')): ?>
+          <a href="<?= site_url('gaji-susulan') ?>" class="nav-item <?= $activeMenuKey === 'gaji-susulan' ? 'active' : '' ?>">
+            <i class="bi bi-clock-history"></i> <span>Gaji Susulan / Rapel</span>
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
       <?php endif; ?>
 
       <!-- 4. PERENCANAAN & ANGGARAN -->
-      <?php if ($canAccess('perencanaan-anggaran') || $canAccess('rka') || $canAccess('pptk') || $canAccess('report-settings') || $canAccess('skpd') || $canAccess('kegiatan') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <div class="menu-category"><i class="bi bi-calculator"></i> Perencanaan &amp; Anggaran</div>
-      <?php if ($canAccess('perencanaan-anggaran') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <a href="<?= site_url('perencanaan-anggaran') ?>" class="nav-item <?= ($activeMenu ?? '') === 'perencanaan-anggaran' ? 'active' : '' ?>">
-        <i class="bi bi-calculator-fill"></i> <span>Perencanaan Anggaran</span>
-        <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
-      <a href="<?= site_url('referensi-gaji') ?>" class="nav-item <?= ($activeMenu ?? '') === 'referensi-gaji' ? 'active' : '' ?>">
-        <i class="bi bi-cash-coin"></i> <span>Referensi Standar Gaji</span>
-        <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('rka')): ?>
-      <a href="<?= site_url('rka') ?>" class="nav-item <?= ($activeMenu ?? '') === 'rka' ? 'active' : '' ?>">
-        <i class="bi bi-card-checklist"></i> <span>RKA Sub-Kegiatan</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('pptk')): ?>
-      <a href="<?= site_url('pptk') ?>" class="nav-item <?= ($activeMenu ?? '') === 'pptk' ? 'active' : '' ?>">
-        <i class="bi bi-person-badge"></i> <span>Pejabat PPTK</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('report-settings')): ?>
-      <a href="<?= site_url('report-settings') ?>" class="nav-item <?= ($activeMenu ?? '') === 'reports' ? 'active' : '' ?>">
-        <i class="bi bi-file-earmark-text"></i> <span>Kop &amp; Penandatangan</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('skpd')): ?>
-      <a href="<?= site_url('skpd') ?>" class="nav-item <?= ($activeMenu ?? '') === 'skpd' ? 'active' : '' ?>">
-        <i class="bi bi-buildings"></i> <span>Master SKPD</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('kegiatan')): ?>
-      <a href="<?= site_url('kegiatan') ?>" class="nav-item <?= ($activeMenu ?? '') === 'kegiatan' ? 'active' : '' ?>">
-        <i class="bi bi-journal-code"></i> <span>Kegiatan APBD</span>
-      </a>
-      <?php endif; ?>
+      <?php if ($canAccess('perencanaan-anggaran') || $canAccess('rka') || $canAccess('pptk') || $canAccess('report-settings') || $canAccess('skpd') || $canAccess('kegiatan') || $isSuper || ($currentUser['role'] ?? '') === 'admin'):
+        $isGrpOpen = ($activeTreeGroup === 'anggaran');
+      ?>
+      <div class="nav-tree-group <?= $isGrpOpen ? 'has-active is-open' : '' ?>" data-tree-group="anggaran">
+        <button type="button" class="nav-tree-toggle" aria-expanded="<?= $isGrpOpen ? 'true' : 'false' ?>">
+          <i class="bi bi-calculator nav-tree-icon"></i>
+          <span>Perencanaan &amp; Anggaran</span>
+          <i class="bi bi-chevron-right nav-tree-chevron"></i>
+        </button>
+        <div class="nav-tree-children">
+          <?php if ($canAccess('perencanaan-anggaran') || $isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+          <a href="<?= site_url('perencanaan-anggaran') ?>" class="nav-item <?= $activeMenuKey === 'perencanaan-anggaran' ? 'active' : '' ?>">
+            <i class="bi bi-calculator-fill"></i> <span>Perencanaan Anggaran</span>
+            <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+          <a href="<?= site_url('referensi-gaji') ?>" class="nav-item <?= $activeMenuKey === 'referensi-gaji' ? 'active' : '' ?>">
+            <i class="bi bi-cash-coin"></i> <span>Referensi Standar Gaji</span>
+            <span class="badge badge-info" style="font-size:0.6rem; margin-left:auto; text-transform:uppercase;">Admin</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('rka')): ?>
+          <a href="<?= site_url('rka') ?>" class="nav-item <?= $activeMenuKey === 'rka' ? 'active' : '' ?>">
+            <i class="bi bi-card-checklist"></i> <span>RKA Sub-Kegiatan</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('pptk')): ?>
+          <a href="<?= site_url('pptk') ?>" class="nav-item <?= $activeMenuKey === 'pptk' ? 'active' : '' ?>">
+            <i class="bi bi-person-badge"></i> <span>Pejabat PPTK</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('report-settings')): ?>
+          <a href="<?= site_url('report-settings') ?>" class="nav-item <?= $activeMenuKey === 'reports' ? 'active' : '' ?>">
+            <i class="bi bi-file-earmark-text"></i> <span>Kop &amp; Penandatangan</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('skpd')): ?>
+          <a href="<?= site_url('skpd') ?>" class="nav-item <?= $activeMenuKey === 'skpd' ? 'active' : '' ?>">
+            <i class="bi bi-buildings"></i> <span>Master SKPD</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('kegiatan')): ?>
+          <a href="<?= site_url('kegiatan') ?>" class="nav-item <?= $activeMenuKey === 'kegiatan' ? 'active' : '' ?>">
+            <i class="bi bi-journal-code"></i> <span>Kegiatan APBD</span>
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
       <?php endif; ?>
 
       <!-- 5. ADMINISTRASI & SISTEM -->
-      <?php if ($canAccess('users') || $canAccess('audit-logs') || $canAccess('settings')): ?>
-      <div class="menu-category"><i class="bi bi-shield-lock"></i> Administrasi &amp; Sistem</div>
-      <?php if ($canAccess('users')): ?>
-      <a href="<?= site_url('users') ?>" class="nav-item <?= ($activeMenu ?? '') === 'users' ? 'active' : '' ?>">
-        <i class="bi bi-person-gear"></i> <span>Pengguna &amp; Approval</span>
-        <?php if (($pendingCount ?? 0) > 0): ?>
-          <span class="nav-badge"><?= (int) $pendingCount ?></span>
-        <?php endif; ?>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('audit-logs')): ?>
-      <a href="<?= site_url('audit-logs') ?>" class="nav-item <?= ($activeMenu ?? '') === 'audit-logs' ? 'active' : '' ?>">
-        <i class="bi bi-journal-check"></i> <span>Audit Trail Sistem</span>
-      </a>
-      <?php endif; ?>
-      <?php if ($canAccess('settings')): ?>
-      <a href="<?= site_url('settings') ?>" class="nav-item <?= (($activeMenu ?? '') === 'settings' && ($activeTab ?? '') !== 'manual') ? 'active' : '' ?>">
-        <i class="bi bi-sliders"></i> <span>Pengaturan &amp; Backup</span>
-      </a>
-      <a href="<?= site_url('settings?tab=manual') ?>" class="nav-item <?= (($activeMenu ?? '') === 'settings' && ($activeTab ?? '') === 'manual') ? 'active' : '' ?>">
-        <i class="bi bi-book-half"></i> <span>Buku Manual &amp; SOP</span>
-      </a>
-      <?php endif; ?>
+      <?php if ($canAccess('users') || $canAccess('audit-logs') || $canAccess('settings')):
+        $isGrpOpen = ($activeTreeGroup === 'sistem');
+      ?>
+      <div class="nav-tree-group <?= $isGrpOpen ? 'has-active is-open' : '' ?>" data-tree-group="sistem">
+        <button type="button" class="nav-tree-toggle" aria-expanded="<?= $isGrpOpen ? 'true' : 'false' ?>">
+          <i class="bi bi-shield-lock nav-tree-icon"></i>
+          <span>Administrasi &amp; Sistem</span>
+          <?php if (($pendingCount ?? 0) > 0 && $canAccess('users')): ?>
+            <span class="nav-badge nav-tree-parent-badge" title="<?= (int) $pendingCount ?> menunggu approval"><?= (int) $pendingCount ?></span>
+          <?php endif; ?>
+          <i class="bi bi-chevron-right nav-tree-chevron" <?= (($pendingCount ?? 0) > 0 && $canAccess('users')) ? 'style="margin-left:4px;"' : '' ?>></i>
+        </button>
+        <div class="nav-tree-children">
+          <?php if ($canAccess('users')): ?>
+          <a href="<?= site_url('users') ?>" class="nav-item <?= $activeMenuKey === 'users' ? 'active' : '' ?>">
+            <i class="bi bi-person-gear"></i> <span>Pengguna &amp; Approval</span>
+            <?php if (($pendingCount ?? 0) > 0): ?>
+              <span class="nav-badge"><?= (int) $pendingCount ?></span>
+            <?php endif; ?>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('audit-logs')): ?>
+          <a href="<?= site_url('audit-logs') ?>" class="nav-item <?= $activeMenuKey === 'audit-logs' ? 'active' : '' ?>">
+            <i class="bi bi-journal-check"></i> <span>Audit Trail Sistem</span>
+          </a>
+          <?php endif; ?>
+          <?php if ($canAccess('settings')): ?>
+          <a href="<?= site_url('settings') ?>" class="nav-item <?= ($activeMenuKey === 'settings' && ($activeTab ?? '') !== 'manual') ? 'active' : '' ?>">
+            <i class="bi bi-sliders"></i> <span>Pengaturan &amp; Backup</span>
+          </a>
+          <a href="<?= site_url('settings?tab=manual') ?>" class="nav-item <?= ($activeMenuKey === 'settings' && ($activeTab ?? '') === 'manual') ? 'active' : '' ?>">
+            <i class="bi bi-book-half"></i> <span>Buku Manual &amp; SOP</span>
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
       <?php endif; ?>
     </nav>
 
@@ -464,6 +534,47 @@
           if (isMobile()) {
             closeMobileSidebar();
           }
+        });
+      });
+
+      // Sidebar Model Tree / Accordion Cerdas
+      var treeGroups = sidebar.querySelectorAll('.nav-tree-group');
+      function saveTreeState() {
+        var openKeys = [];
+        treeGroups.forEach(function (grp) {
+          if (grp.classList.contains('is-open')) {
+            openKeys.push(grp.getAttribute('data-tree-group'));
+          }
+        });
+        try {
+          localStorage.setItem('pw_sidebar_tree_open', JSON.stringify(openKeys));
+        } catch (e) {}
+      }
+
+      try {
+        var savedRaw = localStorage.getItem('pw_sidebar_tree_open');
+        if (savedRaw) {
+          var savedOpen = JSON.parse(savedRaw);
+          if (Array.isArray(savedOpen)) {
+            treeGroups.forEach(function (grp) {
+              var key = grp.getAttribute('data-tree-group');
+              var shouldOpen = grp.classList.contains('has-active') || savedOpen.indexOf(key) !== -1;
+              grp.classList.toggle('is-open', shouldOpen);
+              var tgl = grp.querySelector('.nav-tree-toggle');
+              if (tgl) tgl.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            });
+          }
+        }
+      } catch (e) {}
+
+      treeGroups.forEach(function (grp) {
+        var tgl = grp.querySelector('.nav-tree-toggle');
+        if (!tgl) return;
+        tgl.addEventListener('click', function () {
+          var nextOpen = !grp.classList.contains('is-open');
+          grp.classList.toggle('is-open', nextOpen);
+          tgl.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+          saveTreeState();
         });
       });
     }

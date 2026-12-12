@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.32.1] - 2026-12-12
+
+### 🌲 Sidebar Menu Model Tree / Accordion Cerdas
+- **Navigasi Sidebar Ringkas & Terstruktur (`public/assets/css/app.css`, `app/Views/layouts/main.php`)**:
+  - Menempatkan **Dashboard Utama** di bagian paling atas untuk akses 1 klik tanpa terlipat.
+  - Mengubah 5 kelompok menu (**Eksekutif & Pengawasan**, **Kepegawaian (SDM)**, **Penggajian (Payroll)**, **Perencanaan & Anggaran**, **Administrasi & Sistem**) menjadi cabang *tree/accordion* (`.nav-tree-group`) dengan garis indentasi halus.
+  - Grup menu halaman aktif otomatis terbuka (`has-active is-open`), badge angka pendaftar *pending* tetap terlihat pada induk **Administrasi & Sistem** saat grup terlipat, dan kondisi buka/tutup per grup tersimpan di `localStorage` (`pw_sidebar_tree_open`).
+
+---
+
 ## [v2.32.0] - 2026-12-12
 
 ### 🔐 Single Sign-On (SSO) Login dengan Google (OAuth 2.0 / OIDC)

@@ -249,6 +249,73 @@ a:hover { color: var(--accent-hover); }
   color: #fff;
 }
 
+/* Sidebar Model Tree / Accordion */
+.nav-tree-group {
+  margin-top: 3px;
+}
+.nav-tree-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.nav-tree-toggle:hover {
+  background: rgba(67, 89, 113, 0.06);
+  color: var(--text);
+}
+[data-theme="dark"] .nav-tree-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.nav-tree-icon {
+  color: var(--accent);
+  font-size: 0.96rem;
+  flex-shrink: 0;
+}
+.nav-tree-group.has-active > .nav-tree-toggle {
+  color: var(--accent);
+  background: rgba(105, 108, 255, 0.07);
+}
+.nav-tree-chevron {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--text-3);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+.nav-tree-group.is-open > .nav-tree-toggle .nav-tree-chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.nav-tree-children {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 3px 0 4px 16px;
+  padding-left: 10px;
+  border-left: 1.5px solid var(--border);
+}
+.nav-tree-group.is-open > .nav-tree-children {
+  display: flex;
+}
+.nav-tree-children .nav-item {
+  padding: 7px 10px;
+  font-size: 0.83rem;
+}
+.nav-tree-group.is-open > .nav-tree-toggle .nav-tree-parent-badge {
+  display: none;
+}
+
 .sidebar-footer {
   padding: 13px 16px;
   border-top: 1px solid var(--border-soft);

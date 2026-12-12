@@ -567,16 +567,17 @@
       <div class="modal-body">
         <div class="alert alert-info" style="font-size:0.79rem; margin-bottom:14px;">
           <i class="bi bi-info-circle-fill"></i>
-          <span>Gunakan <a href="<?= site_url('verifikasi-sp2d/template') ?>" style="font-weight:700; text-decoration:underline;">Template Excel SKPD PW-PAYROLL</a> dengan kolom header: <code>KODE_SKPD</code>, <code>NAMA_SKPD</code>, <code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>. Baris bernilai 0 otomatis dilewati.</span>
+          <span>Gunakan <strong>1 file</strong> <a href="<?= site_url('verifikasi-sp2d/template') ?>" style="font-weight:700; text-decoration:underline;">Template Excel SKPD PW-PAYROLL</a> yang sudah berisi kolom pilihan <code>KATEGORI</code> (<code>PNS</code> / <code>PPPK</code> / <code>KD_WKD</code>), <code>KODE_SKPD</code>, <code>NAMA_SKPD</code>, <code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>. Baris bernilai 0 otomatis dilewati.</span>
         </div>
 
         <div class="grid-3" style="gap:10px;">
           <div class="form-group">
-            <label class="form-label">Kategori <span style="color:var(--error);">*</span></label>
+            <label class="form-label">Kategori</label>
             <select name="kategori" class="form-select" required>
-              <option value="pns">PNS</option>
-              <option value="pppk_penuh">PPPK Penuh Waktu</option>
-              <option value="kd_wkd">KD &amp; WKD</option>
+              <option value="auto" selected>Otomatis dari Kolom KATEGORI di Excel (PNS / PPPK / KD_WKD)</option>
+              <option value="pns">PNS (Semua baris di file ini PNS)</option>
+              <option value="pppk_penuh">PPPK Penuh Waktu (Semua baris PPPK)</option>
+              <option value="kd_wkd">KD &amp; WKD (Semua baris KD &amp; WKD)</option>
             </select>
           </div>
           <div class="form-group">

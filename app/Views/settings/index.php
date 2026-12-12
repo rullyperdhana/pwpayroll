@@ -2129,11 +2129,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.30.0 -->
+            <!-- Versi 2.30.1 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.30.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.30.1</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Template Excel Tunggal + Kolom Pilihan <code>KATEGORI</code></strong>: Template &amp; upload nilai dasar SP2D disederhanakan menjadi 1 file dengan pilihan dropdown <code>PNS</code> / <code>PPPK</code> / <code>KD_WKD</code> per baris.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.30.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.30.0</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Multi-Kategori SP2D</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

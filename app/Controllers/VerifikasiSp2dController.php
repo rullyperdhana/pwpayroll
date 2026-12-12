@@ -53,8 +53,8 @@ class VerifikasiSp2dController extends BaseController
     }
 
     /**
-     * Unduh Template Excel (.xlsx) berisi Kode & Nama SKPD dari PW-PAYROLL
-     * dengan 5 kolom nilai dasar: JUM.PEG, 1%, 8%, PPH, Netto.
+     * Unduh Template Excel (.xlsx) tunggal berisi pilihan KATEGORI (PNS / PPPK / KD_WKD),
+     * Kode & Nama SKPD PW-PAYROLL, serta 5 kolom nilai dasar: JUM.PEG, 1%, 8%, PPH, Netto.
      */
     public function downloadTemplate()
     {
@@ -69,7 +69,7 @@ class VerifikasiSp2dController extends BaseController
             ->get()
             ->getResultArray();
 
-        $headers = ['KODE_SKPD', 'NAMA_SKPD', 'JUM.PEG', '1%', '8%', 'PPH', 'Netto'];
+        $headers = ['KATEGORI', 'KODE_SKPD', 'NAMA_SKPD', 'JUM.PEG', '1%', '8%', 'PPH', 'Netto'];
 
         $colName = static function (int $idx): string {
             $s = '';
@@ -97,19 +97,30 @@ class VerifikasiSp2dController extends BaseController
 
         $rowsXml = $buildRowXml(1, $headers);
         $rNum    = 2;
-        foreach ($rows as $s) {
-            $rowsXml .= $buildRowXml($rNum++, [
-                (string) ($s['kode_skpd'] ?? ''),
-                (string) ($s['nama_skpd'] ?? ''),
-                0, 0, 0, 0, 0,
-            ], [2, 3, 4, 5, 6]);
+
+        // Blok PNS & Blok PPPK dalam 1 file template yang sama (+ pilihan dropdown di kolom KATEGORI)
+        foreach (['PNS', 'PPPK'] as $katOpt) {
+            foreach ($rows as $s) {
+                $rowsXml .= $buildRowXml($rNum++, [
+                    $katOpt,
+                    (string) ($s['kode_skpd'] ?? ''),
+                    (string) ($s['nama_skpd'] ?? ''),
+                    0, 0, 0, 0, 0,
+                ], [3, 4, 5, 6, 7]);
+            }
         }
-        // Tambahkan baris khusus KD & WKD jika diisi lewat template
-        $rowsXml .= $buildRowXml($rNum, ['KD_WKD', 'KD & WKD (Kepala Daerah & Wakil Kepala Daerah)', 0, 0, 0, 0, 0], [2, 3, 4, 5, 6]);
+        // Baris khusus KD & WKD
+        $maxRow   = $rNum;
+        $rowsXml .= $buildRowXml($rNum, ['KD_WKD', 'KD_WKD', 'KD & WKD (Kepala Daerah & Wakil Kepala Daerah)', 0, 0, 0, 0, 0], [3, 4, 5, 6, 7]);
 
         $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             . '<sheetData>' . $rowsXml . '</sheetData>'
+            . '<dataValidations count="1">'
+            . '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="A2:A' . $maxRow . '">'
+            . '<formula1>"PNS,PPPK,KD_WKD"</formula1>'
+            . '</dataValidation>'
+            . '</dataValidations>'
             . '</worksheet>';
 
         $tmpFile = tempnam(sys_get_temp_dir(), 'tpl_sp2d_') . '.xlsx';
@@ -132,8 +143,8 @@ class VerifikasiSp2dController extends BaseController
     }
 
     /**
-     * Upload Excel (.xlsx / .csv) Nilai Dasar oleh Admin (JUM.PEG, 1%, 8%, PPH, Netto)
-     * untuk kategori PNS, PPPK Penuh Waktu, atau KD & WKD.
+     * Upload Excel (.xlsx / .csv) Nilai Dasar oleh Admin (JUM.PEG, 1%, 8%, PPH, Netto).
+     * Mendukung 1 file gabungan dengan kolom KATEGORI (PNS / PPPK / KD_WKD) maupun fallback kategori tunggal.
      */
     public function importBaseline()
     {
@@ -141,13 +152,13 @@ class VerifikasiSp2dController extends BaseController
             return redirect()->to('/verifikasi-sp2d')->with('error', 'Akses ditolak: Hanya Admin / Superadmin yang dapat mengunggah nilai dasar.');
         }
 
-        $kategori  = trim((string) $this->request->getPost('kategori'));
+        $formKat   = trim((string) ($this->request->getPost('kategori') ?: 'auto'));
         $jenisGaji = trim((string) $this->request->getPost('jenis_gaji'));
         $month     = (int) $this->request->getPost('month');
         $year      = $this->activeYear;
 
-        if (! in_array($kategori, ['pns', 'pppk_penuh', 'kd_wkd'], true)) {
-            return redirect()->to('/verifikasi-sp2d')->with('error', 'Kategori eksternal tidak valid (pilih PNS, PPPK Penuh Waktu, atau KD & WKD).');
+        if (! in_array($formKat, ['auto', 'pns', 'pppk_penuh', 'kd_wkd'], true)) {
+            $formKat = 'auto';
         }
         if (! in_array($jenisGaji, ['gaji', 'susulan', 'thr', 'gaji13'], true)) {
             $jenisGaji = 'gaji';
@@ -175,7 +186,7 @@ class VerifikasiSp2dController extends BaseController
         }
 
         if (empty($parsedRows)) {
-            return redirect()->to('/verifikasi-sp2d')->with('error', 'File tidak berisi data yang dapat diimpor. Pastikan menggunakan header NAMA_SKPD / SKPD, JUM.PEG, 1%, 8%, PPH, Netto.');
+            return redirect()->to('/verifikasi-sp2d')->with('error', 'File tidak berisi data yang dapat diimpor. Pastikan menggunakan header KATEGORI, NAMA_SKPD, JUM.PEG, 1%, 8%, PPH, Netto.');
         }
 
         $model = new VerifikasiSp2dModel();
@@ -198,12 +209,13 @@ class VerifikasiSp2dController extends BaseController
             }
         }
 
-        $payType  = 'ext_' . $kategori . '_' . $jenisGaji;
-        $now      = date('Y-m-d H:i:s');
-        $imported = 0;
-        $skipped  = 0;
+        $now         = date('Y-m-d H:i:s');
+        $imported    = 0;
+        $skipped     = 0;
+        $countsByKat = ['pns' => 0, 'pppk_penuh' => 0, 'kd_wkd' => 0];
 
         foreach ($parsedRows as $row) {
+            $rawKat  = trim((string) ($row['KATEGORI'] ?? $row['KAT'] ?? $row['JENISPEGAWAI'] ?? ''));
             $rawKode = trim((string) ($row['KODESKPD'] ?? $row['KODE'] ?? ''));
             $rawNama = trim((string) ($row['NAMASKPD'] ?? $row['SKPD'] ?? $row['OPD'] ?? $row['UNITKERJA'] ?? ''));
 
@@ -222,6 +234,13 @@ class VerifikasiSp2dController extends BaseController
                 continue;
             }
 
+            $rowKat = $this->resolveRowKategori($rawKat, $formKat);
+            if ($rowKat === null) {
+                $skipped++;
+                continue;
+            }
+
+            $payType  = 'ext_' . $rowKat . '_' . $jenisGaji;
             $kodeNorm = preg_replace('/[^a-z0-9]/', '', strtolower($rawKode));
             $namaNorm = $this->normalizeSkpdName($rawNama);
 
@@ -251,7 +270,7 @@ class VerifikasiSp2dController extends BaseController
                 );
 
                 $model->update((int) $existing['id'], [
-                    'kategori'         => $kategori,
+                    'kategori'         => $rowKat,
                     'is_external'      => 1,
                     'skpd_id'          => $skpdId,
                     'nama_unit_custom' => $customName,
@@ -265,7 +284,7 @@ class VerifikasiSp2dController extends BaseController
                 ]);
             } else {
                 $model->insert([
-                    'kategori'          => $kategori,
+                    'kategori'          => $rowKat,
                     'is_external'       => 1,
                     'payment_type'      => $payType,
                     'payment_id'        => $pid,
@@ -284,19 +303,33 @@ class VerifikasiSp2dController extends BaseController
                 ]);
             }
             $imported++;
+            $countsByKat[$rowKat]++;
         }
 
         $katLabels = VerifikasiSp2dModel::kategoriLabelMap();
-        $katLabel  = $katLabels[$kategori] ?? strtoupper($kategori);
+        $breakdown = [];
+        foreach ($countsByKat as $kKey => $cnt) {
+            if ($cnt > 0) {
+                $breakdown[] = ($katLabels[$kKey] ?? strtoupper($kKey)) . ': ' . $cnt;
+            }
+        }
+        $detailTxt = ! empty($breakdown) ? ' (' . implode(', ', $breakdown) . ')' : '';
+
         AuditLogger::log(
             'IMPORT_BASELINE_SP2D',
-            "Upload {$imported} baris Nilai Dasar {$katLabel} (" . bulan_indo($month) . " {$year})",
+            "Upload {$imported} baris Nilai Dasar{$detailTxt} (" . bulan_indo($month) . " {$year})",
             'tb_verifikasi_sp2d',
             0
         );
 
-        return redirect()->to('/verifikasi-sp2d?kategori=' . urlencode($kategori) . '&month=' . $month)
-            ->with('success', "Berhasil mengimpor {$imported} data Nilai Dasar {$katLabel} periode " . bulan_indo($month) . " {$year}" . ($skipped > 0 ? " ({$skipped} baris bernilai 0 dilewati)." : '.'));
+        $redirectUrl = '/verifikasi-sp2d?month=' . $month;
+        $nonZeroKats = array_keys(array_filter($countsByKat, static fn ($c) => $c > 0));
+        if (count($nonZeroKats) === 1) {
+            $redirectUrl .= '&kategori=' . urlencode($nonZeroKats[0]);
+        }
+
+        return redirect()->to($redirectUrl)
+            ->with('success', "Berhasil mengimpor {$imported} data Nilai Dasar{$detailTxt} periode " . bulan_indo($month) . " {$year}" . ($skipped > 0 ? " ({$skipped} baris kosong/tanpa kategori dilewati)." : '.'));
     }
 
     /**
@@ -894,6 +927,24 @@ class VerifikasiSp2dController extends BaseController
         fclose($fh);
 
         return $rows;
+    }
+
+    private function resolveRowKategori(string $rawKat, string $fallback): ?string
+    {
+        $k = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($rawKat))) ?? '';
+        if ($k !== '') {
+            if (str_contains($k, 'KD') || str_contains($k, 'WKD') || str_contains($k, 'KEPALADAERAH')) {
+                return 'kd_wkd';
+            }
+            if (str_contains($k, 'PPPK') || str_contains($k, 'P3K')) {
+                return 'pppk_penuh';
+            }
+            if (str_contains($k, 'PNS')) {
+                return 'pns';
+            }
+            return null;
+        }
+        return in_array($fallback, ['pns', 'pppk_penuh', 'kd_wkd'], true) ? $fallback : null;
     }
 
     private function normalizeSkpdName(string $name): string

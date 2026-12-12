@@ -9,6 +9,14 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.30.1] - 2026-12-12
+
+### 📄 Template Excel Tunggal Nilai Dasar SP2D dengan Pilihan Kolom `KATEGORI`
+- **1 Template Excel Multi-Kategori (`VerifikasiSp2dController::downloadTemplate()`)**: Menyatukan template Excel menjadi 1 berkas berisi kolom `KATEGORI` (dengan validasi *dropdown* Excel `PNS,PPPK,KD_WKD`), blok baris SKPD untuk `PNS` & `PPPK`, serta baris `KD_WKD`.
+- **Upload Otomatis Multi-Kategori (`VerifikasiSp2dController::importBaseline()`, `verifikasi_sp2d/index.php`)**: Mode default **Otomatis dari Kolom `KATEGORI`** membaca pilihan `PNS` / `PPPK` / `KD_WKD` per baris dalam 1 kali upload (tetap mendukung pilihan fallback kategori tunggal untuk file lama tanpa kolom `KATEGORI`).
+
+---
+
 ## [v2.30.0] - 2026-12-12
 
 ### 📊 Verifikasi SP2D Multi-Kategori (PNS, PPPK Penuh, KD & WKD) + Upload Nilai Dasar & Pencocokan 5 Kolom SPM

@@ -2129,11 +2129,25 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.28.0 -->
+            <!-- Versi 2.28.1 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.1</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Proteksi Cloudflare Turnstile di <code>/register</code></strong>: Formulir pendaftaran operator mandiri kini dilengkapi verifikasi Cloudflare Turnstile.</li>
+                    <li><strong>Kata Sandi Wajib Simbol</strong>: Kebijakan kata sandi pada <code>/register</code>, <code>/profile</code>, dan manajemen user kini mewajibkan minimal 8 karakter dengan kombinasi huruf besar, huruf kecil, angka, dan <strong>simbol</strong>.</li>
+                    <li><strong>SK Penunjukan Wajib PDF Maks. 2 MB</strong>: Unggahan SK Penunjukan pada pendaftaran operator kini wajib berformat PDF asli maksimal 2 MB.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.28.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.0</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Proteksi BUP</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">11 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

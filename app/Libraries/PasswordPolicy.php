@@ -18,6 +18,7 @@ class PasswordPolicy
      * - Minimal 1 huruf besar (A-Z)
      * - Minimal 1 huruf kecil (a-z)
      * - Minimal 1 angka (0-9)
+     * - Minimal 1 simbol (!@#$%^&* dll.)
      *
      * @return array{valid: bool, errors: list<string>, message: string}
      */
@@ -36,6 +37,9 @@ class PasswordPolicy
         }
         if (! preg_match('/[0-9]/', $password)) {
             $errors[] = 'minimal 1 angka (0-9)';
+        }
+        if (! preg_match('/[^A-Za-z0-9\s]/', $password)) {
+            $errors[] = 'minimal 1 simbol (!@#$%^&* dll.)';
         }
 
         if (! empty($errors)) {

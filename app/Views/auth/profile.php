@@ -46,12 +46,13 @@
       </div>
       <div class="form-group">
         <label class="form-label">Kata Sandi Baru</label>
-        <input type="password" name="new_password" id="newPwdInput" class="form-control" minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter (Huruf Besar, Kecil & Angka)" required>
+        <input type="password" name="new_password" id="newPwdInput" class="form-control" minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter (Huruf Besar, Kecil, Angka & Simbol)" required>
         <div id="pwdPolicyChecklist" style="display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; margin-top:8px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--field); border:1px solid var(--border); font-size:0.75rem; color:var(--text-3);">
           <div id="chkLen"><i class="bi bi-circle"></i> Minimal 8 karakter</div>
           <div id="chkUpper"><i class="bi bi-circle"></i> Huruf besar (A-Z)</div>
           <div id="chkLower"><i class="bi bi-circle"></i> Huruf kecil (a-z)</div>
           <div id="chkNum"><i class="bi bi-circle"></i> Angka (0-9)</div>
+          <div id="chkSym" style="grid-column:1 / -1;"><i class="bi bi-circle"></i> Simbol (!@#$%^&amp;* dll.)</div>
         </div>
       </div>
       <div class="form-group">
@@ -75,6 +76,7 @@
   var cUpper = document.getElementById('chkUpper');
   var cLower = document.getElementById('chkLower');
   var cNum   = document.getElementById('chkNum');
+  var cSym   = document.getElementById('chkSym');
   var cMatch = document.getElementById('chkMatch');
 
   function setRule(el, ok, label) {
@@ -86,10 +88,11 @@
 
   function checkRules() {
     var v = np ? np.value : '';
-    setRule(cLen,   v.length >= 8,  'Minimal 8 karakter');
-    setRule(cUpper, /[A-Z]/.test(v), 'Huruf besar (A-Z)');
-    setRule(cLower, /[a-z]/.test(v), 'Huruf kecil (a-z)');
-    setRule(cNum,   /[0-9]/.test(v), 'Angka (0-9)');
+    setRule(cLen,   v.length >= 8,            'Minimal 8 karakter');
+    setRule(cUpper, /[A-Z]/.test(v),          'Huruf besar (A-Z)');
+    setRule(cLower, /[a-z]/.test(v),          'Huruf kecil (a-z)');
+    setRule(cNum,   /[0-9]/.test(v),          'Angka (0-9)');
+    setRule(cSym,   /[^A-Za-z0-9\s]/.test(v), 'Simbol (!@#$%^&* dll.)');
     checkMatch();
   }
 

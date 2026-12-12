@@ -160,14 +160,16 @@ class AuthController extends BaseController
         }
 
         $sysModel = new SystemSettingModel();
-        if ($sysModel->getVal('allow_registration', '1') !== '1') {
+        $sysMap = $sysModel->getMap();
+        if (($sysMap['allow_registration'] ?? '1') !== '1') {
             return redirect()->to('/login')->with('error', 'Pendaftaran akun operator mandiri sedang dinonaktifkan oleh Administrator.');
         }
 
         $skpdModel = new SkpdModel();
         return view('auth/register', [
-            'title'    => 'Daftar Operator - PW-PAYROLL',
-            'skpdList' => $skpdModel->getOrderedForDropdown(),
+            'title'       => 'Daftar Operator - PW-PAYROLL',
+            'skpdList'    => $skpdModel->getOrderedForDropdown(),
+            'sysSettings' => $sysMap,
         ]);
     }
 
@@ -176,6 +178,14 @@ class AuthController extends BaseController
         $sysModel = new SystemSettingModel();
         if ($sysModel->getVal('allow_registration', '1') !== '1') {
             return redirect()->to('/login')->with('error', 'Pendaftaran akun operator mandiri sedang dinonaktifkan oleh Administrator.');
+        }
+
+        // Verifikasi Cloudflare Turnstile jika aktif
+        $ip      = (string) $this->request->getIPAddress();
+        $tsToken = (string) $this->request->getPost('cf-turnstile-response');
+        $tsCheck = TurnstileVerifier::verify($tsToken, $ip);
+        if (! $tsCheck['success']) {
+            return redirect()->back()->withInput()->with('error', $tsCheck['message']);
         }
 
         $username    = trim((string) $this->request->getPost('username'));
@@ -200,32 +210,45 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Alamat email sudah terdaftar.');
         }
 
-        $uploadedFileName = null;
-        $file             = $this->request->getFile('upload_file');
-        if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts  = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
-            $allowedMimes = [
-                'application/pdf',
-                'application/msword',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'image/jpeg',
-                'image/jpg',
-                'image/png',
-            ];
-            if (! in_array($ext, $allowedExts, true) || ! in_array($file->getMimeType(), $allowedMimes, true)) {
-                return redirect()->back()->withInput()->with('error', 'Format dokumen SK tidak valid. Harap unggah berkas asli PDF, DOC, DOCX, JPG, atau PNG.');
-            }
-            if ($file->getSizeByUnit('mb') > 5) {
-                return redirect()->back()->withInput()->with('error', 'Ukuran file maksimal 5 MB.');
-            }
-            $uploadPath = FCPATH . 'uploads';
-            if (! is_dir($uploadPath)) {
-                mkdir($uploadPath, 0775, true);
-            }
-            $uploadedFileName = $file->getRandomName();
-            $file->move($uploadPath, $uploadedFileName);
+        $file = $this->request->getFile('upload_file');
+        if (! $file || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return redirect()->back()->withInput()->with('error', 'SK Penunjukan / Surat Tugas (PDF) wajib diunggah.');
         }
+        if ($file->getError() === UPLOAD_ERR_INI_SIZE || $file->getError() === UPLOAD_ERR_FORM_SIZE) {
+            return redirect()->back()->withInput()->with('error', 'Ukuran file SK Penunjukan maksimal 2 MB.');
+        }
+        if (! $file->isValid() || $file->hasMoved()) {
+            return redirect()->back()->withInput()->with('error', 'Gagal mengunggah file SK Penunjukan. Pastikan file berformat PDF dan berukuran maksimal 2 MB.');
+        }
+
+        $ext = strtolower($file->getClientExtension());
+        if ($ext !== 'pdf' || ! in_array($file->getMimeType(), ['application/pdf', 'application/x-pdf'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Format dokumen SK tidak valid. Harap unggah khusus file PDF asli.');
+        }
+
+        $tmpPath = $file->getTempName();
+        $magic   = '';
+        if ($tmpPath !== '' && is_readable($tmpPath)) {
+            $fh = @fopen($tmpPath, 'rb');
+            if ($fh !== false) {
+                $magic = (string) fread($fh, 5);
+                fclose($fh);
+            }
+        }
+        if ($magic !== '%PDF-') {
+            return redirect()->back()->withInput()->with('error', 'Format dokumen SK tidak valid. Harap unggah file PDF asli.');
+        }
+
+        if ($file->getSize() > 2 * 1024 * 1024) {
+            return redirect()->back()->withInput()->with('error', 'Ukuran file SK Penunjukan maksimal 2 MB.');
+        }
+
+        $uploadPath = FCPATH . 'uploads';
+        if (! is_dir($uploadPath)) {
+            mkdir($uploadPath, 0775, true);
+        }
+        $uploadedFileName = $file->getRandomName();
+        $file->move($uploadPath, $uploadedFileName);
 
         $newUserId = (int) $userModel->insert([
             'username'    => $username,

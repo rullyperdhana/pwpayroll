@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.28.1] - 2026-12-12
+
+### 🛡️ Penguatan Keamanan Pendaftaran Operator (`/register`) & Kebijakan Kata Sandi Wajib Simbol
+- **Proteksi Cloudflare Turnstile pada `/register` (`AuthController.php`, `auth/register.php`)**: Menambahkan widget Cloudflare Turnstile pada formulir pendaftaran operator mandiri serta verifikasi server via `TurnstileVerifier::verify()` di `AuthController::attemptRegister()`.
+- **Kebijakan Kata Sandi Wajib Simbol (`PasswordPolicy.php`, `auth/register.php`, `auth/profile.php`)**: Memperketat `PasswordPolicy::validate()` agar mewajibkan minimal **1 simbol** (`!@#$%^&*` dll.) selain panjang minimal 8 karakter, huruf besar, huruf kecil, dan angka, lengkap dengan *real-time checklist* 5 aturan di `/register` maupun `/profile`.
+- **Wajib Unggah SK Penunjukan Khusus PDF Maks. 2 MB (`AuthController.php`, `auth/register.php`)**: Mengubah unggahan SK Penunjukan dari opsional menjadi **wajib** dengan validasi berlapis di client dan server (khusus file `.pdf`, MIME PDF, pengecekan *magic bytes* `%PDF-`, dan batas ukuran maksimal **2 MB**).
+
+---
+
 ## [v2.28.0] - 2026-12-11
 
 ### 🚫 Penyesuaian Batas Usia Pensiun (BUP) & Blokir Otomatis + Pop-Out Peringatan di Pembuatan Gaji

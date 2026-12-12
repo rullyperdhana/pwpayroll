@@ -98,6 +98,234 @@
     border-radius: 999px;
     transition: width 0.2s ease;
   }
+
+  /* Mobile-first enhancements for /verifikasi-sp2d */
+  .verif-filter-toggle {
+    display: none;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    background: none;
+    border: none;
+    padding: 2px 0;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  #verifMobileView {
+    display: none;
+  }
+  .m-quick-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .m-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .m-skpd-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .m-skpd-head {
+    padding: 12px 14px;
+    cursor: pointer;
+    background: var(--field);
+    user-select: none;
+  }
+  .m-skpd-head .tree-chevron {
+    display: inline-block;
+    transition: transform 0.18s ease;
+    color: var(--accent);
+    font-size: 0.9rem;
+  }
+  .m-skpd-card.is-open .m-skpd-head .tree-chevron {
+    transform: rotate(90deg);
+  }
+  .m-skpd-body {
+    display: none;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .m-skpd-card.is-open .m-skpd-body {
+    display: block;
+  }
+  .m-child-card {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--surface);
+  }
+  .m-child-card:last-child {
+    margin-bottom: 0;
+  }
+  .m-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .m-compare-box {
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+    min-width: 0;
+  }
+
+  @media (max-width: 768px) {
+    .verif-cat-strip {
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .verif-cat-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .verif-cat-strip > a {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .verif-filter-toggle {
+      display: flex;
+    }
+    .verif-filter-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .verif-filter-body.is-collapsed {
+      display: none;
+    }
+    #verifTreeView,
+    #verifFlatView,
+    #verifDesktopControls {
+      display: none !important;
+    }
+    #verifMobileView {
+      display: block;
+    }
+    .m-skpd-head .mini-pill {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .verif-header-actions {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px !important;
+      width: 100%;
+    }
+    .verif-header-actions .btn {
+      width: 100%;
+      font-size: 0.76rem;
+      padding: 7px 8px;
+      justify-content: center;
+    }
+    .verif-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .verif-kpi-grid .card {
+      padding: 10px 12px !important;
+    }
+    .verif-kpi-grid .verif-kpi-val {
+      font-size: 1.28rem !important;
+    }
+    .m-compare-grid {
+      grid-template-columns: 1fr;
+    }
+    #verifikasiModal,
+    #importBaselineModal,
+    #baselineManualModal {
+      padding: 6px;
+    }
+    #verifikasiModal .modal-box,
+    #importBaselineModal .modal-box,
+    #baselineManualModal .modal-box {
+      width: 100%;
+      max-width: 100% !important;
+      max-height: 94dvh;
+      border-radius: 12px;
+    }
+    #verifikasiModal .modal-body,
+    #importBaselineModal .modal-body,
+    #baselineManualModal .modal-body {
+      max-height: calc(94dvh - 118px) !important;
+      padding: 12px;
+    }
+    #verifikasiModal input.form-control,
+    #verifikasiModal select.form-select,
+    #verifikasiModal textarea.form-control,
+    #importBaselineModal input.form-control,
+    #importBaselineModal select.form-select,
+    #baselineManualModal input.form-control,
+    #baselineManualModal select.form-select {
+      font-size: 16px;
+    }
+    #verifikasiModal input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .verif-match-table thead {
+      display: none;
+    }
+    .verif-match-table,
+    .verif-match-table tbody {
+      display: block;
+      width: 100%;
+    }
+    .verif-match-table tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: var(--field);
+    }
+    .verif-match-table td {
+      display: block;
+      border: none !important;
+      padding: 2px 0 !important;
+      background: transparent !important;
+    }
+    .verif-match-table td:nth-child(1) {
+      grid-column: 1;
+      align-self: center;
+    }
+    .verif-match-table td:nth-child(2) {
+      grid-column: 2;
+      text-align: right;
+      align-self: center;
+      font-size: 0.84rem;
+    }
+    .verif-match-table td:nth-child(3) {
+      grid-column: 1 / -1;
+      margin-top: 2px;
+    }
+    .verif-match-table td:nth-child(4) {
+      grid-column: 1 / -1;
+      text-align: left !important;
+    }
+  }
 </style>
 <?php
   $queryParams = array_filter([
@@ -112,6 +340,7 @@
   $qsSuffix = $qs !== '' ? '?' . $qs : '';
   $curKat   = (string) ($filterKategori ?? '');
   $katSuffix = $curKat !== '' ? '&kategori=' . urlencode($curKat) : '';
+  $activeFilterCount = count($queryParams);
 ?>
 
 <div class="page-header">
@@ -119,7 +348,7 @@
     <h1 class="page-title"><i class="bi bi-clipboard2-check-fill" style="color:var(--accent);"></i> Verifikasi &amp; Monitoring Berkas SP2D (TA <?= (int) $activeYear ?>)</h1>
     <p class="page-desc">Monitoring berkas usulan &amp; pencocokan 5 kolom Rekap SPM (Gaji &amp; TPP) untuk PPPK-PW, PNS, PPPK Penuh, KD/WKD, TPP PNS &amp; TPP PPPK</p>
   </div>
-  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+  <div class="verif-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
     <?php if (! empty($isAdminBaseline)): ?>
       <a href="<?= site_url('verifikasi-sp2d/template') ?>" class="btn btn-secondary" title="Unduh Template Excel Gaji (PNS / PPPK / KD_WKD)">
         <i class="bi bi-file-earmark-excel"></i> Template Gaji
@@ -144,7 +373,7 @@
 </div>
 
 <!-- Tab / Pill Kategori Belanja Pegawai -->
-<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+<div class="verif-cat-strip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
   <a href="<?= site_url('verifikasi-sp2d') ?>" class="btn btn-sm <?= $curKat === '' ? 'btn-primary' : 'btn-secondary' ?>">
     <i class="bi bi-layers"></i> Semua Kategori
   </a>
@@ -156,47 +385,58 @@
 </div>
 
 <!-- Dashboard KPI Monitoring Berkas Usulan SP2D -->
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:18px;">
+<div class="verif-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:18px;">
   <a href="<?= site_url('verifikasi-sp2d' . ($curKat !== '' ? '?kategori=' . urlencode($curKat) : '')) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--accent);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Total Usulan Masuk</div>
-    <div style="font-size:1.55rem; font-weight:800; color:var(--accent); margin-top:2px;"><?= number_format((int) ($kpi['total_usulan'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:var(--accent); margin-top:2px;"><?= number_format((int) ($kpi['total_usulan'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Acuan Netto: <?= rupiah((float) ($kpi['total_nilai_sistem'] ?? 0)) ?></div>
   </a>
 
   <a href="<?= site_url('verifikasi-sp2d?status=belum_dicek' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #64748b;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Belum Dicek</div>
-    <div style="font-size:1.55rem; font-weight:800; color:var(--text); margin-top:2px;"><?= number_format((int) ($kpi['belum_dicek'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:var(--text); margin-top:2px;"><?= number_format((int) ($kpi['belum_dicek'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Menunggu input Rekap SPM</div>
   </a>
 
   <a href="<?= site_url('verifikasi-sp2d?status=berkas_diterima' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #0284c7;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Dicetak &amp; Diterima</div>
-    <div style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:2px;"><?= number_format((int) ($kpi['berkas_diterima'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:2px;"><?= number_format((int) ($kpi['berkas_diterima'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;"><?= number_format((int) ($kpi['sudah_dicetak'] ?? 0), 0, ',', '.') ?> daftar sudah dicetak</div>
   </a>
 
   <a href="<?= site_url('verifikasi-sp2d?status=selisih' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--error);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Perlu Revisi / Selisih</div>
-    <div style="font-size:1.55rem; font-weight:800; color:var(--error); margin-top:2px;"><?= number_format((int) ($kpi['revisi'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:var(--error); margin-top:2px;"><?= number_format((int) ($kpi['revisi'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:#dc2626; margin-top:2px;"><?= number_format((int) ($kpi['selisih_count'] ?? 0), 0, ',', '.') ?> selisih SPM vs acuan</div>
   </a>
 
   <a href="<?= site_url('verifikasi-sp2d?status=sesuai' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--success);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Sesuai &amp; Layak SP2D</div>
-    <div style="font-size:1.55rem; font-weight:800; color:var(--success); margin-top:2px;"><?= number_format((int) ($kpi['sesuai'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:var(--success); margin-top:2px;"><?= number_format((int) ($kpi['sesuai'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Siap terbit / proses SP2D</div>
   </a>
 
   <a href="<?= site_url('verifikasi-sp2d?status=sp2d_terbit' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #4f46e5;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">SP2D Terbit</div>
-    <div style="font-size:1.55rem; font-weight:800; color:#4f46e5; margin-top:2px;"><?= number_format((int) ($kpi['sp2d_terbit'] ?? 0), 0, ',', '.') ?></div>
+    <div class="verif-kpi-val" style="font-size:1.55rem; font-weight:800; color:#4f46e5; margin-top:2px;"><?= number_format((int) ($kpi['sp2d_terbit'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Selesai SP2D</div>
   </a>
 </div>
 
 <!-- Filter Pencarian & Monitoring -->
 <div class="card">
-  <form method="get" action="<?= site_url('verifikasi-sp2d') ?>" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
+  <button type="button" id="verifFilterToggle" class="verif-filter-toggle" onclick="toggleMobileFilter()">
+    <span>
+      <i class="bi bi-funnel-fill" style="color:var(--accent);"></i> Filter Lanjutan
+      <?php if ($activeFilterCount > 0): ?>
+        <span class="badge badge-info" style="font-size:0.68rem; margin-left:4px;"><?= $activeFilterCount ?> aktif</span>
+      <?php endif; ?>
+    </span>
+    <span id="verifFilterChevron" style="font-size:0.8rem; color:var(--text-3);">
+      <?= $activeFilterCount > 0 ? '<i class="bi bi-chevron-up"></i> Tutup' : '<i class="bi bi-chevron-down"></i> Buka' ?>
+    </span>
+  </button>
+  <form id="verifFilterBody" method="get" action="<?= site_url('verifikasi-sp2d') ?>" class="verif-filter-body <?= $activeFilterCount === 0 ? 'is-collapsed' : '' ?>" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
     <div class="form-group" style="margin-bottom:0;">
       <label class="form-label">Kategori</label>
       <select name="kategori" class="form-select">
@@ -576,7 +816,7 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
         <span class="badge badge-info" style="margin-top:4px;"><i class="bi bi-eye"></i> Mode Monitoring (Hanya Verifikator / Admin BPKAD yang dapat mengisi ceklist)</span>
       <?php endif; ?>
     </div>
-    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <div id="verifDesktopControls" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
       <div id="treeActionBtns" style="display:inline-flex; gap:6px;">
         <button type="button" class="btn btn-sm btn-secondary" onclick="expandAllSkpd(true)" title="Buka semua cabang SKPD">
           <i class="bi bi-arrows-expand"></i> Buka Semua
@@ -596,8 +836,8 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
     </div>
   </div>
 
-  <!-- Tampilan 1: Model Tree per SKPD + Mini-Pill Status (Default) -->
-  <div class="table-responsive" id="verifTreeView">
+  <!-- Tampilan 1: Model Tree per SKPD + Mini-Pill Status (Default Desktop) -->
+  <div class="table-responsive" id="verifTreeView" data-no-paginate="1">
     <table class="table">
       <thead>
         <tr>
@@ -764,6 +1004,232 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
       </tbody>
     </table>
   </div>
+
+  <!-- Tampilan 3: Mobile Accordion Card View (<= 768px) -->
+  <div id="verifMobileView">
+    <?php if (empty($skpdGroups)): ?>
+      <div class="text-center" style="padding:24px 12px; color:var(--text-3); font-size:0.86rem;">
+        Belum ada usulan daftar gaji / nilai dasar yang sesuai dengan filter pada TA <?= (int) $activeYear ?>.
+      </div>
+    <?php else: ?>
+      <div class="m-quick-bar">
+        <div style="position:relative;">
+          <i class="bi bi-search" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-3);"></i>
+          <input type="search" id="mobileSkpdSearch" class="form-control m-quick-search" placeholder="Cari cepat nama SKPD atau kategori..." style="padding-left:34px; font-size:16px;">
+        </div>
+        <div class="m-quick-actions">
+          <button type="button" class="btn btn-sm btn-secondary" onclick="expandAllMobileSkpd(true)">
+            <i class="bi bi-arrows-expand"></i> Buka Semua SKPD
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="expandAllMobileSkpd(false)">
+            <i class="bi bi-arrows-collapse"></i> Tutup Semua SKPD
+          </button>
+        </div>
+      </div>
+
+      <div id="mobileSearchEmpty" style="display:none; text-align:center; padding:22px 12px; color:var(--text-3); font-size:0.84rem; border:1px dashed var(--border); border-radius:10px; margin-bottom:10px;">
+        Tidak ada SKPD atau berkas yang cocok dengan pencarian Anda.
+      </div>
+
+      <?php $mIdx = 0; foreach ($skpdGroups as $grp):
+        $gKey       = $grp['group_key'];
+        $itemCount  = count($grp['items']);
+        $multiMonth = count($grp['months_set']) > 1;
+        $pctDone    = $itemCount > 0 ? (int) round(($grp['count_done'] / $itemCount) * 100) : 0;
+        $searchTokens = mb_strtolower($grp['nama_skpd']);
+        foreach ($grp['items'] as $itTmp) {
+            $searchTokens .= ' ' . mb_strtolower($itTmp['shortKat'] . ' ' . $itTmp['row']['kategori_label'] . ' ' . $itTmp['row']['no_sp2d']);
+        }
+      ?>
+        <div class="m-skpd-card" data-mgroup="<?= esc($gKey) ?>" data-search="<?= esc($searchTokens) ?>">
+          <div class="m-skpd-head" onclick="toggleMobileSkpd('<?= esc($gKey, 'js') ?>')">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div style="display:flex; align-items:flex-start; gap:7px; min-width:0; flex:1;">
+                <i class="bi bi-chevron-right tree-chevron" style="margin-top:2px;"></i>
+                <div style="min-width:0;">
+                  <div style="font-weight:700; font-size:0.9rem; line-height:1.3; color:var(--text);">
+                    <?= ++$mIdx ?>. <?= esc($grp['nama_skpd']) ?>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                    <?= $grp['sdBadge'] ?>
+                    <span class="badge badge-secondary" style="font-size:0.65rem;"><?= $itemCount ?> berkas</span>
+                    <span style="font-size:0.74rem; font-weight:700; color:var(--accent);"><?= rupiah($grp['total_netto']) ?></span>
+                  </div>
+                </div>
+              </div>
+              <span class="m-toggle-lbl badge badge-secondary" style="font-size:0.67rem; white-space:nowrap;">Rincian</span>
+            </div>
+
+            <div style="margin-top:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700;">
+                <span style="color:var(--success);"><?= $grp['count_done'] ?>/<?= $itemCount ?> Sesuai/SP2D</span>
+                <span style="color:var(--text-3);"><?= $pctDone ?>%</span>
+              </div>
+              <div class="tree-progress-track" style="max-width:100%;">
+                <div class="tree-progress-fill" style="width:<?= $pctDone ?>%;"></div>
+              </div>
+              <?php if ($grp['count_revisi'] > 0 || $grp['count_diterima'] > 0 || $grp['count_belum'] > 0): ?>
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+                  <?php if ($grp['count_revisi'] > 0): ?>
+                    <span class="badge badge-danger" style="font-size:0.63rem;"><?= $grp['count_revisi'] ?> Revisi/Selisih</span>
+                  <?php endif; ?>
+                  <?php if ($grp['count_diterima'] > 0): ?>
+                    <span class="badge badge-info" style="font-size:0.63rem;"><?= $grp['count_diterima'] ?> Diterima</span>
+                  <?php endif; ?>
+                  <?php if ($grp['count_belum'] > 0): ?>
+                    <span class="badge badge-secondary" style="font-size:0.63rem;"><?= $grp['count_belum'] ?> Belum Dicek</span>
+                  <?php endif; ?>
+                </div>
+              <?php endif; ?>
+            </div>
+
+            <div class="mini-pill-wrap">
+              <?php foreach ($grp['items'] as $cIdx => $it):
+                $r       = $it['row'];
+                $mAbbr   = ($multiMonth && (int) ($r['month'] ?? 0) > 0) ? ' ' . mb_substr(bulan_indo((int) $r['month']), 0, 3) : '';
+                $pillLbl = sprintf('%02d. %s%s', $cIdx + 1, $it['shortKat'], $mAbbr);
+                $mClick  = ! empty($canEditVerif)
+                    ? 'event.stopPropagation(); openVerifikasiModal(' . json_encode($it['modalPayload'], JSON_HEX_APOS | JSON_HEX_QUOT) . ');'
+                    : 'event.stopPropagation(); toggleMobileSkpd(' . json_encode($gKey, JSON_HEX_APOS | JSON_HEX_QUOT) . ', true);';
+              ?>
+                <button type="button" class="mini-pill <?= esc($it['pillClass']) ?>" onclick='<?= $mClick ?>'>
+                  <i class="bi <?= esc($it['pillIcon']) ?>"></i>
+                  <span><?= esc($pillLbl) ?></span>
+                </button>
+              <?php endforeach; ?>
+            </div>
+          </div>
+
+          <div class="m-skpd-body">
+            <?php foreach ($grp['items'] as $cIdx => $it):
+              $r               = $it['row'];
+              $stInfo          = $it['stInfo'];
+              $isTppRow        = $it['isTppRow'];
+              $hasRekapSpm     = $it['hasRekapSpm'];
+              $modalPayload    = $it['modalPayload'];
+              $baselinePayload = $it['baselinePayload'];
+            ?>
+              <div class="m-child-card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                      <strong style="font-size:0.78rem; color:var(--text-2);"><?= sprintf('%02d.', $cIdx + 1) ?></strong>
+                      <span class="badge" style="<?= $it['katBadgeClass'] ?> font-size:0.66rem;"><?= esc($r['kategori_label']) ?></span>
+                      <span class="badge badge-info" style="font-size:0.66rem;"><?= esc($r['type_label']) ?></span>
+                    </div>
+                    <div style="font-size:0.76rem; font-weight:700; margin-top:4px;">
+                      <?= $r['month'] > 0 ? esc(bulan_indo($r['month'])) . ' ' : '' ?><?= (int) $r['year'] ?>
+                      <?php if ($r['payment_date'] !== ''): ?>
+                        <span style="font-weight:400; color:var(--text-3);">· Tgl <?= esc(tgl_indo($r['payment_date'])) ?></span>
+                      <?php endif; ?>
+                    </div>
+                    <div style="font-size:0.7rem; color:var(--text-3); margin-top:2px; word-break:break-word;">
+                      <code><?= esc($r['kode_sub_giat']) ?></code> — <?= esc($r['nama_sub_giat']) ?>
+                    </div>
+                  </div>
+                  <span class="badge <?= esc($stInfo['badge']) ?>" style="font-size:0.68rem; white-space:nowrap;">
+                    <i class="bi <?= esc($stInfo['icon']) ?>"></i> <?= esc($stInfo['label']) ?>
+                  </span>
+                </div>
+
+                <div class="m-compare-grid">
+                  <div class="m-compare-box">
+                    <div style="font-size:0.66rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Nilai Dasar / Sistem</div>
+                    <div style="font-weight:800; font-size:0.86rem; color:var(--accent); margin-top:2px;"><?= rupiah((float) $r['sys_amount']) ?></div>
+                    <div style="font-size:0.72rem; font-weight:600; color:var(--text-2);">JUM.PEG: <?= number_format((int) $r['sys_employees'], 0, ',', '.') ?> org</div>
+                    <div style="font-size:0.68rem; color:var(--text-3); line-height:1.35; margin-top:2px;">
+                      <?php if ($isTppRow): ?>
+                        Bruto: <?= number_format((float) ($r['sys_bruto'] ?? 0), 0, ',', '.') ?><br>
+                        IWP 1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+                      <?php else: ?>
+                        1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?><br>
+                        PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+                      <?php endif; ?>
+                    </div>
+                  </div>
+
+                  <div class="m-compare-box">
+                    <div style="font-size:0.66rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Rekap SPM</div>
+                    <?php if ($hasRekapSpm): ?>
+                      <div style="font-weight:800; font-size:0.86rem; color:<?= $r['is_match_system'] ? 'var(--success)' : 'var(--error)' ?>; margin-top:2px;">
+                        <?= rupiah((float) ($r['usulan_amount'] ?? 0)) ?>
+                      </div>
+                      <div style="font-size:0.72rem; font-weight:600; color:var(--text-2);">JUM.PEG: <?= number_format((int) ($r['usulan_employees'] ?? 0), 0, ',', '.') ?> org</div>
+                      <div style="font-size:0.68rem; color:var(--text-3); line-height:1.35; margin-top:2px;">
+                        <?php if ($isTppRow): ?>
+                          Bruto: <?= number_format((float) ($r['usulan_bruto'] ?? 0), 0, ',', '.') ?><br>
+                          IWP 1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+                        <?php else: ?>
+                          1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?><br>
+                          PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
+                        <?php endif; ?>
+                      </div>
+                      <div style="margin-top:4px;">
+                        <?php if ($r['is_match_system']): ?>
+                          <span class="badge badge-success" style="font-size:0.65rem;"><i class="bi bi-check-circle-fill"></i> COCOK (5/5)</span>
+                        <?php else: ?>
+                          <span class="badge badge-danger" style="font-size:0.65rem;"><i class="bi bi-exclamation-octagon-fill"></i> SELISIH</span>
+                        <?php endif; ?>
+                      </div>
+                    <?php else: ?>
+                      <div style="font-size:0.76rem; color:var(--text-3); font-style:italic; margin-top:6px;">Belum diinput SPM</div>
+                    <?php endif; ?>
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:0.71rem; color:var(--text-3); margin-bottom:8px;">
+                  <div>
+                    <?php if ($r['chk_daftar_dicetak']): ?>
+                      <span class="badge badge-success" style="font-size:0.64rem;"><i class="bi bi-printer-fill"></i> Dicetak</span>
+                    <?php else: ?>
+                      <span class="badge badge-secondary" style="font-size:0.64rem;">Belum Dicetak</span>
+                    <?php endif; ?>
+                    <?php if ($r['chk_berkas_diterima']): ?>
+                      <span class="badge badge-info" style="font-size:0.64rem;"><i class="bi bi-inbox-fill"></i> Diterima</span>
+                    <?php endif; ?>
+                    <span style="margin-left:4px;">Kelengkapan: <strong><?= (int) $r['chk_done'] ?>/6</strong></span>
+                  </div>
+                  <?php if ($r['no_sp2d'] !== ''): ?>
+                    <div style="color:var(--text); font-weight:700;">SP2D: <code><?= esc($r['no_sp2d']) ?></code></div>
+                  <?php endif; ?>
+                </div>
+
+                <?php if ($r['catatan'] !== ''): ?>
+                  <div style="font-size:0.71rem; color:var(--text-2); margin-bottom:8px; background:var(--field); padding:5px 8px; border-radius:6px;">
+                    <em>"<?= esc($r['catatan']) ?>"</em>
+                  </div>
+                <?php endif; ?>
+
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <?php if (! empty($canEditVerif)): ?>
+                    <button type="button" class="btn btn-sm btn-primary" style="flex:1; min-width:140px; justify-content:center;" onclick='openVerifikasiModal(<?= json_encode($modalPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                      <i class="bi bi-clipboard2-check"></i> Ceklist &amp; Verifikasi
+                    </button>
+                  <?php endif; ?>
+                  <?php if (empty($r['is_external'])): ?>
+                    <a href="<?= esc($r['detail_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Lihat Detail Gaji">
+                      <i class="bi bi-eye"></i> Detail
+                    </a>
+                    <a href="<?= esc($r['print_daftar_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji">
+                      <i class="bi bi-printer"></i>
+                    </a>
+                  <?php elseif (! empty($isAdminBaseline) && $baselinePayload): ?>
+                    <button type="button" class="btn btn-sm btn-secondary" title="Edit Nilai Dasar" onclick='openBaselineModal(<?= json_encode($baselinePayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                      <i class="bi bi-pencil-square"></i> Edit
+                    </button>
+                    <form action="<?= site_url('verifikasi-sp2d/delete-baseline/' . (int) $r['verif_id']) ?>" method="post" style="margin:0;" onsubmit="return confirm('Hapus nilai dasar <?= esc($r['nama_skpd'], 'js') ?>?');">
+                      <?= csrf_field() ?>
+                      <button type="submit" class="btn btn-sm btn-danger" title="Hapus Nilai Dasar"><i class="bi bi-trash"></i></button>
+                    </form>
+                  <?php endif; ?>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    <?php endif; ?>
+  </div>
 </div>
 
 <?php if (! empty($canEditVerif)): ?>
@@ -803,7 +1269,7 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
           </div>
 
           <div class="table-responsive">
-            <table class="table" style="margin-bottom:0; font-size:0.81rem;">
+            <table class="table verif-match-table" style="margin-bottom:0; font-size:0.81rem;">
               <thead>
                 <tr>
                   <th style="width:150px;">Komponen</th>
@@ -1405,6 +1871,57 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
     savedView = localStorage.getItem('verif_sp2d_view') || 'tree';
   } catch (e) {}
   window.setVerifView(savedView);
+
+  window.toggleMobileFilter = function () {
+    var body = document.getElementById('verifFilterBody');
+    var chev = document.getElementById('verifFilterChevron');
+    if (!body) return;
+    var collapsed = body.classList.toggle('is-collapsed');
+    if (chev) {
+      chev.innerHTML = collapsed
+        ? '<i class="bi bi-chevron-down"></i> Buka'
+        : '<i class="bi bi-chevron-up"></i> Tutup';
+    }
+  };
+
+  window.toggleMobileSkpd = function (key, forceOpen) {
+    var card = document.querySelector('.m-skpd-card[data-mgroup="' + key + '"]');
+    if (!card) return;
+    var nextOpen = (typeof forceOpen === 'boolean') ? forceOpen : !card.classList.contains('is-open');
+    card.classList.toggle('is-open', nextOpen);
+    var lbl = card.querySelector('.m-toggle-lbl');
+    if (lbl) {
+      lbl.textContent = nextOpen ? 'Tutup' : 'Rincian';
+    }
+  };
+
+  window.expandAllMobileSkpd = function (open) {
+    var cards = document.querySelectorAll('.m-skpd-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.toggle('is-open', !!open);
+      var lbl = cards[i].querySelector('.m-toggle-lbl');
+      if (lbl) lbl.textContent = open ? 'Tutup' : 'Rincian';
+    }
+  };
+
+  var mobileSearchEl = document.getElementById('mobileSkpdSearch');
+  if (mobileSearchEl) {
+    mobileSearchEl.addEventListener('input', function () {
+      var q = (mobileSearchEl.value || '').trim().toLowerCase();
+      var cards = document.querySelectorAll('.m-skpd-card');
+      var visibleCount = 0;
+      for (var i = 0; i < cards.length; i++) {
+        var hay = cards[i].getAttribute('data-search') || '';
+        var show = (q === '' || hay.indexOf(q) !== -1);
+        cards[i].style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+      }
+      var emptyMsg = document.getElementById('mobileSearchEmpty');
+      if (emptyMsg) {
+        emptyMsg.style.display = (visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
+      }
+    });
+  }
 })();
 </script>
 <?= $this->endSection() ?>

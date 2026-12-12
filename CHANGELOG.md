@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.31.2] - 2026-12-12
+
+### 📱 Optimasi Mobile-First Halaman Verifikasi & Monitoring SP2D (`/verifikasi-sp2d`)
+- **Tampilan Kartu Accordion SKPD Khusus Mobile (`app/Views/verifikasi_sp2d/index.php`, `<= 768px`)**:
+  - Menampilkan `#verifMobileView` berbentuk kartu SKPD ringkas yang dapat dibuka-tutup per SKPD, lengkap dengan **Mini-Pill Status ukuran jari** (tap langsung ke modal ceklist), progress bar verifikasi, pencarian cepat SKPD *real-time* (`#mobileSkpdSearch`), serta tombol **Buka Semua / Tutup Semua SKPD**.
+  - Rincian anak menampilkan perbandingan **Nilai Dasar / Sistem vs Rekap SPM** dalam kartu vertikal tanpa *horizontal scrolling*, status kelengkapan, No. SP2D, dan tombol aksi penuh yang nyaman ditekan di layar smartphone.
+- **Tata Letak Header, Kategori, KPI, Filter & Modal Ramah Smartphone (`<= 640px`)**:
+  - Tombol header menjadi grid 2 kolom rapat, tab kategori dapat digeser horizontal (*swipeable*), KPI menjadi grid 2 kolom, form filter lanjutan terlipat otomatis (`#verifFilterToggle`), dan tabel 5 kolom di `#verifikasiModal` bertransformasi menjadi kartu bertumpuk bebas *auto-zoom* iOS (`font-size: 16px`).
+
+---
+
 ## [v2.31.1] - 2026-12-12
 
 ### 🌳 Model Tree per SKPD + Mini-Pill Status pada Monitoring SP2D (`/verifikasi-sp2d`)

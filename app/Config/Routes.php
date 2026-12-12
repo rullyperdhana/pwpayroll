@@ -12,6 +12,8 @@ $routes->post('login', 'AuthController::attemptLogin');
 $routes->get('register', 'AuthController::register');
 $routes->post('register', 'AuthController::attemptRegister');
 $routes->get('logout', 'AuthController::logout');
+$routes->get('auth/google', 'AuthController::googleRedirect');
+$routes->get('auth/google/callback', 'AuthController::googleCallback');
 
 // Public Employee Self-Service Portal & QR Slip Verification
 $routes->get('portal-pegawai', 'PortalPegawaiController::login');

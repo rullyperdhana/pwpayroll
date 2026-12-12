@@ -9,6 +9,19 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.32.0] - 2026-12-12
+
+### 🔐 Single Sign-On (SSO) Login dengan Google (OAuth 2.0 / OIDC)
+- **Klien OAuth 2.0 Tanpa Dependensi Tambahan (`app/Libraries/GoogleSsoClient.php`)**:
+  - Menangani otorisasi `accounts.google.com`, pertukaran `authorization_code` ke `oauth2.googleapis.com/token`, verifikasi profil (`email_verified = true`) via `openidconnect.googleapis.com/v1/userinfo`, serta dukungan filter domain email opsional (`google_sso_allowed_domains`) dan fallback variabel `.env` (`GOOGLE_SSO_CLIENT_ID`, `GOOGLE_SSO_CLIENT_SECRET`).
+- **Route & Pencocokan Akun Ketat (`Routes.php`, `AuthController.php`)**:
+  - Menambahkan endpoint publik `GET auth/google` (`googleRedirect()`) dan `GET auth/google/callback` (`googleCallback()`) lengkap dengan validasi anti-CSRF `state` berbatas waktu (10 menit), pencocokan eksklusif terhadap akun aktif di tabel `users` berdasarkan alamat email, dukungan pilihan Tahun Anggaran, dan pencatatan `AuditLogger` (`LOGIN_SSO_SUCCESS` / `LOGIN_SSO_FAILED`).
+- **Antarmuka Login & Panel Pengaturan (`auth/login.php`, `SettingController.php`, `settings/index.php`)**:
+  - Menambahkan tombol **"Masuk dengan Google (SSO)"** pada form login Operator/Verifikator/Admin bila fitur diaktifkan.
+  - Menambahkan panel konfigurasi **SSO Google (OAuth 2.0)** pada `/settings?tab=login` lengkap dengan tampilan *Authorized Redirect URI* siap salin (`Salin URI`), Client ID, Client Secret, dan filter domain.
+
+---
+
 ## [v2.31.2] - 2026-12-12
 
 ### 📱 Optimasi Mobile-First Halaman Verifikasi & Monitoring SP2D (`/verifikasi-sp2d`)

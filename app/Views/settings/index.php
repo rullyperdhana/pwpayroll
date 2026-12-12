@@ -903,6 +903,65 @@ $curTab = $activeTab ?? 'policy';
                 </div>
             </div>
 
+            <!-- Single Sign-On (SSO): Login dengan Google (OAuth 2.0 / OIDC) -->
+            <?php
+            $gSsoEnabled  = $settings['google_sso_enabled'] ?? '0';
+            $gSsoClientId = $settings['google_sso_client_id'] ?? '';
+            $gSsoSecret   = $settings['google_sso_client_secret'] ?? '';
+            $gSsoDomains  = $settings['google_sso_allowed_domains'] ?? '';
+            $gSsoCallback = \App\Libraries\GoogleSsoClient::getRedirectUri();
+            ?>
+            <div
+                style="font-weight:700; font-size:0.86rem; color:var(--text); margin:18px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+                <i class="bi bi-google" style="color:#ea4335;"></i> Single Sign-On (SSO) — Login dengan Google (OAuth 2.0)
+            </div>
+            <div
+                style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
+                <div style="font-size:0.78rem; color:var(--text-2); margin-bottom:10px; line-height:1.5;">
+                    Izinkan Operator SKPD, Verifikator, Admin, dan Superadmin masuk menggunakan akun Google yang email-nya sudah terdaftar &amp; aktif di menu <strong>Pengguna (<code>/users</code>)</strong>.
+                    Buat Client ID di <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console &rarr; Credentials</a> dan pastikan status <em>OAuth Consent Screen</em> sudah <strong>Publish App (In Production)</strong> agar tidak dibatasi 100 pengguna testing.
+                </div>
+
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label" style="font-size:0.76rem;">Authorized Redirect URI (Salin ke Google Cloud Console)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="googleSsoRedirectUri" class="form-control" readonly value="<?= esc($gSsoCallback) ?>" style="font-family:monospace; font-size:0.8rem;">
+                        <button type="button" class="btn btn-sm btn-secondary" style="white-space:nowrap;"
+                            onclick="var el=document.getElementById('googleSsoRedirectUri'); el.select(); if(navigator.clipboard){navigator.clipboard.writeText(el.value);} this.innerHTML='<i class=\'bi bi-check2\'></i> Disalin';">
+                            <i class="bi bi-clipboard"></i> Salin URI
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Status SSO Google</label>
+                        <select name="google_sso_enabled" class="form-select">
+                            <option value="0" <?= $gSsoEnabled !== '1' ? 'selected' : '' ?>>Nonaktif</option>
+                            <option value="1" <?= $gSsoEnabled === '1' ? 'selected' : '' ?>>Aktif (Tampilkan Tombol Google di Login)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Filter Domain Email Diizinkan (Opsional)</label>
+                        <input type="text" name="google_sso_allowed_domains" class="form-control"
+                            value="<?= esc($gSsoDomains) ?>" placeholder="Kosongkan agar semua domain Gmail/Workspace diizinkan">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Google OAuth Client ID</label>
+                        <input type="text" name="google_sso_client_id" class="form-control"
+                            value="<?= esc($gSsoClientId) ?>" placeholder="Contoh: 1234567890-abc....apps.googleusercontent.com">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Google OAuth Client Secret</label>
+                        <input type="password" name="google_sso_client_secret" class="form-control"
+                            value="<?= esc($gSsoSecret) ?>" placeholder="Contoh: GOCSPX-...">
+                    </div>
+                </div>
+            </div>
+
             <div style="display:flex; justify-content:flex-end; margin-top:10px;">
                 <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 22px;">
                     <i class="bi bi-check2-circle"></i> Simpan Konten &amp; Keamanan Login
@@ -2129,11 +2188,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.31.2 -->
+            <!-- Versi 2.32.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.31.2</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.32.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Single Sign-On (SSO) Login dengan Google (OAuth 2.0 / OIDC)</strong>: Menambahkan tombol <strong>Masuk dengan Google (SSO)</strong> pada halaman login beserta panel konfigurasi Client ID, Client Secret, Authorized Redirect URI siap salin, dan filter domain opsional di menu Pengaturan Sistem (<code>/settings?tab=login</code>) dengan pencocokan ketat akun aktif di PW-PAYROLL.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.31.2 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.31.2</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Mobile-First SP2D</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

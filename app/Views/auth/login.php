@@ -11,6 +11,8 @@
   $tsConfig   = \App\Libraries\TurnstileVerifier::getConfig($ss);
   $tsEnabled  = $tsConfig['enabled'];
   $tsSiteKey  = $tsConfig['site_key'];
+
+  $googleSsoEnabled = \App\Libraries\GoogleSsoClient::isEnabled($ss);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -432,6 +434,49 @@
     .btn-emerald:hover {
       box-shadow: 0 12px 24px -4px rgba(5, 150, 105, 0.52);
     }
+    .sso-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .sso-divider::before,
+    .sso-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+    .btn-google-sso {
+      width: 100%;
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-google-sso:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
 
     /* Card Footer Links */
     .card-links {
@@ -670,6 +715,19 @@
             </button>
           </form>
 
+          <?php if ($googleSsoEnabled): ?>
+          <div class="sso-divider">atau</div>
+          <a href="<?= site_url('auth/google') ?>" id="btnGoogleSso" class="btn-google-sso">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.13-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            <span>Masuk dengan Google (SSO)</span>
+          </a>
+          <?php endif; ?>
+
           <div class="card-links">
             <?php if (($allowRegistration ?? '1') === '1'): ?>
               <span>Operator SKPD baru? <a href="<?= site_url('register') ?>"><i class="bi bi-person-plus" aria-hidden="true"></i> Daftar Akun</a></span>
@@ -805,6 +863,17 @@
           }
         });
       });
+
+      // 3b. Teruskan Tahun Anggaran terpilih saat klik tombol SSO Google
+      var btnGoogle = document.getElementById('btnGoogleSso');
+      if (btnGoogle) {
+        btnGoogle.addEventListener('click', function () {
+          var yrSel = document.getElementById('login_year');
+          if (yrSel && yrSel.value) {
+            btnGoogle.href = <?= json_encode(site_url('auth/google')) ?> + '?year=' + encodeURIComponent(yrSel.value);
+          }
+        });
+      }
 
       // 4. Jam Digital Real-Time WITA (UTC+8)
       var timeEls = document.querySelectorAll('.js-live-time');

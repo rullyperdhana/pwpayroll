@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditLogger;
+use App\Libraries\GoogleSsoClient;
 use App\Libraries\PasswordPolicy;
 use App\Libraries\TurnstileVerifier;
 use App\Models\SkpdModel;
@@ -92,6 +93,108 @@ class AuthController extends BaseController
             'attempted_at' => date('Y-m-d H:i:s'),
         ]);
 
+        return $this->completeUserLogin($user, $loginYear, 'local');
+    }
+
+    /**
+     * Redirect pengguna ke layar otorisasi Google OAuth 2.0.
+     */
+    public function googleRedirect()
+    {
+        if ($this->session->get('logged_in')) {
+            return redirect()->to('/dashboard');
+        }
+
+        if (! GoogleSsoClient::isEnabled()) {
+            return redirect()->to('/login')->with('error', 'Login Single Sign-On (Google) belum diaktifkan oleh Administrator.');
+        }
+
+        $state     = bin2hex(random_bytes(24));
+        $loginYear = (int) ($this->request->getGet('year') ?: 0);
+
+        $this->session->set([
+            'google_sso_state'    => $state,
+            'google_sso_state_ts' => time(),
+            'google_sso_year'     => $loginYear,
+        ]);
+
+        return redirect()->to(GoogleSsoClient::buildAuthUrl($state));
+    }
+
+    /**
+     * Callback Google OAuth 2.0: validasi state, profil terverifikasi, dan pencocokan akun PW-PAYROLL.
+     */
+    public function googleCallback()
+    {
+        if ($this->session->get('logged_in')) {
+            return redirect()->to('/dashboard');
+        }
+
+        $errParam = trim((string) $this->request->getGet('error'));
+        if ($errParam !== '') {
+            $this->session->remove(['google_sso_state', 'google_sso_state_ts', 'google_sso_year']);
+            return redirect()->to('/login')->with('error', 'Login dengan Google dibatalkan atau ditolak (' . $errParam . ').');
+        }
+
+        $reqState   = (string) $this->request->getGet('state');
+        $savedState = (string) $this->session->get('google_sso_state');
+        $stateTs    = (int) ($this->session->get('google_sso_state_ts') ?: 0);
+        $loginYear  = (int) ($this->session->get('google_sso_year') ?: 0);
+
+        $this->session->remove(['google_sso_state', 'google_sso_state_ts', 'google_sso_year']);
+
+        if ($savedState === '' || $reqState === '' || ! hash_equals($savedState, $reqState) || (time() - $stateTs) > 600) {
+            AuditLogger::log('LOGIN_SSO_FAILED', 'State OAuth Google tidak valid atau telah kedaluwarsa.');
+            return redirect()->to('/login')->with('error', 'Sesi otorisasi Google tidak valid atau telah kedaluwarsa. Silakan coba klik Masuk dengan Google lagi.');
+        }
+
+        $code   = (string) $this->request->getGet('code');
+        $result = GoogleSsoClient::exchangeCodeAndGetUser($code);
+        if (empty($result['success'])) {
+            AuditLogger::log('LOGIN_SSO_FAILED', 'Gagal verifikasi SSO Google: ' . ($result['message'] ?? 'unknown error'));
+            return redirect()->to('/login')->with('error', $result['message'] ?? 'Gagal memverifikasi akun Google.');
+        }
+
+        $email = strtolower(trim((string) ($result['email'] ?? '')));
+        PasswordPolicy::ensureSchemaColumn();
+        $userModel = new UserModel();
+        $matches   = $userModel->where('LOWER(email)', $email)->findAll();
+
+        if (count($matches) > 1) {
+            AuditLogger::log('LOGIN_SSO_FAILED', "Login SSO Google ditolak karena email {$email} terdaftar di lebih dari 1 akun.");
+            return redirect()->to('/login')->with('error', 'Email Google (' . $email . ') terdaftar pada lebih dari satu akun. Hubungi Superadmin untuk merapikan data email.');
+        }
+
+        if (empty($matches)) {
+            AuditLogger::log('LOGIN_SSO_FAILED', "Login SSO Google ditolak karena email {$email} belum terdaftar di tabel users.");
+            return redirect()->to('/login')->with('error', 'Akun dengan email Google ' . $email . ' belum terdaftar di PW-PAYROLL. Pastikan alamat email Anda sudah diisi pada menu Pengguna (/users).');
+        }
+
+        $user = $matches[0];
+        if ($user['status'] === 'pending') {
+            return redirect()->to('/login')->with('error', 'Akun Anda sedang menunggu verifikasi dan persetujuan Superadmin.');
+        }
+
+        if ($user['status'] === 'rejected') {
+            return redirect()->to('/login')->with('error', 'Permohonan akun Anda ditolak oleh Administrator.');
+        }
+
+        $ip = (string) $this->request->getIPAddress();
+        \Config\Database::connect()->table('login_attempts')->insert([
+            'ip_address'   => $ip,
+            'username'     => substr($user['username'], 0, 80),
+            'success'      => 1,
+            'attempted_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return $this->completeUserLogin($user, $loginYear, 'google');
+    }
+
+    /**
+     * Selesaikan pembuatan sesi login user untuk login lokal maupun SSO Google.
+     */
+    private function completeUserLogin(array $user, int $loginYear, string $method = 'local')
+    {
         $namaSkpd = 'Pemerintah Provinsi Kalimantan Selatan';
         if (! empty($user['institution']) && is_numeric($user['institution'])) {
             $skpdModel = new SkpdModel();
@@ -139,9 +242,14 @@ class AuthController extends BaseController
             'profile_photo'        => $user['profile_photo'],
             'login_year'           => $loginYear,
             'must_change_password' => $mustChangePwd,
+            'login_method'         => $method,
         ]);
 
-        AuditLogger::log('LOGIN_SUCCESS', "Pengguna {$user['username']} ({$user['role']}) berhasil masuk ke sistem (TA {$loginYear})", 'users', (int) $user['id']);
+        if ($method === 'google') {
+            AuditLogger::log('LOGIN_SSO_SUCCESS', "Pengguna {$user['username']} ({$user['role']}) berhasil masuk via SSO Google ({$user['email']}, TA {$loginYear})", 'users', (int) $user['id']);
+        } else {
+            AuditLogger::log('LOGIN_SUCCESS', "Pengguna {$user['username']} ({$user['role']}) berhasil masuk ke sistem (TA {$loginYear})", 'users', (int) $user['id']);
+        }
 
         if ($mustChangePwd === 1) {
             return redirect()->to('/profile?force_pwd=1')->with(

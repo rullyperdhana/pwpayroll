@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.31.1] - 2026-12-12
+
+### 🌳 Model Tree per SKPD + Mini-Pill Status pada Monitoring SP2D (`/verifikasi-sp2d`)
+- **Tampilan Default Model Tree per SKPD (`app/Views/verifikasi_sp2d/index.php`)**:
+  - Mengelompokkan baris monitoring per **SKPD / Unit Kerja** dalam mode lipat (collapsed by default) dengan konektor cabang bernomor (`01.`, `02.`, `03.`, ...) berurutan: `Gaji PNS` → `Gaji PPPK` → `PPPK-PW` → `KD & WKD` → `TPP PNS` → `TPP PPPK`.
+  - Setiap baris induk SKPD menampilkan total berkas, total Acuan Netto, progress bar verifikasi (`Sesuai/SP2D`, `Revisi/Selisih`, `Diterima`, `Belum Dicek`), serta deretan **Mini-Pill Status** yang dapat diklik langsung untuk membuka modal ceklist Verifikator (`#verifikasiModal`).
+  - Dilengkapi tombol **Buka Semua / Tutup Semua** serta *view switcher* **Tree per SKPD** vs **Tabel Biasa** (tersimpan di `localStorage`).
+
+---
+
 ## [v2.31.0] - 2026-12-12
 
 ### 💼 Dukungan Verifikasi & Ceklist TPP PNS & TPP PPPK (`/verifikasi-sp2d`)

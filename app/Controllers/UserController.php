@@ -12,6 +12,7 @@ class UserController extends BaseController
 {
     public function index()
     {
+        PermissionManager::ensureRoleSchema();
         $userModel = new UserModel();
         $skpdModel = new SkpdModel();
 
@@ -60,6 +61,7 @@ class UserController extends BaseController
 
     public function store()
     {
+        PermissionManager::ensureRoleSchema();
         PasswordPolicy::ensureSchemaColumn();
 
         $username    = trim((string) $this->request->getPost('username'));
@@ -78,7 +80,7 @@ class UserController extends BaseController
             return redirect()->back()->with('error', $pwdCheck['message']);
         }
 
-        $validRole = in_array($role, ['superadmin', 'admin', 'koordinator', 'operator'], true) ? $role : 'operator';
+        $validRole = in_array($role, ['superadmin', 'admin', 'verifikator', 'koordinator', 'operator'], true) ? $role : 'operator';
         if (in_array($validRole, ['operator', 'koordinator'], true) && $institution === '') {
             return redirect()->back()->with('error', 'Pilih SKPD / Instansi untuk akun Operator atau Koordinator SKPD Induk.');
         }
@@ -107,6 +109,7 @@ class UserController extends BaseController
 
     public function updateUser(int $id)
     {
+        PermissionManager::ensureRoleSchema();
         $userModel = new UserModel();
         $target    = $userModel->find($id);
         if (! $target) {
@@ -117,7 +120,7 @@ class UserController extends BaseController
         $role        = (string) $this->request->getPost('role');
         $institution = trim((string) $this->request->getPost('institution'));
 
-        $validRole = in_array($role, ['superadmin', 'admin', 'koordinator', 'operator'], true) ? $role : $target['role'];
+        $validRole = in_array($role, ['superadmin', 'admin', 'verifikator', 'koordinator', 'operator'], true) ? $role : $target['role'];
 
         if (in_array($validRole, ['operator', 'koordinator'], true) && $institution === '') {
             return redirect()->back()->with('error', 'Pilih SKPD / Instansi untuk akun Operator atau Koordinator.');

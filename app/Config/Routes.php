@@ -119,6 +119,12 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('gaji-susulan/print-kwitansi/(:num)', 'GajiSusulanController::printKwitansi/$1');
     $routes->post('gaji-susulan/delete/(:num)', 'GajiSusulanController::delete/$1');
 
+    // Modul Verifikasi & Monitoring Ceklist Berkas SP2D
+    $routes->get('verifikasi-sp2d', 'VerifikasiSp2dController::index');
+    $routes->post('verifikasi-sp2d/save', 'VerifikasiSp2dController::save');
+    $routes->get('verifikasi-sp2d/export', 'VerifikasiSp2dController::exportCsv');
+    $routes->get('verifikasi-sp2d/print', 'VerifikasiSp2dController::printMonitoring');
+
     // Master PPTK, RKA, Kegiatan AJAX & Pengaturan Cetak
     $routes->get('pptk', 'MasterController::pptk');
     $routes->post('pptk/save', 'MasterController::savePptk');

@@ -9,6 +9,19 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.29.0] - 2026-12-12
+
+### 📋 Modul Verifikasi, Ceklist & Monitoring Berkas SP2D + Peran Baru `Verifikator`
+- **Role Baru `Verifikator` (`PermissionManager.php`, `BaseController.php`, `UserController.php`, `users/index.php`)**:
+  - Menambahkan peran baru `verifikator` (*Verifikator Berkas SP2D (BPKAD)*) dengan cakupan seluruh SKPD serta penyesuaian otomatis skema ENUM kolom `users.role` via `PermissionManager::ensureRoleSchema()`.
+  - Menambahkan modul RBAC `verifikasi-sp2d` (SKPD/Koordinator mendapat akses pantau read-only, Verifikator/Admin/Superadmin mendapat akses ceklist & verifikasi penuh).
+- **Dashboard Monitoring & Ceklist Berkas Usulan SP2D (`/verifikasi-sp2d`, `VerifikasiSp2dModel.php`, `VerifikasiSp2dController.php`, `verifikasi_sp2d/index.php`, `verifikasi_sp2d/print.php`)**:
+  - Menampilkan 6 kartu KPI monitoring real-time (*Total Usulan Masuk*, *Belum Dicek*, *Dicetak & Diterima*, *Perlu Revisi / Selisih*, *Sesuai & Layak SP2D*, *SP2D Terbit*) untuk **Gaji Bulanan, Gaji Susulan, THR, dan Gaji Ke-13**.
+  - Form ceklist simpel oleh Verifikator: input **Jumlah Pegawai & Nominal Usulan** untuk dicocokkan otomatis (`COCOK` vs `SELISIH`) terhadap data sistem PW-PAYROLL, 6 item ceklist kelengkapan (termasuk status *Daftar sudah dicetak* & *Berkas fisik diterima*), status verifikasi, catatan, serta input **No. SPP / SPM / SP2D opsional** yang dapat diisi belakangan.
+  - Dilengkapi cetak rekap **A4 Landscape** (`/verifikasi-sp2d/print`) dan **Ekspor CSV** (`/verifikasi-sp2d/export`).
+
+---
+
 ## [v2.28.1] - 2026-12-12
 
 ### 🛡️ Penguatan Keamanan Pendaftaran Operator (`/register`) & Kebijakan Kata Sandi Wajib Simbol

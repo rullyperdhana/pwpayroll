@@ -9,6 +9,33 @@ class PermissionManager
     /** @var array<string, array<string, mixed>>|null */
     protected static ?array $cachedUserPerms = null;
 
+    private static bool $roleSchemaChecked = false;
+
+    /**
+     * Pastikan kolom users.role mendukung seluruh peran termasuk 'verifikator'.
+     */
+    public static function ensureRoleSchema(): void
+    {
+        if (self::$roleSchemaChecked) {
+            return;
+        }
+        self::$roleSchemaChecked = true;
+
+        try {
+            $db = Database::connect();
+            if (! $db->tableExists('users')) {
+                return;
+            }
+            $col = $db->query("SHOW COLUMNS FROM `users` LIKE 'role'")->getRowArray();
+            $type = strtolower((string) ($col['Type'] ?? ''));
+            if ($type !== '' && str_starts_with($type, 'enum(') && ! str_contains($type, "'verifikator'")) {
+                $db->query("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('superadmin','admin','verifikator','koordinator','operator') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL");
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', '[PermissionManager] Gagal memperbarui ENUM users.role: ' . $e->getMessage());
+        }
+    }
+
     /**
      * Daftar seluruh modul & menu yang ada di dalam sistem PW-PAYROLL
      * beserta aksi yang didukung oleh modul tersebut.
@@ -119,6 +146,14 @@ class PermissionManager
                 'icon'     => 'bi-clock-history',
                 'actions'  => ['view', 'create', 'delete', 'export'],
             ],
+            'verifikasi-sp2d' => [
+                'category' => 'Penggajian (Payroll)',
+                'name'     => 'Verifikasi & Ceklist SP2D',
+                'desc'     => 'Ceklist kelengkapan berkas, pencocokan usulan vs sistem, & dashboard monitoring SP2D',
+                'url'      => '/verifikasi-sp2d',
+                'icon'     => 'bi-clipboard2-check-fill',
+                'actions'  => ['view', 'create', 'edit', 'verify', 'export'],
+            ],
 
             // 4. Perencanaan & Anggaran
             'perencanaan-anggaran' => [
@@ -208,6 +243,7 @@ class PermissionManager
         return [
             'operator'    => 'Operator SKPD / Sub-Unit',
             'koordinator' => 'Koordinator SKPD Induk (UPTD / Biro)',
+            'verifikator' => 'Verifikator Berkas SP2D (BPKAD)',
             'admin'       => 'Admin Provinsi (BPKAD / BKD)',
             'superadmin'  => 'Superadmin (Akses Penuh)',
         ];
@@ -241,26 +277,40 @@ class PermissionManager
                 $row['can_export'] = in_array('export', $mDef['actions'], true) ? 1 : 0;
                 $row['can_verify'] = in_array('verify', $mDef['actions'], true) ? 1 : 0;
             } elseif ($role === 'admin') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'verifikasi-sp2d', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'kegiatan', 'users', 'audit-logs', 'settings'], true)) {
                     $row['can_view'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
+                if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'verifikasi-sp2d', 'perencanaan-anggaran', 'rka', 'pptk', 'skpd', 'users'], true)) {
                     $row['can_create'] = 1;
                 }
-                if (in_array($mKey, ['pegawai', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'users', 'settings'], true)) {
+                if (in_array($mKey, ['pegawai', 'verifikasi-sp2d', 'perencanaan-anggaran', 'rka', 'pptk', 'report-settings', 'skpd', 'users', 'settings'], true)) {
                     $row['can_edit'] = 1;
                 }
                 if (in_array($mKey, ['perencanaan-anggaran', 'rka', 'pptk', 'users'], true)) {
                     $row['can_delete'] = 1;
                 }
-                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
+                if (in_array($mKey, ['monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'verifikasi-sp2d', 'perencanaan-anggaran', 'audit-logs', 'settings'], true)) {
                     $row['can_export'] = 1;
                 }
-                if (in_array($mKey, ['payment', 'thr', 'gaji13'], true)) {
+                if (in_array($mKey, ['payment', 'thr', 'gaji13', 'verifikasi-sp2d'], true)) {
                     $row['can_verify'] = 1;
                 }
+            } elseif ($role === 'verifikator') {
+                if (in_array($mKey, ['dashboard', 'verifikasi-sp2d', 'monitoring', 'rekon-iwp', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'pegawai'], true)) {
+                    $row['can_view'] = 1;
+                }
+                if ($mKey === 'verifikasi-sp2d') {
+                    $row['can_create'] = 1;
+                    $row['can_edit']   = 1;
+                }
+                if (in_array($mKey, ['verifikasi-sp2d', 'payment', 'thr', 'gaji13'], true)) {
+                    $row['can_verify'] = 1;
+                }
+                if (in_array($mKey, ['verifikasi-sp2d', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rekon-iwp'], true)) {
+                    $row['can_export'] = 1;
+                }
             } elseif ($role === 'koordinator') {
-                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'monitoring', 'rekon-iwp', 'executive-dashboard', 'audit-rekening', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'verifikasi-sp2d', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk'], true)) {
@@ -279,7 +329,7 @@ class PermissionManager
                     $row['can_verify'] = 1;
                 }
             } elseif ($role === 'operator') {
-                if (in_array($mKey, ['dashboard', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'rka', 'pptk', 'report-settings'], true)) {
+                if (in_array($mKey, ['dashboard', 'pegawai', 'laporan-pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'verifikasi-sp2d', 'rka', 'pptk', 'report-settings'], true)) {
                     $row['can_view'] = 1;
                 }
                 if (in_array($mKey, ['pegawai', 'mutasi', 'payment', 'thr', 'gaji13', 'gaji-susulan', 'pptk'], true)) {
@@ -339,6 +389,7 @@ class PermissionManager
      */
     public static function getRolePermissions(string $role): array
     {
+        self::ensureRoleSchema();
         self::seedDefaultsIfEmpty();
         $db   = Database::connect();
         $rows = $db->table('role_permissions')->where('role', $role)->get()->getResultArray();

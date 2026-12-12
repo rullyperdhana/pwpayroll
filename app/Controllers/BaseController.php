@@ -18,6 +18,7 @@ abstract class BaseController extends Controller
     protected $session;
     protected bool $isSuper = false;
     protected bool $isAdminBpkad = false;
+    protected bool $isVerifikator = false;
     protected bool $isSkpdRole = false;
     protected bool $isKoordinator = false;
     protected bool $canVerify = false;
@@ -45,15 +46,16 @@ abstract class BaseController extends Controller
         $role                = (string) $this->session->get('role');
         $this->isSuper       = in_array($role, ['superadmin', 'admin'], true);
         $this->isAdminBpkad  = in_array($role, ['superadmin', 'admin'], true);
+        $this->isVerifikator = ($role === 'verifikator');
         $this->isSkpdRole    = in_array($role, ['operator', 'koordinator'], true);
         $this->isKoordinator = ($role === 'koordinator');
-        $this->canVerify     = in_array($role, ['superadmin', 'admin', 'koordinator'], true);
+        $this->canVerify     = in_array($role, ['superadmin', 'admin', 'verifikator', 'koordinator'], true);
 
         $inst = $this->session->get('institution');
         $this->userSkpdId = (! empty($inst) && is_numeric($inst)) ? (int) $inst : null;
 
         if ($this->session->get('logged_in')) {
-            if ($this->isSuper) {
+            if ($this->isSuper || $this->isVerifikator) {
                 $this->allowedSkpdIds = null;
             } elseif ($this->isKoordinator && $this->userSkpdId) {
                 $skpdModel            = new SkpdModel();
@@ -113,7 +115,7 @@ abstract class BaseController extends Controller
 
     protected function canAccessSkpd(int $skpdId): bool
     {
-        if ($this->isSuper) {
+        if ($this->isSuper || $this->isVerifikator) {
             return true;
         }
         if ($this->allowedSkpdIds !== null) {
@@ -131,7 +133,7 @@ abstract class BaseController extends Controller
     {
         $skpdModel = new SkpdModel();
         $all       = $skpdModel->getOrderedForDropdown();
-        if ($this->isSuper) {
+        if ($this->isSuper || $this->isVerifikator) {
             return $all;
         }
         if ($this->isKoordinator && ! empty($this->allowedSkpdIds)) {
@@ -180,10 +182,11 @@ abstract class BaseController extends Controller
             ],
             'isSuper'         => $this->isSuper,
             'isAdminBpkad'    => $this->isAdminBpkad,
+            'isVerifikator'   => $this->isVerifikator,
             'isSkpdRole'      => $this->isSkpdRole,
             'isKoordinator'   => $this->isKoordinator,
             'canVerify'       => $canAction('verify', 'payment'),
-            'canFilterSkpd'   => ($this->isSuper || $this->isKoordinator),
+            'canFilterSkpd'   => ($this->isSuper || $this->isVerifikator || $this->isKoordinator),
             'userSkpdId'      => $this->userSkpdId,
             'allowedSkpdIds'  => $this->allowedSkpdIds,
             'activeYear'         => $this->activeYear,

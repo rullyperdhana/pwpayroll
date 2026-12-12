@@ -2129,11 +2129,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.28.1 -->
+            <!-- Versi 2.29.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.1</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.29.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Role Baru <code>Verifikator</code> &amp; Modul Verifikasi SP2D (<code>/verifikasi-sp2d</code>)</strong>: Dashboard monitoring berkas yang sudah dicetak/diterima (Gaji Bulanan, Susulan, THR, Gaji-13), form ceklist verifikator untuk mencocokkan usulan fisik vs sistem (<code>COCOK</code> / <code>SELISIH</code>), kolom SPP/SPM/SP2D opsional (bisa diisi belakangan), cetak rekap A4 &amp; ekspor CSV.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.28.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.28.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Keamanan Register</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

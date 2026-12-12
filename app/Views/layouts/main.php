@@ -100,8 +100,13 @@
       <?php endif; ?>
 
       <!-- 3. PENGGAJIAN (PAYROLL) -->
-      <?php if ($canAccess('payment') || $canAccess('thr') || $canAccess('gaji13') || $canAccess('gaji-susulan')): ?>
+      <?php if ($canAccess('payment') || $canAccess('thr') || $canAccess('gaji13') || $canAccess('gaji-susulan') || $canAccess('verifikasi-sp2d')): ?>
       <div class="menu-category"><i class="bi bi-cash-stack"></i> Penggajian (Payroll)</div>
+      <?php if ($canAccess('verifikasi-sp2d') || $isSuper || ! empty($isVerifikator)): ?>
+      <a href="<?= site_url('verifikasi-sp2d') ?>" class="nav-item <?= ($activeMenu ?? '') === 'verifikasi-sp2d' ? 'active' : '' ?>">
+        <i class="bi bi-clipboard2-check-fill"></i> <span>Verifikasi &amp; Ceklist SP2D</span>
+      </a>
+      <?php endif; ?>
       <?php if ($canAccess('payment')): ?>
       <a href="<?= site_url('payment') ?>" class="nav-item <?= ($activeMenu ?? '') === 'payment' ? 'active' : '' ?>">
         <i class="bi bi-cash"></i> <span>Gaji Bulanan</span>

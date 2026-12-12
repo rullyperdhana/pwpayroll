@@ -71,6 +71,7 @@
           $roleCls = match ($u['role']) {
               'superadmin'  => 'badge-danger',
               'admin'       => 'badge-warning',
+              'verifikator' => 'badge-info',
               'koordinator' => 'badge-success',
               default       => 'badge-info',
           };
@@ -95,7 +96,7 @@
             <?php endif; ?>
           </td>
           <td>
-            <?= esc($u['nama_skpd'] ?: (in_array($u['role'], ['superadmin', 'admin'], true) ? 'Seluruh SKPD Pemprov Kalsel' : '-')) ?>
+            <?= esc($u['nama_skpd'] ?: (in_array($u['role'], ['superadmin', 'admin', 'verifikator'], true) ? 'Seluruh SKPD Pemprov Kalsel' : '-')) ?>
             <?php if ($u['role'] === 'koordinator'): ?>
               <div style="font-size:0.72rem; color:var(--success); font-weight:600;">+ Seluruh UPTD / Cabang Dinas / Biro di bawahnya</div>
             <?php endif; ?>
@@ -178,6 +179,7 @@
       <i class="bi <?= match($rKey) {
         'superadmin'  => 'bi-shield-shaded',
         'admin'       => 'bi-shield-check',
+        'verifikator' => 'bi-clipboard2-check-fill',
         'koordinator' => 'bi-diagram-3-fill',
         default       => 'bi-person-badge',
       } ?>"></i>
@@ -378,6 +380,7 @@
           <select name="role" id="u_role" class="form-select" onchange="syncUserRoleSkpd('u_role', 'u_skpd_wrap')">
             <option value="operator">Operator SKPD / Sub-Unit</option>
             <option value="koordinator">Koordinator SKPD Induk (Membawahi UPTD / Biro)</option>
+            <option value="verifikator">Verifikator Berkas SP2D (BPKAD)</option>
             <option value="admin">Admin Provinsi (BPKAD / BKD)</option>
             <option value="superadmin">Superadmin</option>
           </select>
@@ -422,6 +425,7 @@
           <select name="role" id="editRole" class="form-select" onchange="syncUserRoleSkpd('editRole', 'editSkpdWrap')">
             <option value="operator">Operator SKPD / Sub-Unit</option>
             <option value="koordinator">Koordinator SKPD Induk (Membawahi UPTD / Biro)</option>
+            <option value="verifikator">Verifikator Berkas SP2D (BPKAD)</option>
             <option value="admin">Admin Provinsi (BPKAD / BKD)</option>
             <option value="superadmin">Superadmin</option>
           </select>

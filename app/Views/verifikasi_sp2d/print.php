@@ -1,6 +1,7 @@
 <?php
   [$kop1, $kop2, $kop3] = parse_kop($reportSetting['kop_surat'] ?? null, 'BADAN PENGELOLA KEUANGAN DAN ASET DAERAH (BPKAD)');
-  $periodeLabel = 'TA ' . (int) $activeYear . (! empty($filterMonth) ? ' — Bulan ' . bulan_indo((int) $filterMonth) : ' (Semua Bulan)');
+  $katTxt       = ! empty($filterKategori) ? ($kategoriLabels[$filterKategori] ?? strtoupper($filterKategori)) : 'Semua Kategori';
+  $periodeLabel = 'TA ' . (int) $activeYear . (! empty($filterMonth) ? ' — Bulan ' . bulan_indo((int) $filterMonth) : ' (Semua Bulan)') . ' · ' . $katTxt;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -9,21 +10,21 @@
   <title><?= esc($title) ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-kalsel.png?v=' . APP_VERSION) ?>">
   <style>
-    @page { size: A4 landscape; margin: 12mm 14mm; }
+    @page { size: A4 landscape; margin: 10mm 12mm; }
     *, *::before, *::after { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; padding: 18px; line-height: 1.3; }
-    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #000; margin: 0; padding: 16px; line-height: 1.3; }
+    .print-bar { background: #EEF2FF; border: 1px solid #C7D2FE; padding: 10px 16px; margin-bottom: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
     .print-btn { background: #4F46E5; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
     @media print {
       body { padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .print-bar { display: none !important; }
     }
-    .doc-title { text-align: center; font-weight: bold; font-size: 11pt; margin: 6px 0 2px; text-transform: uppercase; }
-    .doc-sub { text-align: center; font-size: 9pt; font-weight: bold; margin-bottom: 10px; }
-    .kpi-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8pt; }
-    .kpi-grid td { border: 1px solid #000; padding: 5px 8px; text-align: center; background: #F8FAFC; }
-    table.data-grid { width: 100%; border-collapse: collapse; font-size: 7.8pt; }
-    table.data-grid th, table.data-grid td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
+    .doc-title { text-align: center; font-weight: bold; font-size: 10.5pt; margin: 6px 0 2px; text-transform: uppercase; }
+    .doc-sub { text-align: center; font-size: 8.5pt; font-weight: bold; margin-bottom: 8px; }
+    .kpi-grid { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 7.8pt; }
+    .kpi-grid td { border: 1px solid #000; padding: 4px 6px; text-align: center; background: #F8FAFC; }
+    table.data-grid { width: 100%; border-collapse: collapse; font-size: 7.3pt; }
+    table.data-grid th, table.data-grid td { border: 1px solid #000; padding: 3.5px 4.5px; vertical-align: top; }
     table.data-grid th { background: #F1F5F9; font-weight: bold; text-align: center; }
     .num { text-align: right; white-space: nowrap; }
     .ctr { text-align: center; }
@@ -40,8 +41,8 @@
   <?= render_report_kop($kop1, $kop2, $kop3, $reportSetting ?? null) ?>
 
   <div class="doc-title">
-    REKAPITULASI MONITORING VERIFIKASI &amp; CEKLIST BERKAS USULAN SP2D<br>
-    GAJI PPPK PARUH WAKTU — PEMERINTAH PROVINSI KALIMANTAN SELATAN
+    REKAPITULASI MONITORING VERIFIKASI &amp; PENCOCOKAN REKAP SPM (5 KOLOM)<br>
+    PPPK PARUH WAKTU, PNS, PPPK PENUH WAKTU &amp; KD/WKD — PEMERINTAH PROVINSI KALIMANTAN SELATAN
   </div>
   <div class="doc-sub">PERIODE: <?= esc(strtoupper($periodeLabel)) ?></div>
 
@@ -59,11 +60,11 @@
   <table class="data-grid">
     <thead>
       <tr>
-        <th style="width:28px;">No</th>
-        <th>SKPD / Unit Kerja &amp; Sub-Kegiatan</th>
+        <th style="width:24px;">No</th>
+        <th>Kategori &amp; SKPD / Unit Kerja</th>
         <th>Jenis &amp; Periode</th>
-        <th>Sistem (Org / Rp)</th>
-        <th>Usulan (Org / Rp)</th>
+        <th>Acuan / Sistem<br>(JUM.PEG | 1% | 8% | PPH | Netto)</th>
+        <th>Rekap SPM Verifikator<br>(JUM.PEG | 1% | 8% | PPH | Netto)</th>
         <th>Cocok</th>
         <th>Dicetak / Diterima</th>
         <th>Status &amp; No. SP2D</th>
@@ -75,17 +76,22 @@
         <tr><td colspan="9" class="ctr" style="padding:18px;">Tidak ada data usulan sesuai filter.</td></tr>
       <?php else: ?>
         <?php foreach ($rows as $i => $r):
-          $stLabel = $statusMeta[$r['status_verifikasi']]['label'] ?? $r['status_verifikasi'];
+          $stLabel  = $statusMeta[$r['status_verifikasi']]['label'] ?? $r['status_verifikasi'];
           $matchLbl = $r['is_match_system'] === null ? '-' : ($r['is_match_system'] ? 'COCOK' : 'SELISIH');
+          $hasSpm   = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || $r['usulan_iwp1'] !== null);
         ?>
         <tr>
           <td class="ctr"><?= $i + 1 ?></td>
-          <td><strong><?= esc($r['nama_skpd']) ?></strong><br><?= esc($r['kode_sub_giat']) ?> — <?= esc($r['nama_sub_giat']) ?></td>
+          <td><strong>[<?= esc($r['kategori_label']) ?>]</strong> <?= esc($r['nama_skpd']) ?></td>
           <td><?= esc($r['type_label']) ?><br><?= $r['month'] > 0 ? esc(bulan_indo($r['month'])) . ' ' : '' ?><?= (int) $r['year'] ?></td>
-          <td class="num"><?= (int) $r['sys_employees'] ?> org<br><strong><?= rupiah((float) $r['sys_amount']) ?></strong></td>
           <td class="num">
-            <?php if ($r['usulan_employees'] !== null && $r['usulan_amount'] !== null): ?>
-              <?= (int) $r['usulan_employees'] ?> org<br><strong><?= rupiah((float) $r['usulan_amount']) ?></strong>
+            <?= (int) $r['sys_employees'] ?> org · <strong><?= rupiah((float) $r['sys_amount']) ?></strong><br>
+            1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> | 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> | PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+          </td>
+          <td class="num">
+            <?php if ($hasSpm): ?>
+              <?= (int) ($r['usulan_employees'] ?? 0) ?> org · <strong><?= rupiah((float) ($r['usulan_amount'] ?? 0)) ?></strong><br>
+              1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> | 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> | PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
             <?php else: ?>
               -
             <?php endif; ?>

@@ -122,6 +122,10 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     // Modul Verifikasi & Monitoring Ceklist Berkas SP2D
     $routes->get('verifikasi-sp2d', 'VerifikasiSp2dController::index');
     $routes->post('verifikasi-sp2d/save', 'VerifikasiSp2dController::save');
+    $routes->get('verifikasi-sp2d/template', 'VerifikasiSp2dController::downloadTemplate');
+    $routes->post('verifikasi-sp2d/import-baseline', 'VerifikasiSp2dController::importBaseline');
+    $routes->post('verifikasi-sp2d/save-baseline', 'VerifikasiSp2dController::saveBaseline');
+    $routes->post('verifikasi-sp2d/delete-baseline/(:num)', 'VerifikasiSp2dController::deleteBaseline/$1');
     $routes->get('verifikasi-sp2d/export', 'VerifikasiSp2dController::exportCsv');
     $routes->get('verifikasi-sp2d/print', 'VerifikasiSp2dController::printMonitoring');
 

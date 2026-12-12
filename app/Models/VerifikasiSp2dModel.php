@@ -11,14 +11,23 @@ class VerifikasiSp2dModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $allowedFields    = [
+        'kategori',
+        'is_external',
         'payment_type',
         'payment_id',
         'skpd_id',
+        'nama_unit_custom',
         'year',
         'month',
         'sys_employees',
+        'sys_iwp1',
+        'sys_iwp8',
+        'sys_pph',
         'sys_amount',
         'usulan_employees',
+        'usulan_iwp1',
+        'usulan_iwp8',
+        'usulan_pph',
         'usulan_amount',
         'is_match_system',
         'chk_daftar_dicetak',
@@ -44,7 +53,7 @@ class VerifikasiSp2dModel extends Model
     private static bool $tableEnsured = false;
 
     /**
-     * Pastikan tabel tb_verifikasi_sp2d tersedia di database.
+     * Pastikan tabel & kolom tambahan tb_verifikasi_sp2d tersedia di database.
      */
     public function ensureTable(): void
     {
@@ -56,14 +65,23 @@ class VerifikasiSp2dModel extends Model
         $this->db->query("
             CREATE TABLE IF NOT EXISTS `tb_verifikasi_sp2d` (
                 `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-                `payment_type` VARCHAR(20) NOT NULL COMMENT 'gaji|susulan|thr|gaji13',
+                `kategori` VARCHAR(30) NOT NULL DEFAULT 'pppk_pw' COMMENT 'pppk_pw|pns|pppk_penuh|kd_wkd',
+                `is_external` TINYINT(1) NOT NULL DEFAULT 0,
+                `payment_type` VARCHAR(40) NOT NULL COMMENT 'gaji|susulan|thr|gaji13|ext_*',
                 `payment_id` INT UNSIGNED NOT NULL,
-                `skpd_id` INT UNSIGNED NOT NULL,
+                `skpd_id` INT UNSIGNED NOT NULL DEFAULT 0,
+                `nama_unit_custom` VARCHAR(200) DEFAULT NULL,
                 `year` SMALLINT UNSIGNED NOT NULL,
                 `month` TINYINT UNSIGNED DEFAULT NULL,
                 `sys_employees` INT UNSIGNED NOT NULL DEFAULT 0,
+                `sys_iwp1` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+                `sys_iwp8` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+                `sys_pph` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `sys_amount` DECIMAL(18,2) NOT NULL DEFAULT 0.00,
                 `usulan_employees` INT UNSIGNED DEFAULT NULL,
+                `usulan_iwp1` DECIMAL(18,2) DEFAULT NULL,
+                `usulan_iwp8` DECIMAL(18,2) DEFAULT NULL,
+                `usulan_pph` DECIMAL(18,2) DEFAULT NULL,
                 `usulan_amount` DECIMAL(18,2) DEFAULT NULL,
                 `is_match_system` TINYINT(1) DEFAULT NULL,
                 `chk_daftar_dicetak` TINYINT(1) NOT NULL DEFAULT 0,
@@ -87,9 +105,53 @@ class VerifikasiSp2dModel extends Model
                 PRIMARY KEY (`id`),
                 UNIQUE KEY `uq_verif_type_pid` (`payment_type`, `payment_id`),
                 KEY `idx_verif_year_status` (`year`, `status_verifikasi`),
+                KEY `idx_verif_kategori` (`kategori`),
                 KEY `idx_verif_skpd` (`skpd_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
+
+        // Migrasi aman jika tabel sudah terbuat dari v2.29.0
+        $extraCols = [
+            'kategori'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `kategori` VARCHAR(30) NOT NULL DEFAULT 'pppk_pw' AFTER `id`",
+            'is_external'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `is_external` TINYINT(1) NOT NULL DEFAULT 0 AFTER `kategori`",
+            'nama_unit_custom' => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `nama_unit_custom` VARCHAR(200) DEFAULT NULL AFTER `skpd_id`",
+            'sys_iwp1'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_iwp1` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_employees`",
+            'sys_iwp8'         => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_iwp8` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_iwp1`",
+            'sys_pph'          => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `sys_pph` DECIMAL(18,2) NOT NULL DEFAULT 0.00 AFTER `sys_iwp8`",
+            'usulan_iwp1'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_iwp1` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_employees`",
+            'usulan_iwp8'      => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_iwp8` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_iwp1`",
+            'usulan_pph'       => "ALTER TABLE `tb_verifikasi_sp2d` ADD COLUMN `usulan_pph` DECIMAL(18,2) DEFAULT NULL AFTER `usulan_iwp8`",
+        ];
+
+        foreach ($extraCols as $col => $alterSql) {
+            if (! $this->db->fieldExists($col, 'tb_verifikasi_sp2d')) {
+                $this->db->query($alterSql);
+            }
+        }
+
+        try {
+            $colInfo = $this->db->query("SHOW COLUMNS FROM `tb_verifikasi_sp2d` LIKE 'payment_type'")->getRowArray();
+            if ($colInfo && stripos((string) ($colInfo['Type'] ?? ''), 'varchar(20)') !== false) {
+                $this->db->query("ALTER TABLE `tb_verifikasi_sp2d` MODIFY COLUMN `payment_type` VARCHAR(40) NOT NULL");
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika tipe sudah mencukupi
+        }
+    }
+
+    /**
+     * Daftar kategori pegawai/gaji pada monitoring SP2D.
+     *
+     * @return array<string, string>
+     */
+    public static function kategoriLabelMap(): array
+    {
+        return [
+            'pppk_pw'    => 'PPPK Paruh Waktu',
+            'pns'        => 'PNS',
+            'pppk_penuh' => 'PPPK Penuh Waktu',
+            'kd_wkd'     => 'KD & WKD',
+        ];
     }
 
     /**
@@ -144,14 +206,115 @@ class VerifikasiSp2dModel extends Model
     }
 
     /**
-     * Ambil metadata target pembayaran dari sistem berdasarkan jenis dan ID.
+     * Hasilkan payment_id deterministik unik untuk baris nilai dasar eksternal (SKPD/Unit + Tahun + Bulan).
+     */
+    public static function makeExternalPaymentId(int $skpdId, string $customName, int $year, int $month): int
+    {
+        $m = max(0, min(12, $month));
+        if ($skpdId > 0 && $skpdId <= 40000) {
+            return ($skpdId * 10000) + (($year % 100) * 100) + $m;
+        }
+        $norm = strtolower(trim($customName));
+        $hash = crc32($skpdId . '|' . $norm . '|' . $year . '|' . $m);
+        return 1000000000 + ($hash % 3000000000);
+    }
+
+    /**
+     * Evaluasi kecocokan 5 kolom Rekap SPM (JUM.PEG, 1%, 8%, PPH, Netto) terhadap nilai acuan sistem/dasar.
+     */
+    public static function evaluateMatch5(
+        int $sysEmp,
+        float $sysIwp1,
+        float $sysIwp8,
+        float $sysPph,
+        float $sysAmt,
+        ?int $uEmp,
+        ?float $uIwp1,
+        ?float $uIwp8,
+        ?float $uPph,
+        ?float $uAmt
+    ): ?bool {
+        if ($uEmp === null && $uIwp1 === null && $uIwp8 === null && $uPph === null && $uAmt === null) {
+            return null;
+        }
+        if ($uEmp === null || $uIwp1 === null || $uIwp8 === null || $uPph === null || $uAmt === null) {
+            return false;
+        }
+
+        return $uEmp === $sysEmp
+            && abs($uIwp1 - $sysIwp1) < 1.0
+            && abs($uIwp8 - $sysIwp8) < 1.0
+            && abs($uPph - $sysPph) < 1.0
+            && abs($uAmt - $sysAmt) < 1.0;
+    }
+
+    /**
+     * Ekstrak jenis gaji ('gaji'|'susulan'|'thr'|'gaji13') dari payment_type internal atau ext_<kat>_<jenis>.
+     */
+    public static function extractJenisGaji(string $paymentType): string
+    {
+        if (str_starts_with($paymentType, 'ext_')) {
+            $parts = explode('_', $paymentType);
+            return end($parts) ?: 'gaji';
+        }
+        return $paymentType;
+    }
+
+    /**
+     * Ambil metadata target pembayaran dari sistem maupun data eksternal.
      *
      * @return array<string, mixed>|null
      */
     public function findTargetPayment(string $type, int $id): ?array
     {
+        $this->ensureTable();
         if ($id <= 0) {
             return null;
+        }
+
+        if (str_starts_with($type, 'ext_')) {
+            $row = $this->db->table('tb_verifikasi_sp2d v')
+                ->select('v.*, s.nama_skpd, s.sumber_dana')
+                ->join('skpd s', 's.id_skpd = v.skpd_id', 'left')
+                ->where('v.payment_type', $type)
+                ->where('v.payment_id', $id)
+                ->where('v.is_external', 1)
+                ->get()
+                ->getRowArray();
+
+            if (! $row) {
+                return null;
+            }
+
+            $namaSkpd = trim((string) ($row['nama_skpd'] ?: ($row['nama_unit_custom'] ?: 'Unit Eksternal')));
+
+            return [
+                'kategori'            => (string) ($row['kategori'] ?? 'pns'),
+                'is_external'         => 1,
+                'payment_type'        => $type,
+                'payment_id'          => $id,
+                'skpd_id'             => (int) ($row['skpd_id'] ?? 0),
+                'nama_skpd'           => $namaSkpd,
+                'sumber_dana'         => (string) ($row['sumber_dana'] ?? 'APBD'),
+                'kode_sub_giat'       => '-',
+                'nama_sub_giat'       => 'Data Nilai Dasar Aplikasi Lain (' . (self::kategoriLabelMap()[$row['kategori']] ?? strtoupper((string) $row['kategori'])) . ')',
+                'year'                => (int) $row['year'],
+                'month'               => (int) ($row['month'] ?? 0),
+                'payment_date'        => '',
+                'sys_employees'       => (int) ($row['sys_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($row['sys_iwp1'] ?? 0),
+                'sys_iwp8'            => (float) ($row['sys_iwp8'] ?? 0),
+                'sys_pph'             => (float) ($row['sys_pph'] ?? 0),
+                'sys_amount'          => (float) ($row['sys_amount'] ?? 0),
+                'workflow_status'     => 'draft',
+                'no_spp'              => (string) ($row['no_spp'] ?? ''),
+                'no_spm'              => (string) ($row['no_spm'] ?? ''),
+                'no_sp2d'             => (string) ($row['no_sp2d'] ?? ''),
+                'tgl_sp2d'            => (string) ($row['tgl_sp2d'] ?? ''),
+                'detail_url'          => '',
+                'print_daftar_url'    => '',
+                'print_checklist_url' => '',
+            ];
         }
 
         if ($type === 'gaji') {
@@ -169,7 +332,15 @@ class VerifikasiSp2dModel extends Model
                 return null;
             }
 
+            $agg = $this->db->table('tb_payment_detail')
+                ->select('COALESCE(SUM(iwp), 0) AS sum_iwp, COALESCE(SUM(pajak), 0) AS sum_pph')
+                ->where('payment_id', $id)
+                ->get()
+                ->getRowArray();
+
             return [
+                'kategori'            => 'pppk_pw',
+                'is_external'         => 0,
                 'payment_type'        => 'gaji',
                 'payment_id'          => (int) $row['id'],
                 'skpd_id'             => (int) $row['skpd_id'],
@@ -181,6 +352,9 @@ class VerifikasiSp2dModel extends Model
                 'month'               => (int) $row['month'],
                 'payment_date'        => (string) ($row['payment_date'] ?? ''),
                 'sys_employees'       => (int) ($row['total_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($agg['sum_iwp'] ?? 0),
+                'sys_iwp8'            => 0.0,
+                'sys_pph'             => (float) ($agg['sum_pph'] ?? 0),
                 'sys_amount'          => (float) ($row['total_amount'] ?? 0),
                 'workflow_status'     => (string) ($row['workflow_status'] ?? 'draft'),
                 'no_spp'              => (string) ($row['no_spp'] ?? ''),
@@ -208,7 +382,15 @@ class VerifikasiSp2dModel extends Model
                 return null;
             }
 
+            $agg = $this->db->table('tb_gaji_susulan_detail')
+                ->select('COALESCE(SUM(iwp), 0) AS sum_iwp, COALESCE(SUM(pajak), 0) AS sum_pph')
+                ->where('susulan_id', $id)
+                ->get()
+                ->getRowArray();
+
             return [
+                'kategori'            => 'pppk_pw',
+                'is_external'         => 0,
                 'payment_type'        => 'susulan',
                 'payment_id'          => (int) $row['id'],
                 'skpd_id'             => (int) $row['skpd_id'],
@@ -220,6 +402,9 @@ class VerifikasiSp2dModel extends Model
                 'month'               => (int) ($row['month'] ?? 0),
                 'payment_date'        => (string) ($row['payment_date'] ?? ''),
                 'sys_employees'       => (int) ($row['total_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($agg['sum_iwp'] ?? 0),
+                'sys_iwp8'            => 0.0,
+                'sys_pph'             => (float) ($agg['sum_pph'] ?? 0),
                 'sys_amount'          => (float) ($row['total_amount'] ?? 0),
                 'workflow_status'     => 'draft',
                 'no_spp'              => '',
@@ -247,7 +432,15 @@ class VerifikasiSp2dModel extends Model
                 return null;
             }
 
+            $agg = $this->db->table('tb_thr_detail')
+                ->select('COALESCE(SUM(iwp), 0) AS sum_iwp, COALESCE(SUM(pajak), 0) AS sum_pph')
+                ->where('thr_id', $id)
+                ->get()
+                ->getRowArray();
+
             return [
+                'kategori'            => 'pppk_pw',
+                'is_external'         => 0,
                 'payment_type'        => 'thr',
                 'payment_id'          => (int) $row['id'],
                 'skpd_id'             => (int) $row['skpd_id'],
@@ -259,6 +452,9 @@ class VerifikasiSp2dModel extends Model
                 'month'               => (int) ($row['month'] ?? 0),
                 'payment_date'        => (string) ($row['payment_date'] ?? ''),
                 'sys_employees'       => (int) ($row['total_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($agg['sum_iwp'] ?? 0),
+                'sys_iwp8'            => 0.0,
+                'sys_pph'             => (float) ($agg['sum_pph'] ?? 0),
                 'sys_amount'          => (float) ($row['total_amount'] ?? 0),
                 'workflow_status'     => (string) ($row['workflow_status'] ?? 'draft'),
                 'no_spp'              => '',
@@ -286,7 +482,15 @@ class VerifikasiSp2dModel extends Model
                 return null;
             }
 
+            $agg = $this->db->table('tb_gaji13_detail')
+                ->select('COALESCE(SUM(iwp), 0) AS sum_iwp, COALESCE(SUM(pajak), 0) AS sum_pph')
+                ->where('gaji13_id', $id)
+                ->get()
+                ->getRowArray();
+
             return [
+                'kategori'            => 'pppk_pw',
+                'is_external'         => 0,
                 'payment_type'        => 'gaji13',
                 'payment_id'          => (int) $row['id'],
                 'skpd_id'             => (int) $row['skpd_id'],
@@ -298,6 +502,9 @@ class VerifikasiSp2dModel extends Model
                 'month'               => (int) ($row['month'] ?? 0),
                 'payment_date'        => (string) ($row['payment_date'] ?? ''),
                 'sys_employees'       => (int) ($row['total_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($agg['sum_iwp'] ?? 0),
+                'sys_iwp8'            => 0.0,
+                'sys_pph'             => (float) ($agg['sum_pph'] ?? 0),
                 'sys_amount'          => (float) ($row['total_amount'] ?? 0),
                 'workflow_status'     => (string) ($row['workflow_status'] ?? 'draft'),
                 'no_spp'              => '',
@@ -314,14 +521,15 @@ class VerifikasiSp2dModel extends Model
     }
 
     /**
-     * Ambil gabungan seluruh usulan daftar gaji (Bulanan, Susulan, THR, Gaji-13)
-     * beserta status verifikasi ceklist & ringkasan KPI monitoring.
+     * Ambil gabungan seluruh usulan daftar gaji (PPPK-PW + PNS/PPPK Penuh/KD & WKD eksternal)
+     * beserta pencocokan 5 kolom Rekap SPM (JUM.PEG, 1%, 8%, PPH, Netto) dan KPI monitoring.
      *
      * @param list<int>|null $allowedSkpdIds
      * @return array{kpi: array<string, int|float>, rows: list<array<string, mixed>>}
      */
     public function getMonitoringData(
         int $year,
+        ?string $kategori = null,
         ?string $type = null,
         ?int $month = null,
         ?int $skpdId = null,
@@ -331,201 +539,330 @@ class VerifikasiSp2dModel extends Model
     ): array {
         $this->ensureTable();
 
-        $applyScope = static function ($builder) use ($skpdId, $allowedSkpdIds): void {
+        $applyScope = static function ($builder, string $col = 'pt.skpd_id') use ($skpdId, $allowedSkpdIds): void {
             if (! empty($allowedSkpdIds)) {
-                $builder->whereIn('pt.skpd_id', $allowedSkpdIds);
+                $builder->whereIn($col, $allowedSkpdIds);
             } elseif ($skpdId) {
-                $builder->where('pt.skpd_id', $skpdId);
+                $builder->where($col, $skpdId);
             }
         };
 
-        $verifRows = $this->db->table('tb_verifikasi_sp2d')
-            ->where('year', $year)
+        $verifRows = $this->db->table('tb_verifikasi_sp2d v')
+            ->select('v.*, s.nama_skpd, s.kode_skpd, s.sumber_dana')
+            ->join('skpd s', 's.id_skpd = v.skpd_id', 'left')
+            ->where('v.year', $year)
             ->get()
             ->getResultArray();
-        $verifMap = [];
+
+        $verifMap     = [];
+        $externalRows = [];
         foreach ($verifRows as $vr) {
-            $verifMap[$vr['payment_type'] . ':' . (int) $vr['payment_id']] = $vr;
+            if (! empty($vr['is_external'])) {
+                $sid = (int) ($vr['skpd_id'] ?? 0);
+                if (! empty($allowedSkpdIds) && ! in_array($sid, $allowedSkpdIds, true)) {
+                    continue;
+                }
+                if ($skpdId && $sid !== $skpdId) {
+                    continue;
+                }
+                $externalRows[] = $vr;
+            } else {
+                $verifMap[$vr['payment_type'] . ':' . (int) $vr['payment_id']] = $vr;
+            }
         }
+
+        $loadAggMap = function (string $detailTable, string $fkCol): array {
+            $rows = $this->db->table($detailTable)
+                ->select("{$fkCol} AS pid, COALESCE(SUM(iwp), 0) AS sum_iwp, COALESCE(SUM(pajak), 0) AS sum_pph")
+                ->groupBy($fkCol)
+                ->get()
+                ->getResultArray();
+            $out = [];
+            foreach ($rows as $row) {
+                $out[(int) $row['pid']] = [
+                    'iwp' => (float) ($row['sum_iwp'] ?? 0),
+                    'pph' => (float) ($row['sum_pph'] ?? 0),
+                ];
+            }
+            return $out;
+        };
 
         $items = [];
+        $includeInternal = ($kategori === null || $kategori === '' || $kategori === 'pppk_pw');
 
-        // 1. Gaji Bulanan
-        $b1 = $this->db->table('tb_payment p')
-            ->select('p.id, p.year, p.month, p.payment_date, p.total_employees, p.total_amount, p.workflow_status, p.no_spp, p.no_spm, p.no_sp2d, p.tgl_sp2d, p.created_at,
-                      r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
-            ->join('rka_settings r', 'r.id = p.rka_id', 'inner')
-            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
-            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
-            ->where('p.year', $year);
-        $applyScope($b1);
-        foreach ($b1->get()->getResultArray() as $r) {
-            $items[] = [
-                'payment_type'        => 'gaji',
-                'payment_id'          => (int) $r['id'],
-                'skpd_id'             => (int) $r['skpd_id'],
-                'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
-                'nama_skpd'           => (string) $r['nama_skpd'],
-                'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
-                'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
-                'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
-                'year'                => (int) $r['year'],
-                'month'               => (int) $r['month'],
-                'payment_date'        => (string) ($r['payment_date'] ?? ''),
-                'sys_employees'       => (int) ($r['total_employees'] ?? 0),
-                'sys_amount'          => (float) ($r['total_amount'] ?? 0),
-                'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
-                'sys_no_spp'          => (string) ($r['no_spp'] ?? ''),
-                'sys_no_spm'          => (string) ($r['no_spm'] ?? ''),
-                'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
-                'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
-                'created_at'          => (string) ($r['created_at'] ?? ''),
-                'detail_url'          => site_url('payment/detail/' . $r['id']),
-                'print_daftar_url'    => site_url('payment/print-daftar/' . $r['id']),
-                'print_checklist_url' => site_url('payment/print-checklist/' . $r['id']),
-            ];
+        if ($includeInternal) {
+            $aggPay = $loadAggMap('tb_payment_detail', 'payment_id');
+            $aggSus = $loadAggMap('tb_gaji_susulan_detail', 'susulan_id');
+            $aggThr = $loadAggMap('tb_thr_detail', 'thr_id');
+            $aggG13 = $loadAggMap('tb_gaji13_detail', 'gaji13_id');
+
+            // 1. Gaji Bulanan
+            $b1 = $this->db->table('tb_payment p')
+                ->select('p.id, p.year, p.month, p.payment_date, p.total_employees, p.total_amount, p.workflow_status, p.no_spp, p.no_spm, p.no_sp2d, p.tgl_sp2d, p.created_at,
+                          r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
+                ->join('rka_settings r', 'r.id = p.rka_id', 'inner')
+                ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+                ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+                ->where('p.year', $year);
+            $applyScope($b1);
+            foreach ($b1->get()->getResultArray() as $r) {
+                $pid = (int) $r['id'];
+                $items[] = [
+                    'kategori'            => 'pppk_pw',
+                    'is_external'         => 0,
+                    'payment_type'        => 'gaji',
+                    'jenis_gaji'          => 'gaji',
+                    'payment_id'          => $pid,
+                    'skpd_id'             => (int) $r['skpd_id'],
+                    'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
+                    'nama_skpd'           => (string) $r['nama_skpd'],
+                    'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
+                    'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
+                    'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
+                    'year'                => (int) $r['year'],
+                    'month'               => (int) $r['month'],
+                    'payment_date'        => (string) ($r['payment_date'] ?? ''),
+                    'sys_employees'       => (int) ($r['total_employees'] ?? 0),
+                    'sys_iwp1'            => $aggPay[$pid]['iwp'] ?? 0.0,
+                    'sys_iwp8'            => 0.0,
+                    'sys_pph'             => $aggPay[$pid]['pph'] ?? 0.0,
+                    'sys_amount'          => (float) ($r['total_amount'] ?? 0),
+                    'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
+                    'sys_no_spp'          => (string) ($r['no_spp'] ?? ''),
+                    'sys_no_spm'          => (string) ($r['no_spm'] ?? ''),
+                    'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
+                    'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
+                    'created_at'          => (string) ($r['created_at'] ?? ''),
+                    'detail_url'          => site_url('payment/detail/' . $pid),
+                    'print_daftar_url'    => site_url('payment/print-daftar/' . $pid),
+                    'print_checklist_url' => site_url('payment/print-checklist/' . $pid),
+                ];
+            }
+
+            // 2. Gaji Susulan
+            $b2 = $this->db->table('tb_gaji_susulan gs')
+                ->select('gs.id, gs.year, MONTH(gs.payment_date) AS month, gs.payment_date, gs.total_employees, gs.total_amount, gs.created_at,
+                          r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
+                ->join('rka_settings r', 'r.id = gs.rka_id', 'inner')
+                ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+                ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+                ->where('gs.year', $year);
+            $applyScope($b2);
+            foreach ($b2->get()->getResultArray() as $r) {
+                $pid = (int) $r['id'];
+                $items[] = [
+                    'kategori'            => 'pppk_pw',
+                    'is_external'         => 0,
+                    'payment_type'        => 'susulan',
+                    'jenis_gaji'          => 'susulan',
+                    'payment_id'          => $pid,
+                    'skpd_id'             => (int) $r['skpd_id'],
+                    'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
+                    'nama_skpd'           => (string) $r['nama_skpd'],
+                    'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
+                    'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
+                    'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
+                    'year'                => (int) $r['year'],
+                    'month'               => (int) ($r['month'] ?? 0),
+                    'payment_date'        => (string) ($r['payment_date'] ?? ''),
+                    'sys_employees'       => (int) ($r['total_employees'] ?? 0),
+                    'sys_iwp1'            => $aggSus[$pid]['iwp'] ?? 0.0,
+                    'sys_iwp8'            => 0.0,
+                    'sys_pph'             => $aggSus[$pid]['pph'] ?? 0.0,
+                    'sys_amount'          => (float) ($r['total_amount'] ?? 0),
+                    'workflow_status'     => 'draft',
+                    'sys_no_spp'          => '',
+                    'sys_no_spm'          => '',
+                    'sys_no_sp2d'         => '',
+                    'sys_tgl_sp2d'        => '',
+                    'created_at'          => (string) ($r['created_at'] ?? ''),
+                    'detail_url'          => site_url('gaji-susulan/detail/' . $pid),
+                    'print_daftar_url'    => site_url('gaji-susulan/print-daftar/' . $pid),
+                    'print_checklist_url' => site_url('gaji-susulan/print-rekap/' . $pid),
+                ];
+            }
+
+            // 3. THR Keagamaan
+            $b3 = $this->db->table('tb_thr t')
+                ->select('t.id, t.year, MONTH(t.payment_date) AS month, t.payment_date, t.total_employees, t.total_amount, t.workflow_status, t.no_sp2d, t.tgl_sp2d, t.created_at,
+                          r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
+                ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
+                ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+                ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+                ->where('t.year', $year);
+            $applyScope($b3);
+            foreach ($b3->get()->getResultArray() as $r) {
+                $pid = (int) $r['id'];
+                $items[] = [
+                    'kategori'            => 'pppk_pw',
+                    'is_external'         => 0,
+                    'payment_type'        => 'thr',
+                    'jenis_gaji'          => 'thr',
+                    'payment_id'          => $pid,
+                    'skpd_id'             => (int) $r['skpd_id'],
+                    'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
+                    'nama_skpd'           => (string) $r['nama_skpd'],
+                    'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
+                    'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
+                    'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
+                    'year'                => (int) $r['year'],
+                    'month'               => (int) ($r['month'] ?? 0),
+                    'payment_date'        => (string) ($r['payment_date'] ?? ''),
+                    'sys_employees'       => (int) ($r['total_employees'] ?? 0),
+                    'sys_iwp1'            => $aggThr[$pid]['iwp'] ?? 0.0,
+                    'sys_iwp8'            => 0.0,
+                    'sys_pph'             => $aggThr[$pid]['pph'] ?? 0.0,
+                    'sys_amount'          => (float) ($r['total_amount'] ?? 0),
+                    'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
+                    'sys_no_spp'          => '',
+                    'sys_no_spm'          => '',
+                    'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
+                    'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
+                    'created_at'          => (string) ($r['created_at'] ?? ''),
+                    'detail_url'          => site_url('thr/detail/' . $pid),
+                    'print_daftar_url'    => site_url('thr/print-daftar/' . $pid),
+                    'print_checklist_url' => site_url('thr/print-checklist/' . $pid),
+                ];
+            }
+
+            // 4. Gaji Ke-13
+            $b4 = $this->db->table('tb_gaji13 g')
+                ->select('g.id, g.year, MONTH(g.payment_date) AS month, g.payment_date, g.total_employees, g.total_amount, g.workflow_status, g.no_sp2d, g.tgl_sp2d, g.created_at,
+                          r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
+                ->join('rka_settings r', 'r.id = g.rka_id', 'inner')
+                ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
+                ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
+                ->where('g.year', $year);
+            $applyScope($b4);
+            foreach ($b4->get()->getResultArray() as $r) {
+                $pid = (int) $r['id'];
+                $items[] = [
+                    'kategori'            => 'pppk_pw',
+                    'is_external'         => 0,
+                    'payment_type'        => 'gaji13',
+                    'jenis_gaji'          => 'gaji13',
+                    'payment_id'          => $pid,
+                    'skpd_id'             => (int) $r['skpd_id'],
+                    'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
+                    'nama_skpd'           => (string) $r['nama_skpd'],
+                    'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
+                    'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
+                    'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
+                    'year'                => (int) $r['year'],
+                    'month'               => (int) ($r['month'] ?? 0),
+                    'payment_date'        => (string) ($r['payment_date'] ?? ''),
+                    'sys_employees'       => (int) ($r['total_employees'] ?? 0),
+                    'sys_iwp1'            => $aggG13[$pid]['iwp'] ?? 0.0,
+                    'sys_iwp8'            => 0.0,
+                    'sys_pph'             => $aggG13[$pid]['pph'] ?? 0.0,
+                    'sys_amount'          => (float) ($r['total_amount'] ?? 0),
+                    'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
+                    'sys_no_spp'          => '',
+                    'sys_no_spm'          => '',
+                    'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
+                    'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
+                    'created_at'          => (string) ($r['created_at'] ?? ''),
+                    'detail_url'          => site_url('gaji13/detail/' . $pid),
+                    'print_daftar_url'    => site_url('gaji13/print-daftar/' . $pid),
+                    'print_checklist_url' => site_url('gaji13/print-checklist/' . $pid),
+                ];
+            }
         }
 
-        // 2. Gaji Susulan
-        $b2 = $this->db->table('tb_gaji_susulan gs')
-            ->select('gs.id, gs.year, MONTH(gs.payment_date) AS month, gs.payment_date, gs.total_employees, gs.total_amount, gs.created_at,
-                      r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
-            ->join('rka_settings r', 'r.id = gs.rka_id', 'inner')
-            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
-            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
-            ->where('gs.year', $year);
-        $applyScope($b2);
-        foreach ($b2->get()->getResultArray() as $r) {
+        // 5. Data Nilai Dasar Eksternal (PNS, PPPK Penuh Waktu, KD & WKD)
+        foreach ($externalRows as $er) {
+            $kat  = (string) ($er['kategori'] ?? 'pns');
+            $jns  = self::extractJenisGaji((string) $er['payment_type']);
+            $nama = trim((string) ($er['nama_skpd'] ?: ($er['nama_unit_custom'] ?: 'Unit Eksternal')));
+
             $items[] = [
-                'payment_type'        => 'susulan',
-                'payment_id'          => (int) $r['id'],
-                'skpd_id'             => (int) $r['skpd_id'],
-                'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
-                'nama_skpd'           => (string) $r['nama_skpd'],
-                'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
-                'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
-                'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
-                'year'                => (int) $r['year'],
-                'month'               => (int) ($r['month'] ?? 0),
-                'payment_date'        => (string) ($r['payment_date'] ?? ''),
-                'sys_employees'       => (int) ($r['total_employees'] ?? 0),
-                'sys_amount'          => (float) ($r['total_amount'] ?? 0),
+                'kategori'            => $kat,
+                'is_external'         => 1,
+                'payment_type'        => (string) $er['payment_type'],
+                'jenis_gaji'          => $jns,
+                'payment_id'          => (int) $er['payment_id'],
+                'skpd_id'             => (int) ($er['skpd_id'] ?? 0),
+                'kode_skpd'           => (string) ($er['kode_skpd'] ?? ''),
+                'nama_skpd'           => $nama,
+                'nama_unit_custom'    => (string) ($er['nama_unit_custom'] ?? ''),
+                'sumber_dana'         => (string) ($er['sumber_dana'] ?? 'APBD'),
+                'kode_sub_giat'       => 'Nilai Dasar',
+                'nama_sub_giat'       => 'Data Aplikasi Lain (Upload/Input Admin)',
+                'year'                => (int) $er['year'],
+                'month'               => (int) ($er['month'] ?? 0),
+                'payment_date'        => '',
+                'sys_employees'       => (int) ($er['sys_employees'] ?? 0),
+                'sys_iwp1'            => (float) ($er['sys_iwp1'] ?? 0),
+                'sys_iwp8'            => (float) ($er['sys_iwp8'] ?? 0),
+                'sys_pph'             => (float) ($er['sys_pph'] ?? 0),
+                'sys_amount'          => (float) ($er['sys_amount'] ?? 0),
                 'workflow_status'     => 'draft',
                 'sys_no_spp'          => '',
                 'sys_no_spm'          => '',
                 'sys_no_sp2d'         => '',
                 'sys_tgl_sp2d'        => '',
-                'created_at'          => (string) ($r['created_at'] ?? ''),
-                'detail_url'          => site_url('gaji-susulan/detail/' . $r['id']),
-                'print_daftar_url'    => site_url('gaji-susulan/print-daftar/' . $r['id']),
-                'print_checklist_url' => site_url('gaji-susulan/print-rekap/' . $r['id']),
-            ];
-        }
-
-        // 3. THR Keagamaan
-        $b3 = $this->db->table('tb_thr t')
-            ->select('t.id, t.year, MONTH(t.payment_date) AS month, t.payment_date, t.total_employees, t.total_amount, t.workflow_status, t.no_sp2d, t.tgl_sp2d, t.created_at,
-                      r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
-            ->join('rka_settings r', 'r.id = t.rka_id', 'inner')
-            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
-            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
-            ->where('t.year', $year);
-        $applyScope($b3);
-        foreach ($b3->get()->getResultArray() as $r) {
-            $items[] = [
-                'payment_type'        => 'thr',
-                'payment_id'          => (int) $r['id'],
-                'skpd_id'             => (int) $r['skpd_id'],
-                'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
-                'nama_skpd'           => (string) $r['nama_skpd'],
-                'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
-                'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
-                'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
-                'year'                => (int) $r['year'],
-                'month'               => (int) ($r['month'] ?? 0),
-                'payment_date'        => (string) ($r['payment_date'] ?? ''),
-                'sys_employees'       => (int) ($r['total_employees'] ?? 0),
-                'sys_amount'          => (float) ($r['total_amount'] ?? 0),
-                'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
-                'sys_no_spp'          => '',
-                'sys_no_spm'          => '',
-                'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
-                'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
-                'created_at'          => (string) ($r['created_at'] ?? ''),
-                'detail_url'          => site_url('thr/detail/' . $r['id']),
-                'print_daftar_url'    => site_url('thr/print-daftar/' . $r['id']),
-                'print_checklist_url' => site_url('thr/print-checklist/' . $r['id']),
-            ];
-        }
-
-        // 4. Gaji Ke-13
-        $b4 = $this->db->table('tb_gaji13 g')
-            ->select('g.id, g.year, MONTH(g.payment_date) AS month, g.payment_date, g.total_employees, g.total_amount, g.workflow_status, g.no_sp2d, g.tgl_sp2d, g.created_at,
-                      r.kode_sub_giat, r.nama_sub_giat, pt.skpd_id, s.nama_skpd, s.kode_skpd, s.sumber_dana')
-            ->join('rka_settings r', 'r.id = g.rka_id', 'inner')
-            ->join('pptk_settings pt', 'pt.id = r.pptk_id', 'inner')
-            ->join('skpd s', 's.id_skpd = pt.skpd_id', 'inner')
-            ->where('g.year', $year);
-        $applyScope($b4);
-        foreach ($b4->get()->getResultArray() as $r) {
-            $items[] = [
-                'payment_type'        => 'gaji13',
-                'payment_id'          => (int) $r['id'],
-                'skpd_id'             => (int) $r['skpd_id'],
-                'kode_skpd'           => (string) ($r['kode_skpd'] ?? ''),
-                'nama_skpd'           => (string) $r['nama_skpd'],
-                'sumber_dana'         => (string) ($r['sumber_dana'] ?? 'APBD'),
-                'kode_sub_giat'       => (string) ($r['kode_sub_giat'] ?? ''),
-                'nama_sub_giat'       => (string) ($r['nama_sub_giat'] ?? ''),
-                'year'                => (int) $r['year'],
-                'month'               => (int) ($r['month'] ?? 0),
-                'payment_date'        => (string) ($r['payment_date'] ?? ''),
-                'sys_employees'       => (int) ($r['total_employees'] ?? 0),
-                'sys_amount'          => (float) ($r['total_amount'] ?? 0),
-                'workflow_status'     => (string) ($r['workflow_status'] ?? 'draft'),
-                'sys_no_spp'          => '',
-                'sys_no_spm'          => '',
-                'sys_no_sp2d'         => (string) ($r['no_sp2d'] ?? ''),
-                'sys_tgl_sp2d'        => (string) ($r['tgl_sp2d'] ?? ''),
-                'created_at'          => (string) ($r['created_at'] ?? ''),
-                'detail_url'          => site_url('gaji13/detail/' . $r['id']),
-                'print_daftar_url'    => site_url('gaji13/print-daftar/' . $r['id']),
-                'print_checklist_url' => site_url('gaji13/print-checklist/' . $r['id']),
+                'created_at'          => (string) ($er['created_at'] ?? ''),
+                'detail_url'          => '',
+                'print_daftar_url'    => '',
+                'print_checklist_url' => '',
+                '_ext_row'            => $er,
             ];
         }
 
         $typeLabels = self::typeLabelMap();
+        $katLabels  = self::kategoriLabelMap();
         $kpi = [
-            'total_usulan'      => 0,
-            'belum_dicek'       => 0,
-            'berkas_diterima'   => 0,
-            'sudah_dicetak'     => 0,
-            'revisi'            => 0,
-            'sesuai'            => 0,
-            'sp2d_terbit'       => 0,
-            'selisih_count'     => 0,
-            'total_nilai_sistem'=> 0.0,
+            'total_usulan'       => 0,
+            'belum_dicek'        => 0,
+            'berkas_diterima'    => 0,
+            'sudah_dicetak'      => 0,
+            'revisi'             => 0,
+            'sesuai'             => 0,
+            'sp2d_terbit'        => 0,
+            'selisih_count'      => 0,
+            'total_nilai_sistem' => 0.0,
         ];
 
         $enriched = [];
         foreach ($items as $it) {
-            $key = $it['payment_type'] . ':' . $it['payment_id'];
-            $v   = $verifMap[$key] ?? null;
+            if (! empty($it['_ext_row'])) {
+                $v = $it['_ext_row'];
+                unset($it['_ext_row']);
+            } else {
+                $key = $it['payment_type'] . ':' . $it['payment_id'];
+                $v   = $verifMap[$key] ?? null;
+            }
 
-            $effNoSpp  = ($v && ! empty($v['no_spp'])) ? (string) $v['no_spp'] : $it['sys_no_spp'];
-            $effNoSpm  = ($v && ! empty($v['no_spm'])) ? (string) $v['no_spm'] : $it['sys_no_spm'];
-            $effNoSp2d = ($v && ! empty($v['no_sp2d'])) ? (string) $v['no_sp2d'] : $it['sys_no_sp2d'];
+            $effNoSpp   = ($v && ! empty($v['no_spp'])) ? (string) $v['no_spp'] : $it['sys_no_spp'];
+            $effNoSpm   = ($v && ! empty($v['no_spm'])) ? (string) $v['no_spm'] : $it['sys_no_spm'];
+            $effNoSp2d  = ($v && ! empty($v['no_sp2d'])) ? (string) $v['no_sp2d'] : $it['sys_no_sp2d'];
             $effTglSp2d = ($v && ! empty($v['tgl_sp2d'])) ? (string) $v['tgl_sp2d'] : $it['sys_tgl_sp2d'];
 
             $statusVerif = $v['status_verifikasi']
                 ?? (($it['workflow_status'] === 'sp2d' || $effNoSp2d !== '') ? 'sp2d_terbit' : 'belum_dicek');
 
-            $usulanEmp = ($v && $v['usulan_employees'] !== null) ? (int) $v['usulan_employees'] : null;
-            $usulanAmt = ($v && $v['usulan_amount'] !== null) ? (float) $v['usulan_amount'] : null;
+            $usulanEmp  = ($v && $v['usulan_employees'] !== null) ? (int) $v['usulan_employees'] : null;
+            $usulanIwp1 = ($v && $v['usulan_iwp1'] !== null) ? (float) $v['usulan_iwp1'] : null;
+            $usulanIwp8 = ($v && $v['usulan_iwp8'] !== null) ? (float) $v['usulan_iwp8'] : null;
+            $usulanPph  = ($v && $v['usulan_pph'] !== null) ? (float) $v['usulan_pph'] : null;
+            $usulanAmt  = ($v && $v['usulan_amount'] !== null) ? (float) $v['usulan_amount'] : null;
 
-            $isMatch = null;
-            if ($usulanEmp !== null && $usulanAmt !== null) {
+            // Kompatibilitas 5 kolom vs 2 kolom (jika v2.29.0 hanya mengisi emp & netto)
+            if ($usulanEmp !== null && $usulanAmt !== null && $usulanIwp1 === null && $usulanIwp8 === null && $usulanPph === null) {
                 $isMatch = ($usulanEmp === $it['sys_employees']) && (abs($usulanAmt - $it['sys_amount']) < 1.0);
+            } else {
+                $isMatch = self::evaluateMatch5(
+                    (int) $it['sys_employees'],
+                    (float) $it['sys_iwp1'],
+                    (float) $it['sys_iwp8'],
+                    (float) $it['sys_pph'],
+                    (float) $it['sys_amount'],
+                    $usulanEmp,
+                    $usulanIwp1,
+                    $usulanIwp8,
+                    $usulanPph,
+                    $usulanAmt
+                );
             }
 
             $chkDicetak  = (int) ($v['chk_daftar_dicetak'] ?? 0);
@@ -537,9 +874,13 @@ class VerifikasiSp2dModel extends Model
             $chkDone     = $chkDicetak + $chkRekap + $chkSptjm + $chkRekening + $chkSesuai + $chkDiterima;
 
             $row = array_merge($it, [
-                'type_label'          => $typeLabels[$it['payment_type']] ?? strtoupper($it['payment_type']),
+                'kategori_label'      => $katLabels[$it['kategori']] ?? strtoupper($it['kategori']),
+                'type_label'          => $typeLabels[$it['jenis_gaji']] ?? strtoupper($it['jenis_gaji']),
                 'verif_id'            => $v ? (int) $v['id'] : null,
                 'usulan_employees'    => $usulanEmp,
+                'usulan_iwp1'         => $usulanIwp1,
+                'usulan_iwp8'         => $usulanIwp8,
+                'usulan_pph'          => $usulanPph,
                 'usulan_amount'       => $usulanAmt,
                 'is_match_system'     => $isMatch,
                 'chk_daftar_dicetak'  => $chkDicetak,
@@ -563,23 +904,24 @@ class VerifikasiSp2dModel extends Model
             $enriched[] = $row;
         }
 
-        // Urutkan: terbaru bulan/tanggal di atas
         usort($enriched, static function (array $a, array $b): int {
             $cmp = ($b['month'] <=> $a['month']);
             if ($cmp !== 0) {
                 return $cmp;
             }
-            $cmpDate = strcmp($b['payment_date'], $a['payment_date']);
-            if ($cmpDate !== 0) {
-                return $cmpDate;
+            $cmpSkpd = strcmp($a['nama_skpd'], $b['nama_skpd']);
+            if ($cmpSkpd !== 0) {
+                return $cmpSkpd;
             }
             return ($b['payment_id'] <=> $a['payment_id']);
         });
 
-        // Hitung KPI pada cakupan SKPD/Tahun (atau filter tipe/bulan bila dipilih) dan terapkan filter tampilan
         $filtered = [];
         foreach ($enriched as $row) {
-            if ($type !== null && $type !== '' && $row['payment_type'] !== $type) {
+            if ($kategori !== null && $kategori !== '' && $row['kategori'] !== $kategori) {
+                continue;
+            }
+            if ($type !== null && $type !== '' && $row['jenis_gaji'] !== $type) {
                 continue;
             }
             if ($month !== null && $month > 0 && $row['month'] !== $month) {
@@ -614,7 +956,8 @@ class VerifikasiSp2dModel extends Model
 
             if ($search !== null && $search !== '') {
                 $haystack = strtolower(
-                    $row['nama_skpd'] . ' ' . $row['kode_sub_giat'] . ' ' . $row['nama_sub_giat'] . ' '
+                    $row['kategori_label'] . ' ' . $row['nama_skpd'] . ' ' . $row['kode_skpd'] . ' '
+                    . $row['kode_sub_giat'] . ' ' . $row['nama_sub_giat'] . ' '
                     . $row['no_sp2d'] . ' ' . $row['verified_by_name'] . ' ' . $row['catatan']
                 );
                 if (strpos($haystack, strtolower($search)) === false) {

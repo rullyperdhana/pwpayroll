@@ -9,6 +9,19 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.30.0] - 2026-12-12
+
+### 📊 Verifikasi SP2D Multi-Kategori (PNS, PPPK Penuh, KD & WKD) + Upload Nilai Dasar & Pencocokan 5 Kolom SPM
+- **Dukungan Multi-Kategori & Pencocokan 5 Kolom Rekap SPM (`VerifikasiSp2dModel.php`, `VerifikasiSp2dController.php`)**:
+  - Memperluas `/verifikasi-sp2d` dengan tab & filter kategori: **PPPK Paruh Waktu** (otomatis dari sistem PW-PAYROLL), **PNS**, **PPPK Penuh Waktu**, dan **KD & WKD** (dari aplikasi lain).
+  - Menambahkan kolom nilai dasar & Rekap SPM 5 komponen standar: **`JUM.PEG`**, **`1%`**, **`8%`**, **`PPH`**, dan **`Netto`** beserta pencocokan otomatis per kolom dan indikator keseluruhan **`COCOK (5/5)`** vs **`SELISIH`** di modal Verifikator maupun CSV/Cetak A4.
+- **Template Excel SKPD PW-PAYROLL, Upload Massal & Input Satuan oleh Admin (`verifikasi_sp2d/index.php`)**:
+  - **Download Template Excel (`.xlsx`)**: otomatis memuat seluruh Kode & Nama SKPD dari PW-PAYROLL + baris `KD & WKD` beserta 5 header (`JUM.PEG`, `1%`, `8%`, `PPH`, `Netto`).
+  - **Upload Nilai Dasar (`.xlsx` / `.csv`)**: Admin mengunggah nilai dasar acuan per kategori/jenis/bulan; re-upload aman (upsert otomatis) dan melewati baris bernilai `0`.
+  - **Input / Edit Satuan**: Admin dapat menambah atau mengoreksi satuan per SKPD atau unit khusus `KD & WKD` tanpa perlu upload ulang seluruh file Excel.
+
+---
+
 ## [v2.29.0] - 2026-12-12
 
 ### 📋 Modul Verifikasi, Ceklist & Monitoring Berkas SP2D + Peran Baru `Verifikator`

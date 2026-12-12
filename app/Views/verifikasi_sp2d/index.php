@@ -3,22 +3,36 @@
 <?= $this->section('content') ?>
 <?php
   $queryParams = array_filter([
-      'type'    => $filterType ?? '',
-      'month'   => $filterMonth ?? '',
-      'skpd_id' => $filterSkpd ?? '',
-      'status'  => $filterStatus ?? '',
-      'q'       => $search ?? '',
+      'kategori' => $filterKategori ?? '',
+      'type'     => $filterType ?? '',
+      'month'    => $filterMonth ?? '',
+      'skpd_id'  => $filterSkpd ?? '',
+      'status'   => $filterStatus ?? '',
+      'q'        => $search ?? '',
   ], static fn ($v) => $v !== '' && $v !== null);
-  $qs = http_build_query($queryParams);
+  $qs       = http_build_query($queryParams);
   $qsSuffix = $qs !== '' ? '?' . $qs : '';
+  $curKat   = (string) ($filterKategori ?? '');
+  $katSuffix = $curKat !== '' ? '&kategori=' . urlencode($curKat) : '';
 ?>
 
 <div class="page-header">
   <div>
     <h1 class="page-title"><i class="bi bi-clipboard2-check-fill" style="color:var(--accent);"></i> Verifikasi &amp; Monitoring Berkas SP2D (TA <?= (int) $activeYear ?>)</h1>
-    <p class="page-desc">Monitoring berkas usulan daftar gaji yang sudah dicetak/diterima, pencocokan usulan vs sistem, serta pengisian ceklist oleh Verifikator</p>
+    <p class="page-desc">Monitoring berkas usulan &amp; pencocokan 5 kolom Rekap SPM (<code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>) untuk PPPK-PW, PNS, PPPK Penuh &amp; KD/WKD</p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if (! empty($isAdminBaseline)): ?>
+      <a href="<?= site_url('verifikasi-sp2d/template') ?>" class="btn btn-secondary" title="Unduh Template Excel SKPD PW-PAYROLL (JUM.PEG, 1%, 8%, PPH, Netto)">
+        <i class="bi bi-file-earmark-excel"></i> Template Excel
+      </a>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('importBaselineModal').classList.add('show')">
+        <i class="bi bi-cloud-upload"></i> Upload Nilai Dasar
+      </button>
+      <button type="button" class="btn btn-secondary" style="border-color:var(--accent); color:var(--accent);" onclick="openBaselineModal(null)">
+        <i class="bi bi-plus-circle"></i> Input Satuan
+      </button>
+    <?php endif; ?>
     <a href="<?= site_url('verifikasi-sp2d/print' . $qsSuffix) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-printer"></i> Cetak Rekap A4
     </a>
@@ -28,39 +42,51 @@
   </div>
 </div>
 
+<!-- Tab / Pill Kategori Belanja Pegawai -->
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+  <a href="<?= site_url('verifikasi-sp2d') ?>" class="btn btn-sm <?= $curKat === '' ? 'btn-primary' : 'btn-secondary' ?>">
+    <i class="bi bi-layers"></i> Semua Kategori
+  </a>
+  <?php foreach ($kategoriLabels as $kKey => $kLbl): ?>
+    <a href="<?= site_url('verifikasi-sp2d?kategori=' . urlencode($kKey)) ?>" class="btn btn-sm <?= $curKat === $kKey ? 'btn-primary' : 'btn-secondary' ?>">
+      <?= esc($kLbl) ?>
+    </a>
+  <?php endforeach; ?>
+</div>
+
 <!-- Dashboard KPI Monitoring Berkas Usulan SP2D -->
 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:18px;">
-  <a href="<?= site_url('verifikasi-sp2d') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--accent);">
+  <a href="<?= site_url('verifikasi-sp2d' . ($curKat !== '' ? '?kategori=' . urlencode($curKat) : '')) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--accent);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Total Usulan Masuk</div>
     <div style="font-size:1.55rem; font-weight:800; color:var(--accent); margin-top:2px;"><?= number_format((int) ($kpi['total_usulan'] ?? 0), 0, ',', '.') ?></div>
-    <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Nilai: <?= rupiah((float) ($kpi['total_nilai_sistem'] ?? 0)) ?></div>
+    <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Acuan Netto: <?= rupiah((float) ($kpi['total_nilai_sistem'] ?? 0)) ?></div>
   </a>
 
-  <a href="<?= site_url('verifikasi-sp2d?status=belum_dicek') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #64748b;">
+  <a href="<?= site_url('verifikasi-sp2d?status=belum_dicek' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #64748b;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Belum Dicek</div>
     <div style="font-size:1.55rem; font-weight:800; color:var(--text); margin-top:2px;"><?= number_format((int) ($kpi['belum_dicek'] ?? 0), 0, ',', '.') ?></div>
-    <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Menunggu ceklist verifikator</div>
+    <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Menunggu input Rekap SPM</div>
   </a>
 
-  <a href="<?= site_url('verifikasi-sp2d?status=berkas_diterima') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #0284c7;">
+  <a href="<?= site_url('verifikasi-sp2d?status=berkas_diterima' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #0284c7;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Dicetak &amp; Diterima</div>
     <div style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:2px;"><?= number_format((int) ($kpi['berkas_diterima'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;"><?= number_format((int) ($kpi['sudah_dicetak'] ?? 0), 0, ',', '.') ?> daftar sudah dicetak</div>
   </a>
 
-  <a href="<?= site_url('verifikasi-sp2d?status=revisi') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--error);">
+  <a href="<?= site_url('verifikasi-sp2d?status=selisih' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--error);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Perlu Revisi / Selisih</div>
     <div style="font-size:1.55rem; font-weight:800; color:var(--error); margin-top:2px;"><?= number_format((int) ($kpi['revisi'] ?? 0), 0, ',', '.') ?></div>
-    <div style="font-size:0.74rem; color:#dc2626; margin-top:2px;"><?= number_format((int) ($kpi['selisih_count'] ?? 0), 0, ',', '.') ?> selisih usulan vs sistem</div>
+    <div style="font-size:0.74rem; color:#dc2626; margin-top:2px;"><?= number_format((int) ($kpi['selisih_count'] ?? 0), 0, ',', '.') ?> selisih SPM vs acuan</div>
   </a>
 
-  <a href="<?= site_url('verifikasi-sp2d?status=sesuai') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--success);">
+  <a href="<?= site_url('verifikasi-sp2d?status=sesuai' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid var(--success);">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">Sesuai &amp; Layak SP2D</div>
     <div style="font-size:1.55rem; font-weight:800; color:var(--success); margin-top:2px;"><?= number_format((int) ($kpi['sesuai'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Siap terbit / proses SP2D</div>
   </a>
 
-  <a href="<?= site_url('verifikasi-sp2d?status=sp2d_terbit') ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #4f46e5;">
+  <a href="<?= site_url('verifikasi-sp2d?status=sp2d_terbit' . $katSuffix) ?>" class="card" style="margin-bottom:0; padding:14px 16px; text-decoration:none; color:inherit; border-left:4px solid #4f46e5;">
     <div style="font-size:0.73rem; font-weight:700; color:var(--text-3); text-transform:uppercase;">SP2D Terbit</div>
     <div style="font-size:1.55rem; font-weight:800; color:#4f46e5; margin-top:2px;"><?= number_format((int) ($kpi['sp2d_terbit'] ?? 0), 0, ',', '.') ?></div>
     <div style="font-size:0.74rem; color:var(--text-3); margin-top:2px;">Selesai SP2D</div>
@@ -69,7 +95,17 @@
 
 <!-- Filter Pencarian & Monitoring -->
 <div class="card">
-  <form method="get" action="<?= site_url('verifikasi-sp2d') ?>" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end;">
+  <form method="get" action="<?= site_url('verifikasi-sp2d') ?>" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">Kategori</label>
+      <select name="kategori" class="form-select">
+        <option value="">Semua Kategori</option>
+        <?php foreach ($kategoriLabels as $kKey => $kLbl): ?>
+          <option value="<?= esc($kKey) ?>" <?= $curKat === $kKey ? 'selected' : '' ?>><?= esc($kLbl) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
     <div class="form-group" style="margin-bottom:0;">
       <label class="form-label">Jenis Gaji</label>
       <select name="type" class="form-select">
@@ -112,12 +148,12 @@
           <option value="<?= esc($sKey) ?>" <?= ($filterStatus ?? '') === $sKey ? 'selected' : '' ?>><?= esc($sInfo['label']) ?></option>
         <?php endforeach; ?>
         <option value="dicetak" <?= ($filterStatus ?? '') === 'dicetak' ? 'selected' : '' ?>>Sudah Dicetak (Daftar Gaji)</option>
-        <option value="selisih" <?= ($filterStatus ?? '') === 'selisih' ? 'selected' : '' ?>>Ada Selisih Usulan vs Sistem</option>
+        <option value="selisih" <?= ($filterStatus ?? '') === 'selisih' ? 'selected' : '' ?>>Ada Selisih Rekap SPM vs Acuan</option>
       </select>
     </div>
 
     <div class="form-group" style="margin-bottom:0;">
-      <label class="form-label">Cari SKPD / Sub-Keg / SP2D</label>
+      <label class="form-label">Cari SKPD / SP2D</label>
       <input type="text" name="q" value="<?= esc($search ?? '') ?>" class="form-control" placeholder="Ketik kata kunci...">
     </div>
 
@@ -132,7 +168,7 @@
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
     <h3 style="font-size:1rem; font-weight:700; margin:0;">
-      Daftar Monitoring Berkas Usulan Gaji (<?= number_format(count($rows), 0, ',', '.') ?> usulan)
+      Daftar Monitoring Berkas Usulan (<?= number_format(count($rows), 0, ',', '.') ?> usulan)
     </h3>
     <?php if (empty($canEditVerif)): ?>
       <span class="badge badge-info"><i class="bi bi-eye"></i> Mode Monitoring (Hanya Verifikator / Admin BPKAD yang dapat mengisi ceklist)</span>
@@ -143,30 +179,42 @@
     <table class="table">
       <thead>
         <tr>
-          <th style="width:40px;" class="text-center">No</th>
-          <th>SKPD &amp; Sub-Kegiatan</th>
+          <th style="width:38px;" class="text-center">No</th>
+          <th>Kategori &amp; SKPD / Unit Kerja</th>
           <th>Jenis &amp; Periode</th>
-          <th class="text-right">Data Sistem</th>
-          <th class="text-right">Data Usulan &amp; Kecocokan</th>
+          <th class="text-right">Nilai Dasar / Sistem</th>
+          <th class="text-right">Rekap SPM &amp; Kecocokan</th>
           <th>Ceklist Berkas</th>
           <th>Status &amp; Info SP2D</th>
-          <th class="text-center" style="width:185px;">Aksi</th>
+          <th class="text-center" style="width:195px;">Aksi</th>
         </tr>
       </thead>
       <tbody>
         <?php if (empty($rows)): ?>
           <tr>
             <td colspan="8" class="text-center" style="padding:28px; color:var(--text-3);">
-              Belum ada usulan daftar gaji yang sesuai dengan filter pada TA <?= (int) $activeYear ?>.
+              Belum ada usulan daftar gaji / nilai dasar yang sesuai dengan filter pada TA <?= (int) $activeYear ?>.
             </td>
           </tr>
         <?php else: ?>
           <?php foreach ($rows as $i => $r):
             $stInfo = $statusMeta[$r['status_verifikasi']] ?? $statusMeta['belum_dicek'];
+            $katBadgeClass = match ($r['kategori']) {
+                'pns'        => 'background:#0284c718; color:#0369a1; border:1px solid #0284c735;',
+                'pppk_penuh' => 'background:#05966918; color:#047857; border:1px solid #05966935;',
+                'kd_wkd'     => 'background:#d9770618; color:#b45309; border:1px solid #d9770635;',
+                default      => 'background:#696cff18; color:#4f46e5; border:1px solid #696cff35;',
+            };
             $sdBadge = ($r['sumber_dana'] === 'BLUD')
               ? '<span class="badge" style="background:#7c3aed15; color:#7c3aed; border:1px solid #7c3aed30; font-size:0.62rem;">BLUD</span>'
               : '<span class="badge" style="background:#2563eb12; color:#2563eb; border:1px solid #2563eb25; font-size:0.62rem;">APBD</span>';
+
+            $hasRekapSpm = ($r['usulan_employees'] !== null || $r['usulan_amount'] !== null || $r['usulan_iwp1'] !== null || $r['usulan_iwp8'] !== null || $r['usulan_pph'] !== null);
+
             $modalPayload = [
+                'kategori'            => $r['kategori'],
+                'kategori_label'      => $r['kategori_label'],
+                'is_external'         => $r['is_external'],
                 'payment_type'        => $r['payment_type'],
                 'payment_id'          => $r['payment_id'],
                 'type_label'          => $r['type_label'],
@@ -175,8 +223,14 @@
                 'nama_sub_giat'       => $r['nama_sub_giat'],
                 'periode'             => ($r['month'] > 0 ? bulan_indo($r['month']) . ' ' : '') . $r['year'],
                 'sys_employees'       => $r['sys_employees'],
+                'sys_iwp1'            => $r['sys_iwp1'],
+                'sys_iwp8'            => $r['sys_iwp8'],
+                'sys_pph'             => $r['sys_pph'],
                 'sys_amount'          => $r['sys_amount'],
                 'usulan_employees'    => $r['usulan_employees'],
+                'usulan_iwp1'         => $r['usulan_iwp1'],
+                'usulan_iwp8'         => $r['usulan_iwp8'],
+                'usulan_pph'          => $r['usulan_pph'],
                 'usulan_amount'       => $r['usulan_amount'],
                 'chk_daftar_dicetak'  => $r['chk_daftar_dicetak'],
                 'chk_rekap_kwitansi'  => $r['chk_rekap_kwitansi'],
@@ -192,12 +246,29 @@
                 'tgl_sp2d'            => $r['tgl_sp2d'],
                 'catatan'             => $r['catatan'],
             ];
+            $baselinePayload = ! empty($r['is_external']) ? [
+                'id'               => $r['verif_id'],
+                'kategori'         => $r['kategori'],
+                'jenis_gaji'       => $r['jenis_gaji'],
+                'month'            => $r['month'],
+                'skpd_id'          => $r['skpd_id'],
+                'nama_unit_custom' => $r['nama_unit_custom'] ?? $r['nama_skpd'],
+                'sys_employees'    => $r['sys_employees'],
+                'sys_iwp1'         => $r['sys_iwp1'],
+                'sys_iwp8'         => $r['sys_iwp8'],
+                'sys_pph'          => $r['sys_pph'],
+                'sys_amount'       => $r['sys_amount'],
+            ] : null;
           ?>
           <tr>
             <td class="text-center"><?= $i + 1 ?></td>
             <td>
-              <div style="font-weight:700; font-size:0.83rem;"><?= esc($r['nama_skpd']) ?> <?= $sdBadge ?></div>
-              <div style="font-size:0.74rem; color:var(--text-3);">
+              <div style="margin-bottom:3px;">
+                <span class="badge" style="<?= $katBadgeClass ?> font-size:0.65rem;"><?= esc($r['kategori_label']) ?></span>
+                <?= $sdBadge ?>
+              </div>
+              <div style="font-weight:700; font-size:0.83rem;"><?= esc($r['nama_skpd']) ?></div>
+              <div style="font-size:0.73rem; color:var(--text-3);">
                 <code><?= esc($r['kode_sub_giat']) ?></code> — <?= esc($r['nama_sub_giat']) ?>
               </div>
             </td>
@@ -206,27 +277,35 @@
               <div style="font-size:0.76rem; font-weight:600; margin-top:3px;">
                 <?= $r['month'] > 0 ? esc(bulan_indo($r['month'])) . ' ' : '' ?><?= (int) $r['year'] ?>
               </div>
-              <div style="font-size:0.71rem; color:var(--text-3);">Tgl: <?= $r['payment_date'] ? esc(tgl_indo($r['payment_date'])) : '-' ?></div>
+              <?php if ($r['payment_date'] !== ''): ?>
+                <div style="font-size:0.71rem; color:var(--text-3);">Tgl: <?= esc(tgl_indo($r['payment_date'])) ?></div>
+              <?php endif; ?>
             </td>
             <td class="text-right" style="white-space:nowrap;">
               <div style="font-weight:700;"><?= rupiah((float) $r['sys_amount']) ?></div>
-              <div style="font-size:0.73rem; color:var(--text-3);"><?= number_format((int) $r['sys_employees'], 0, ',', '.') ?> pegawai</div>
+              <div style="font-size:0.73rem; color:var(--text-2); font-weight:600;">JUM.PEG: <?= number_format((int) $r['sys_employees'], 0, ',', '.') ?></div>
+              <div style="font-size:0.69rem; color:var(--text-3);">
+                1%: <?= number_format((float) $r['sys_iwp1'], 0, ',', '.') ?> · 8%: <?= number_format((float) $r['sys_iwp8'], 0, ',', '.') ?> · PPH: <?= number_format((float) $r['sys_pph'], 0, ',', '.') ?>
+              </div>
             </td>
             <td class="text-right" style="white-space:nowrap;">
-              <?php if ($r['usulan_employees'] !== null && $r['usulan_amount'] !== null): ?>
+              <?php if ($hasRekapSpm): ?>
                 <div style="font-weight:700; color:<?= $r['is_match_system'] ? 'var(--success)' : 'var(--error)' ?>;">
-                  <?= rupiah((float) $r['usulan_amount']) ?>
+                  <?= rupiah((float) ($r['usulan_amount'] ?? 0)) ?>
                 </div>
-                <div style="font-size:0.73rem; color:var(--text-3);">
-                  <?= number_format((int) $r['usulan_employees'], 0, ',', '.') ?> pegawai
+                <div style="font-size:0.73rem; color:var(--text-2);">
+                  JUM.PEG: <?= number_format((int) ($r['usulan_employees'] ?? 0), 0, ',', '.') ?>
+                </div>
+                <div style="font-size:0.69rem; color:var(--text-3);">
+                  1%: <?= number_format((float) ($r['usulan_iwp1'] ?? 0), 0, ',', '.') ?> · 8%: <?= number_format((float) ($r['usulan_iwp8'] ?? 0), 0, ',', '.') ?> · PPH: <?= number_format((float) ($r['usulan_pph'] ?? 0), 0, ',', '.') ?>
                 </div>
                 <?php if ($r['is_match_system']): ?>
-                  <span class="badge badge-success" style="font-size:0.66rem; margin-top:2px;"><i class="bi bi-check-circle-fill"></i> COCOK</span>
+                  <span class="badge badge-success" style="font-size:0.66rem; margin-top:2px;"><i class="bi bi-check-circle-fill"></i> COCOK (5/5)</span>
                 <?php else: ?>
                   <span class="badge badge-danger" style="font-size:0.66rem; margin-top:2px;"><i class="bi bi-exclamation-octagon-fill"></i> SELISIH</span>
                 <?php endif; ?>
               <?php else: ?>
-                <span style="font-size:0.75rem; color:var(--text-3); font-style:italic;">Belum diinput</span>
+                <span style="font-size:0.75rem; color:var(--text-3); font-style:italic;">Belum diinput SPM</span>
               <?php endif; ?>
             </td>
             <td>
@@ -265,7 +344,7 @@
               <?php endif; ?>
               <?php if ($r['catatan'] !== ''): ?>
                 <div style="font-size:0.71rem; color:var(--text-2); margin-top:2px; max-width:220px;" title="<?= esc($r['catatan']) ?>">
-                  <em>"<?= esc(mb_strimwidth($r['catatan'], 0, 55, '...')) ?>"</em>
+                  <em>"<?= esc(mb_strimwidth($r['catatan'], 0, 50, '...')) ?>"</em>
                 </div>
               <?php endif; ?>
             </td>
@@ -276,12 +355,22 @@
                     <i class="bi bi-clipboard2-check"></i> Ceklist
                   </button>
                 <?php endif; ?>
-                <a href="<?= esc($r['detail_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Lihat Detail Gaji">
-                  <i class="bi bi-eye"></i>
-                </a>
-                <a href="<?= esc($r['print_daftar_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji">
-                  <i class="bi bi-printer"></i>
-                </a>
+                <?php if (empty($r['is_external'])): ?>
+                  <a href="<?= esc($r['detail_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Lihat Detail Gaji">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="<?= esc($r['print_daftar_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji">
+                    <i class="bi bi-printer"></i>
+                  </a>
+                <?php elseif (! empty($isAdminBaseline) && $baselinePayload): ?>
+                  <button type="button" class="btn btn-sm btn-secondary" title="Edit Nilai Dasar" onclick='openBaselineModal(<?= json_encode($baselinePayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <form action="<?= site_url('verifikasi-sp2d/delete-baseline/' . (int) $r['verif_id']) ?>" method="post" style="margin:0;" onsubmit="return confirm('Hapus nilai dasar <?= esc($r['nama_skpd'], 'js') ?>?');">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Nilai Dasar"><i class="bi bi-trash"></i></button>
+                  </form>
+                <?php endif; ?>
               </div>
             </td>
           </tr>
@@ -293,9 +382,9 @@
 </div>
 
 <?php if (! empty($canEditVerif)): ?>
-<!-- Modal Ceklist & Verifikasi Berkas SP2D -->
+<!-- Modal Ceklist & Pencocokan 5 Kolom Rekap SPM oleh Verifikator -->
 <div class="modal-backdrop" id="verifikasiModal">
-  <div class="modal-box" style="max-width:740px;">
+  <div class="modal-box" style="max-width:820px;">
     <form action="<?= site_url('verifikasi-sp2d/save') ?>" method="post" id="verifForm">
       <?= csrf_field() ?>
       <input type="hidden" name="payment_type" id="vm_type">
@@ -304,44 +393,73 @@
       <div class="modal-header">
         <span style="display:flex; align-items:center; gap:8px; font-weight:700;">
           <i class="bi bi-clipboard2-check-fill" style="color:var(--accent);"></i>
-          Verifikasi &amp; Ceklist Berkas Usulan SP2D
+          Verifikasi &amp; Pencocokan Rekap SPM vs Nilai Dasar
         </span>
         <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('verifikasiModal').classList.remove('show')">✕</button>
       </div>
 
-      <div class="modal-body" style="max-height:74vh; overflow-y:auto;">
+      <div class="modal-body" style="max-height:76vh; overflow-y:auto;">
         <!-- Header Info Usulan -->
         <div style="background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:14px;">
-          <div style="font-weight:700; font-size:0.9rem;" id="vm_skpd"></div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-info" id="vm_kat_lbl"></span>
+            <span style="font-weight:700; font-size:0.92rem;" id="vm_skpd"></span>
+          </div>
           <div style="font-size:0.78rem; color:var(--text-3); margin-top:2px;" id="vm_meta"></div>
         </div>
 
-        <!-- Pencocokan Data Usulan vs Sistem -->
+        <!-- Tabel Pencocokan 5 Kolom: JUM.PEG, 1%, 8%, PPH, Netto -->
         <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <strong style="font-size:0.86rem;"><i class="bi bi-arrow-left-right" style="color:var(--accent);"></i> Pencocokan Data Daftar Gaji yang Diusulkan vs Sistem</strong>
+            <strong style="font-size:0.86rem;"><i class="bi bi-arrow-left-right" style="color:var(--accent);"></i> Pencocokan 5 Kolom Rekap SPM terhadap Nilai Dasar</strong>
             <button type="button" class="btn btn-sm btn-secondary" id="vmBtnMatchSys">
-              <i class="bi bi-magic"></i> Samakan dgn Data Sistem
+              <i class="bi bi-magic"></i> Samakan 5 Kolom dgn Acuan
             </button>
           </div>
 
-          <div class="grid-2" style="gap:12px;">
-            <div style="background:var(--accent-soft); border:1px solid rgba(105,108,255,0.22); border-radius:var(--radius-sm); padding:10px 12px;">
-              <div style="font-size:0.72rem; font-weight:700; color:var(--accent); text-transform:uppercase;">Tercatat di Sistem</div>
-              <div style="margin-top:4px; font-size:0.84rem;">Jumlah Pegawai: <strong id="vm_sys_emp_lbl">0</strong> org</div>
-              <div style="font-size:0.95rem; font-weight:800; color:var(--accent);" id="vm_sys_amt_lbl">Rp 0</div>
-            </div>
-
-            <div style="display:grid; gap:8px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" style="font-size:0.76rem;">Jumlah Pegawai Diusulkan (Berkas Fisik)</label>
-                <input type="number" name="usulan_employees" id="vm_usulan_emp" class="form-control" min="0" placeholder="Contoh: 120">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" style="font-size:0.76rem;">Total Nilai Bersih Diusulkan (Rp)</label>
-                <input type="text" inputmode="numeric" name="usulan_amount" id="vm_usulan_amt" class="form-control rupiah-input" placeholder="Nominal pada berkas usulan">
-              </div>
-            </div>
+          <div class="table-responsive">
+            <table class="table" style="margin-bottom:0; font-size:0.81rem;">
+              <thead>
+                <tr>
+                  <th style="width:150px;">Komponen</th>
+                  <th class="text-right" style="width:180px;">Nilai Dasar / Sistem</th>
+                  <th>Input Rekap SPM (Verifikator)</th>
+                  <th style="width:160px;" class="text-center">Kecocokan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>JUM.PEG</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Orang)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_emp_lbl">0</td>
+                  <td><input type="number" name="usulan_employees" id="vm_usulan_emp" class="form-control" min="0" placeholder="Jumlah pegawai pada SPM"></td>
+                  <td class="text-center" id="vm_diff_emp">-</td>
+                </tr>
+                <tr>
+                  <td><strong>IWP 1%</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_iwp1_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_iwp1" id="vm_usulan_iwp1" class="form-control rupiah-input" placeholder="Nilai 1% pada SPM"></td>
+                  <td class="text-center" id="vm_diff_iwp1">-</td>
+                </tr>
+                <tr>
+                  <td><strong>BPJS 8%</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_iwp8_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_iwp8" id="vm_usulan_iwp8" class="form-control rupiah-input" placeholder="Nilai 8% pada SPM (0 bila PPPK-PW)"></td>
+                  <td class="text-center" id="vm_diff_iwp8">-</td>
+                </tr>
+                <tr>
+                  <td><strong>PPH</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_pph_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_pph" id="vm_usulan_pph" class="form-control rupiah-input" placeholder="Nilai PPH pada SPM"></td>
+                  <td class="text-center" id="vm_diff_pph">-</td>
+                </tr>
+                <tr>
+                  <td><strong>Netto</strong> <span style="color:var(--text-3); font-size:0.74rem;">(Rp)</span></td>
+                  <td class="text-right" style="font-weight:700; color:var(--accent);" id="vm_sys_amt_lbl">Rp 0</td>
+                  <td><input type="text" inputmode="numeric" name="usulan_amount" id="vm_usulan_amt" class="form-control rupiah-input" placeholder="Total Netto pada SPM"></td>
+                  <td class="text-center" id="vm_diff_amt">-</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           <div id="vm_match_indicator" style="margin-top:10px; padding:8px 12px; border-radius:var(--radius-sm); font-size:0.79rem; font-weight:700; display:none;"></div>
@@ -361,7 +479,7 @@
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
               <input type="checkbox" name="chk_rekap_kwitansi" id="vm_chk_rekap" value="1">
-              <span>Rekap (Kulit Gaji) &amp; Kuitansi lengkap</span>
+              <span>Rekap SPM &amp; Kuitansi lengkap</span>
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
               <input type="checkbox" name="chk_sptjm" id="vm_chk_sptjm" value="1">
@@ -373,7 +491,7 @@
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
               <input type="checkbox" name="chk_sesuai_sistem" id="vm_chk_sesuai" value="1">
-              <span>Jumlah &amp; nominal usulan sama dengan sistem</span>
+              <span>5 Kolom Rekap SPM sama dengan acuan</span>
             </label>
           </div>
         </div>
@@ -433,75 +551,279 @@
   </div>
 </div>
 <?php endif; ?>
+
+<?php if (! empty($isAdminBaseline)): ?>
+<!-- Modal Upload Excel Nilai Dasar (Admin / Superadmin) -->
+<div class="modal-backdrop" id="importBaselineModal">
+  <div class="modal-box" style="max-width:560px;">
+    <form action="<?= site_url('verifikasi-sp2d/import-baseline') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span style="display:flex; align-items:center; gap:8px; font-weight:700;">
+          <i class="bi bi-cloud-upload-fill" style="color:var(--accent);"></i> Upload Excel Nilai Dasar (PNS / PPPK Penuh / KD &amp; WKD)
+        </span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('importBaselineModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info" style="font-size:0.79rem; margin-bottom:14px;">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>Gunakan <a href="<?= site_url('verifikasi-sp2d/template') ?>" style="font-weight:700; text-decoration:underline;">Template Excel SKPD PW-PAYROLL</a> dengan kolom header: <code>KODE_SKPD</code>, <code>NAMA_SKPD</code>, <code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>. Baris bernilai 0 otomatis dilewati.</span>
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Kategori <span style="color:var(--error);">*</span></label>
+            <select name="kategori" class="form-select" required>
+              <option value="pns">PNS</option>
+              <option value="pppk_penuh">PPPK Penuh Waktu</option>
+              <option value="kd_wkd">KD &amp; WKD</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jenis Gaji <span style="color:var(--error);">*</span></label>
+            <select name="jenis_gaji" class="form-select" required>
+              <?php foreach ($typeLabels as $tKey => $tLbl): ?>
+                <option value="<?= esc($tKey) ?>"><?= esc($tLbl) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bulan (TA <?= (int) $activeYear ?>) <span style="color:var(--error);">*</span></label>
+            <select name="month" class="form-select" required>
+              <?php for ($m = 1; $m <= 12; $m++): ?>
+                <option value="<?= $m ?>" <?= $m === (int) ($filterMonth ?: date('n')) ? 'selected' : '' ?>><?= bulan_indo($m) ?></option>
+              <?php endfor; ?>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Pilih File Excel (.xlsx) atau CSV (.csv) <span style="color:var(--error);">*</span></label>
+          <input type="file" name="excel_file" class="form-control" accept=".xlsx,.csv" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('importBaselineModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Upload &amp; Simpan Nilai Dasar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Input / Edit Satuan Nilai Dasar (Tanpa Upload Massal) -->
+<div class="modal-backdrop" id="baselineManualModal">
+  <div class="modal-box" style="max-width:620px;">
+    <form action="<?= site_url('verifikasi-sp2d/save-baseline') ?>" method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="baseline_id" id="bm_id" value="">
+
+      <div class="modal-header">
+        <span style="display:flex; align-items:center; gap:8px; font-weight:700;">
+          <i class="bi bi-plus-circle-fill" style="color:var(--accent);"></i> <span id="bm_title">Input Satuan Nilai Dasar (PNS / PPPK Penuh / KD &amp; WKD)</span>
+        </span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('baselineManualModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-3" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Kategori <span style="color:var(--error);">*</span></label>
+            <select name="kategori" id="bm_kategori" class="form-select" required>
+              <option value="pns">PNS</option>
+              <option value="pppk_penuh">PPPK Penuh Waktu</option>
+              <option value="kd_wkd">KD &amp; WKD</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jenis Gaji <span style="color:var(--error);">*</span></label>
+            <select name="jenis_gaji" id="bm_jenis" class="form-select" required>
+              <?php foreach ($typeLabels as $tKey => $tLbl): ?>
+                <option value="<?= esc($tKey) ?>"><?= esc($tLbl) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bulan (TA <?= (int) $activeYear ?>) <span style="color:var(--error);">*</span></label>
+            <select name="month" id="bm_month" class="form-select" required>
+              <?php for ($m = 1; $m <= 12; $m++): ?>
+                <option value="<?= $m ?>"><?= bulan_indo($m) ?></option>
+              <?php endfor; ?>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">SKPD (Mengikuti Master SKPD PW-PAYROLL) <span style="color:var(--error);">*</span></label>
+          <select name="skpd_id" id="bm_skpd" class="form-select">
+            <option value="0">-- Unit Khusus / Custom (Misal: KD &amp; WKD) --</option>
+            <?php foreach ($allSkpdList as $s): ?>
+              <option value="<?= (int) $s['id_skpd'] ?>"><?= esc($s['label_hirarki'] ?? ($s['kode_skpd'] . ' - ' . $s['nama_skpd'])) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group" id="bm_custom_wrap">
+          <label class="form-label">Nama Unit Custom (Jika tidak memilih SKPD di atas)</label>
+          <input type="text" name="nama_unit_custom" id="bm_custom" class="form-control" placeholder="Contoh: KD &amp; WKD (Kepala Daerah &amp; Wakil Kepala Daerah)">
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">JUM.PEG (Orang) <span style="color:var(--error);">*</span></label>
+            <input type="number" name="sys_employees" id="bm_emp" class="form-control" min="0" required value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">1% (Rp)</label>
+            <input type="text" inputmode="numeric" name="sys_iwp1" id="bm_iwp1" class="form-control rupiah-input" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">8% (Rp)</label>
+            <input type="text" inputmode="numeric" name="sys_iwp8" id="bm_iwp8" class="form-control rupiah-input" value="0">
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">PPH (Rp)</label>
+            <input type="text" inputmode="numeric" name="sys_pph" id="bm_pph" class="form-control rupiah-input" value="0">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Netto (Rp) <span style="color:var(--error);">*</span></label>
+            <input type="text" inputmode="numeric" name="sys_amount" id="bm_amt" class="form-control rupiah-input" required value="0">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('baselineManualModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Simpan Nilai Dasar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
 (function () {
-  var curSysEmp = 0;
-  var curSysAmt = 0;
+  var curSys = { emp: 0, iwp1: 0, iwp8: 0, pph: 0, amt: 0 };
 
   function fmtIDR(n) {
     return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
   }
 
+  function parseNum(el) {
+    if (!el) return null;
+    var raw = (el.value || '').trim();
+    if (raw === '') return null;
+    if (window.parseAngkaId) return window.parseAngkaId(raw);
+    return parseFloat(raw.replace(/\./g, '').replace(',', '.')) || 0;
+  }
+
+  function setDiffCell(cellId, diff, isRupiah) {
+    var cell = document.getElementById(cellId);
+    if (!cell) return;
+    if (diff === null) {
+      cell.innerHTML = '<span style="color:var(--text-3); font-size:0.74rem;">-</span>';
+      return;
+    }
+    var ok = isRupiah ? (Math.abs(diff) < 1) : (diff === 0);
+    if (ok) {
+      cell.innerHTML = '<span class="badge badge-success" style="font-size:0.68rem;"><i class="bi bi-check-circle-fill"></i> Cocok</span>';
+    } else {
+      var sign = diff > 0 ? '+' : '-';
+      var valTxt = isRupiah ? fmtIDR(Math.abs(diff)) : Math.abs(diff) + ' org';
+      cell.innerHTML = '<span class="badge badge-danger" style="font-size:0.68rem;">Selisih ' + sign + valTxt + '</span>';
+    }
+  }
+
   function updateMatchIndicator() {
     var ind   = document.getElementById('vm_match_indicator');
-    var empEl = document.getElementById('vm_usulan_emp');
-    var amtEl = document.getElementById('vm_usulan_amt');
-    if (!ind || !empEl || !amtEl) return;
+    var empV  = parseNum(document.getElementById('vm_usulan_emp'));
+    var iwp1V = parseNum(document.getElementById('vm_usulan_iwp1'));
+    var iwp8V = parseNum(document.getElementById('vm_usulan_iwp8'));
+    var pphV  = parseNum(document.getElementById('vm_usulan_pph'));
+    var amtV  = parseNum(document.getElementById('vm_usulan_amt'));
 
-    var rawEmp = (empEl.value || '').trim();
-    var rawAmt = (amtEl.value || '').trim();
-    if (rawEmp === '' || rawAmt === '') {
+    var dEmp  = empV  !== null ? (Math.round(empV) - curSys.emp) : null;
+    var dIwp1 = iwp1V !== null ? (iwp1V - curSys.iwp1) : null;
+    var dIwp8 = iwp8V !== null ? (iwp8V - curSys.iwp8) : null;
+    var dPph  = pphV  !== null ? (pphV - curSys.pph) : null;
+    var dAmt  = amtV  !== null ? (amtV - curSys.amt) : null;
+
+    setDiffCell('vm_diff_emp', dEmp, false);
+    setDiffCell('vm_diff_iwp1', dIwp1, true);
+    setDiffCell('vm_diff_iwp8', dIwp8, true);
+    setDiffCell('vm_diff_pph', dPph, true);
+    setDiffCell('vm_diff_amt', dAmt, true);
+
+    if (!ind) return;
+    if (empV === null && iwp1V === null && iwp8V === null && pphV === null && amtV === null) {
       ind.style.display = 'none';
       return;
     }
 
-    var uEmp = parseInt(rawEmp, 10) || 0;
-    var uAmt = window.parseAngkaId ? window.parseAngkaId(rawAmt) : (parseFloat(rawAmt.replace(/\./g, '').replace(',', '.')) || 0);
-    var empDiff = uEmp - curSysEmp;
-    var amtDiff = uAmt - curSysAmt;
-    var ok = (empDiff === 0) && (Math.abs(amtDiff) < 1);
+    var allFilled = (empV !== null && iwp1V !== null && iwp8V !== null && pphV !== null && amtV !== null);
+    var allMatch  = allFilled && dEmp === 0 && Math.abs(dIwp1) < 1 && Math.abs(dIwp8) < 1 && Math.abs(dPph) < 1 && Math.abs(dAmt) < 1;
 
     ind.style.display = 'block';
-    if (ok) {
+    if (allMatch) {
       ind.style.background = '#dcfce7';
       ind.style.border = '1px solid #86efac';
       ind.style.color = '#166534';
-      ind.innerHTML = '<i class="bi bi-check-circle-fill"></i> COCOK DENGAN SISTEM — Jumlah pegawai (' + curSysEmp + ') dan nilai bersih (' + fmtIDR(curSysAmt) + ') identik.';
+      ind.innerHTML = '<i class="bi bi-check-circle-fill"></i> COCOK 5/5 — Seluruh komponen (JUM.PEG, 1%, 8%, PPH, Netto) pada Rekap SPM identik dengan Nilai Dasar / Sistem.';
+    } else if (!allFilled) {
+      ind.style.background = '#fef3c7';
+      ind.style.border = '1px solid #fcd34d';
+      ind.style.color = '#92400e';
+      ind.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> Lengkapi seluruh 5 kolom Rekap SPM (JUM.PEG, 1%, 8%, PPH, Netto) agar status cocok terhitung akurat.';
     } else {
       ind.style.background = '#fef2f2';
       ind.style.border = '1px solid #fecaca';
       ind.style.color = '#991b1b';
-      ind.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> TERDAPAT SELISIH — Pegawai: ' + (empDiff >= 0 ? '+' : '') + empDiff + ' org, Nominal: ' + (amtDiff >= 0 ? '+' : '-') + fmtIDR(Math.abs(amtDiff)) + '.';
+      ind.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> TERDAPAT SELISIH — Periksa kolom yang bertanda merah di atas sebelum menyetujui SP2D.';
+    }
+  }
+
+  function setRupiahInput(el, val) {
+    if (!el) return;
+    if (val === null || val === undefined || val === '') {
+      el.value = '';
+      return;
+    }
+    var n = Math.round(parseFloat(val) || 0);
+    if (window.setRupiahValue) {
+      window.setRupiahValue(el, n);
+    } else {
+      el.value = n;
     }
   }
 
   window.openVerifikasiModal = function (d) {
-    curSysEmp = parseInt(d.sys_employees || 0, 10) || 0;
-    curSysAmt = parseFloat(d.sys_amount || 0) || 0;
+    curSys = {
+      emp:  parseInt(d.sys_employees || 0, 10) || 0,
+      iwp1: parseFloat(d.sys_iwp1 || 0) || 0,
+      iwp8: parseFloat(d.sys_iwp8 || 0) || 0,
+      pph:  parseFloat(d.sys_pph || 0) || 0,
+      amt:  parseFloat(d.sys_amount || 0) || 0
+    };
 
     document.getElementById('vm_type').value = d.payment_type || '';
     document.getElementById('vm_pid').value  = d.payment_id || '';
+    document.getElementById('vm_kat_lbl').textContent = d.kategori_label || 'PPPK-PW';
     document.getElementById('vm_skpd').textContent = d.nama_skpd || '';
     document.getElementById('vm_meta').textContent = (d.type_label || '') + ' · ' + (d.periode || '') + ' · ' + (d.kode_sub_giat || '') + ' ' + (d.nama_sub_giat || '');
 
-    document.getElementById('vm_sys_emp_lbl').textContent = curSysEmp.toLocaleString('id-ID');
-    document.getElementById('vm_sys_amt_lbl').textContent = fmtIDR(curSysAmt);
+    document.getElementById('vm_sys_emp_lbl').textContent  = curSys.emp.toLocaleString('id-ID') + ' org';
+    document.getElementById('vm_sys_iwp1_lbl').textContent = fmtIDR(curSys.iwp1);
+    document.getElementById('vm_sys_iwp8_lbl').textContent = fmtIDR(curSys.iwp8);
+    document.getElementById('vm_sys_pph_lbl').textContent  = fmtIDR(curSys.pph);
+    document.getElementById('vm_sys_amt_lbl').textContent  = fmtIDR(curSys.amt);
 
-    var empInput = document.getElementById('vm_usulan_emp');
-    var amtInput = document.getElementById('vm_usulan_amt');
-    empInput.value = (d.usulan_employees !== null && d.usulan_employees !== undefined) ? d.usulan_employees : '';
-    if (window.setRupiahValue) {
-      if (d.usulan_amount !== null && d.usulan_amount !== undefined) {
-        window.setRupiahValue(amtInput, Math.round(d.usulan_amount));
-      } else {
-        amtInput.value = '';
-      }
-    } else {
-      amtInput.value = (d.usulan_amount !== null && d.usulan_amount !== undefined) ? Math.round(d.usulan_amount) : '';
-    }
+    document.getElementById('vm_usulan_emp').value = (d.usulan_employees !== null && d.usulan_employees !== undefined) ? d.usulan_employees : '';
+    setRupiahInput(document.getElementById('vm_usulan_iwp1'), d.usulan_iwp1);
+    setRupiahInput(document.getElementById('vm_usulan_iwp8'), d.usulan_iwp8);
+    setRupiahInput(document.getElementById('vm_usulan_pph'),  d.usulan_pph);
+    setRupiahInput(document.getElementById('vm_usulan_amt'),  d.usulan_amount);
 
     document.getElementById('vm_chk_dicetak').checked  = !!parseInt(d.chk_daftar_dicetak || 0, 10);
     document.getElementById('vm_chk_rekap').checked    = !!parseInt(d.chk_rekap_kwitansi || 0, 10);
@@ -522,26 +844,68 @@
     document.getElementById('verifikasiModal').classList.add('show');
   };
 
-  var empEl = document.getElementById('vm_usulan_emp');
-  var amtEl = document.getElementById('vm_usulan_amt');
+  ['vm_usulan_emp', 'vm_usulan_iwp1', 'vm_usulan_iwp8', 'vm_usulan_pph', 'vm_usulan_amt'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateMatchIndicator);
+  });
+
   var btnMatch = document.getElementById('vmBtnMatchSys');
-  if (empEl) empEl.addEventListener('input', updateMatchIndicator);
-  if (amtEl) amtEl.addEventListener('input', updateMatchIndicator);
   if (btnMatch) {
     btnMatch.addEventListener('click', function () {
-      if (empEl) empEl.value = curSysEmp;
-      if (amtEl) {
-        if (window.setRupiahValue) {
-          window.setRupiahValue(amtEl, Math.round(curSysAmt));
-        } else {
-          amtEl.value = Math.round(curSysAmt);
-        }
-      }
+      document.getElementById('vm_usulan_emp').value = curSys.emp;
+      setRupiahInput(document.getElementById('vm_usulan_iwp1'), curSys.iwp1);
+      setRupiahInput(document.getElementById('vm_usulan_iwp8'), curSys.iwp8);
+      setRupiahInput(document.getElementById('vm_usulan_pph'),  curSys.pph);
+      setRupiahInput(document.getElementById('vm_usulan_amt'),  curSys.amt);
       var chkSesuai = document.getElementById('vm_chk_sesuai');
       if (chkSesuai) chkSesuai.checked = true;
       updateMatchIndicator();
     });
   }
+
+  function syncBaselineCustomWrap() {
+    var skpdSel = document.getElementById('bm_skpd');
+    var wrap    = document.getElementById('bm_custom_wrap');
+    if (!skpdSel || !wrap) return;
+    wrap.style.display = (parseInt(skpdSel.value || '0', 10) === 0) ? 'block' : 'none';
+  }
+
+  var bmSkpdEl = document.getElementById('bm_skpd');
+  if (bmSkpdEl) bmSkpdEl.addEventListener('change', syncBaselineCustomWrap);
+
+  window.openBaselineModal = function (d) {
+    var modal = document.getElementById('baselineManualModal');
+    if (!modal) return;
+    if (d) {
+      document.getElementById('bm_title').textContent = 'Edit Nilai Dasar';
+      document.getElementById('bm_id').value          = d.id || '';
+      document.getElementById('bm_kategori').value    = d.kategori || 'pns';
+      document.getElementById('bm_jenis').value       = d.jenis_gaji || 'gaji';
+      document.getElementById('bm_month').value       = d.month || 1;
+      document.getElementById('bm_skpd').value        = d.skpd_id || 0;
+      document.getElementById('bm_custom').value      = d.nama_unit_custom || '';
+      document.getElementById('bm_emp').value         = d.sys_employees || 0;
+      setRupiahInput(document.getElementById('bm_iwp1'), d.sys_iwp1 || 0);
+      setRupiahInput(document.getElementById('bm_iwp8'), d.sys_iwp8 || 0);
+      setRupiahInput(document.getElementById('bm_pph'),  d.sys_pph || 0);
+      setRupiahInput(document.getElementById('bm_amt'),  d.sys_amount || 0);
+    } else {
+      document.getElementById('bm_title').textContent = 'Input Satuan Nilai Dasar (PNS / PPPK Penuh / KD & WKD)';
+      document.getElementById('bm_id').value          = '';
+      document.getElementById('bm_kategori').value    = '<?= $curKat !== '' && $curKat !== 'pppk_pw' ? esc($curKat) : 'pns' ?>';
+      document.getElementById('bm_jenis').value       = 'gaji';
+      document.getElementById('bm_month').value       = <?= (int) ($filterMonth ?: date('n')) ?>;
+      document.getElementById('bm_skpd').value        = '0';
+      document.getElementById('bm_custom').value      = '';
+      document.getElementById('bm_emp').value         = '0';
+      setRupiahInput(document.getElementById('bm_iwp1'), 0);
+      setRupiahInput(document.getElementById('bm_iwp8'), 0);
+      setRupiahInput(document.getElementById('bm_pph'),  0);
+      setRupiahInput(document.getElementById('bm_amt'),  0);
+    }
+    syncBaselineCustomWrap();
+    modal.classList.add('show');
+  };
 })();
 </script>
 <?= $this->endSection() ?>

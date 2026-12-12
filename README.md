@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.29.0-696CFF.svg?style=flat-square" alt="Version v2.29.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.30.0-696CFF.svg?style=flat-square" alt="Version v2.30.0" /></a>
   <img src="https://img.shields.io/badge/Theme-Sneat%20UI-696CFF?style=flat-square" alt="Sneat UI" />
   <img src="https://img.shields.io/badge/CodeIgniter-4.7.5-EF4444?style=flat-square&logo=codeigniter&logoColor=white" alt="CodeIgniter 4" />
   <img src="https://img.shields.io/badge/PHP-8.2%20|%208.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version" />

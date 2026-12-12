@@ -2129,11 +2129,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.29.0 -->
+            <!-- Versi 2.30.0 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.29.0</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.30.0</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Ceklist SP2D Multi-Kategori (PNS, PPPK Penuh, KD &amp; WKD) + 5 Kolom Rekap SPM</strong>: Penambahan tab kategori, download Template Excel SKPD PW-PAYROLL (<code>JUM.PEG</code>, <code>1%</code>, <code>8%</code>, <code>PPH</code>, <code>Netto</code>), upload Excel nilai dasar &amp; input/edit satuan oleh Admin, serta pencocokan otomatis 5 kolom Rekap SPM oleh Verifikator.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.29.0 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.29.0</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Verifikasi SP2D</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">12 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

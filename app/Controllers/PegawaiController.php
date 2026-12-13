@@ -26,6 +26,10 @@ class PegawaiController extends BaseController
         $scope       = trim((string) $this->request->getGet('scope'));
         $statusAktif = trim((string) $this->request->getGet('status_aktif')) ?: null;
         $sumberDana  = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        $statusNik   = trim((string) $this->request->getGet('status_nik')) ?: null;
+        if (! in_array($statusNik, ['kosong', 'ada'], true)) {
+            $statusNik = null;
+        }
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
@@ -55,7 +59,8 @@ class PegawaiController extends BaseController
 
         $this->syncPegawaiStandards();
 
-        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif, $sumberDana);
+        $pegawaiList = $pegawaiModel->getFiltered($skpdId, $search, $perPage, $skpdIds, $statusAktif, $sumberDana, $statusNik);
+        $nikStats    = $pegawaiModel->getNikStats($skpdId, $skpdIds, $statusAktif, $sumberDana);
 
         return $this->render('pegawai/index', [
             'title'            => 'Data Pegawai PPPK-PW',
@@ -68,6 +73,8 @@ class PegawaiController extends BaseController
             'filterScope'      => $scope,
             'filterStatus'     => $statusAktif,
             'filterSumberDana' => $sumberDana,
+            'filterStatusNik'  => $statusNik,
+            'nikStats'         => $nikStats,
             'perPage'          => $perPage,
             'skpdList'         => $this->getScopedSkpdDropdown(),
             'allSkpdList'      => $skpdModel->getOrderedForDropdown(),
@@ -944,6 +951,10 @@ class PegawaiController extends BaseController
         $scope        = trim((string) $this->request->getGet('scope'));
         $statusAktif  = trim((string) $this->request->getGet('status_aktif')) ?: null;
         $sumberDana   = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        $statusNik    = trim((string) $this->request->getGet('status_nik')) ?: null;
+        if (! in_array($statusNik, ['kosong', 'ada'], true)) {
+            $statusNik = null;
+        }
 
         if ($this->isSuper) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
@@ -957,7 +968,7 @@ class PegawaiController extends BaseController
             $skpdIds = null;
         }
 
-        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana);
+        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana, $statusNik);
 
         $filename = 'Data_Pegawai_PPPK_PW_' . date('Ymd_His') . '.xls';
         return $this->response

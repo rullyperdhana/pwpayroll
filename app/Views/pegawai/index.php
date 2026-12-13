@@ -8,7 +8,21 @@
       'scope'        => $filterScope ?? '',
       'status_aktif' => $filterStatus ?? '',
       'sumber_dana'  => $filterSumberDana ?? '',
+      'status_nik'   => $filterStatusNik ?? '',
   ]));
+  $nikBaseParams = array_filter([
+      'q'            => $search,
+      'skpd_id'      => $filterSkpd,
+      'scope'        => $filterScope ?? '',
+      'status_aktif' => $filterStatus ?? '',
+      'sumber_dana'  => $filterSumberDana ?? '',
+  ]);
+  $qsNikKosong = http_build_query(array_merge($nikBaseParams, ['status_nik' => 'kosong']));
+  $qsNikAll    = http_build_query($nikBaseParams);
+  $nikTotal    = (int) ($nikStats['total'] ?? 0);
+  $nikAda      = (int) ($nikStats['ada_nik'] ?? 0);
+  $nikKosong   = (int) ($nikStats['kosong_nik'] ?? 0);
+  $nikPct      = $nikTotal > 0 ? round(($nikAda / $nikTotal) * 100, 1) : 100;
 ?>
 <div class="page-header">
   <div>
@@ -61,6 +75,40 @@
 </div>
 
 <div class="card">
+  <?php if ($nikTotal > 0): ?>
+    <?php if ($nikKosong > 0): ?>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; margin-bottom:14px; border-radius:var(--radius-sm); background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:0.82rem;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <i class="bi bi-person-exclamation" style="font-size:1.05rem;"></i>
+          <span>
+            <strong>Monitoring Kelengkapan NIK:</strong>
+            <strong><?= number_format($nikKosong, 0, ',', '.') ?></strong> dari <?= number_format($nikTotal, 0, ',', '.') ?> pegawai belum memiliki NIK
+            (kelengkapan <strong><?= $nikPct ?>%</strong>).
+          </span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <?php if (($filterStatusNik ?? '') === 'kosong'): ?>
+            <a href="<?= site_url('pegawai') . ($qsNikAll ? '?' . $qsNikAll : '') ?>" class="btn btn-sm btn-secondary">
+              <i class="bi bi-people"></i> Tampilkan Semua
+            </a>
+          <?php else: ?>
+            <a href="<?= site_url('pegawai?' . $qsNikKosong) ?>" class="btn btn-sm btn-danger">
+              <i class="bi bi-funnel-fill"></i> Tampilkan Belum Ada NIK (<?= number_format($nikKosong, 0, ',', '.') ?>)
+            </a>
+          <?php endif; ?>
+          <a href="<?= site_url('pegawai/export?' . $qsNikKosong) ?>" class="btn btn-sm btn-success">
+            <i class="bi bi-file-earmark-excel"></i> Export Belum Ada NIK
+          </a>
+        </div>
+      </div>
+    <?php else: ?>
+      <div style="display:flex; align-items:center; gap:8px; padding:8px 14px; margin-bottom:14px; border-radius:var(--radius-sm); background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; font-size:0.8rem;">
+        <i class="bi bi-check-circle-fill"></i>
+        <span><strong>Monitoring Kelengkapan NIK:</strong> Seluruh <?= number_format($nikTotal, 0, ',', '.') ?> pegawai sudah memiliki NIK (<strong>100% lengkap</strong>).</span>
+      </div>
+    <?php endif; ?>
+  <?php endif; ?>
+
   <form method="get" action="<?= site_url('pegawai') ?>" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; align-items:flex-end;">
     <?php if (! empty($canFilterSkpd)): ?>
     <div style="flex:1.2; min-width:240px;">
@@ -97,6 +145,15 @@
       </select>
     </div>
 
+    <div style="min-width:155px;">
+      <label class="form-label">Status NIK</label>
+      <select name="status_nik" class="form-select">
+        <option value="">-- Semua NIK --</option>
+        <option value="kosong" <?= ($filterStatusNik ?? '') === 'kosong' ? 'selected' : '' ?>>Belum Ada NIK</option>
+        <option value="ada" <?= ($filterStatusNik ?? '') === 'ada' ? 'selected' : '' ?>>Sudah Ada NIK</option>
+      </select>
+    </div>
+
     <div style="flex:1; min-width:220px;">
       <label class="form-label">Cari Pegawai (Nama / NIP / NIK / Rekening)</label>
       <input type="text" name="q" value="<?= esc($search) ?>" class="form-control" placeholder="Ketik nama, NIP, atau no. rekening...">
@@ -114,7 +171,7 @@
 
     <div style="display:flex; gap:8px;">
       <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Filter</button>
-      <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus) || ! empty($filterSumberDana)): ?>
+      <?php if ($search !== '' || $filterSkpd || ! empty($filterStatus) || ! empty($filterSumberDana) || ! empty($filterStatusNik)): ?>
         <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary">Reset</a>
       <?php endif; ?>
     </div>
@@ -180,6 +237,14 @@
             <td>
               <div style="font-weight:700; color:var(--text);"><?= esc($p['nama']) ?></div>
               <div style="font-size:0.76rem; color:var(--text-2);">NIP: <code><?= esc($p['nip']) ?></code></div>
+              <?php $nikVal = trim((string) ($p['nik'] ?? '')); ?>
+              <?php if ($nikVal !== '' && $nikVal !== '-'): ?>
+                <div style="font-size:0.74rem; color:var(--text-3);">NIK: <code><?= esc($nikVal) ?></code></div>
+              <?php else: ?>
+                <div style="font-size:0.73rem; color:var(--error); font-weight:600; margin-top:1px;">
+                  <i class="bi bi-exclamation-triangle-fill"></i> NIK belum diisi
+                </div>
+              <?php endif; ?>
               <?php if (! empty($p['no_rekening'])): ?>
                 <div style="font-size:0.74rem; color:var(--success); font-weight:600; margin-top:2px;">
                   <i class="bi bi-bank"></i> <?= esc($p['nama_bank'] ?: 'BANK KALSEL') ?>: <?= esc($p['no_rekening']) ?>

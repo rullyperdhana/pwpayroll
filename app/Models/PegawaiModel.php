@@ -29,7 +29,8 @@ class PegawaiModel extends Model
         int $perPage = 25,
         ?array $skpdIds = null,
         ?string $statusAktif = null,
-        ?string $sumberDana = null
+        ?string $sumberDana = null,
+        ?string $statusNik = null
     ): array {
         $this->select('
             pegawai_pw.id, pegawai_pw.idskpd, pegawai_pw.nip, pegawai_pw.nama, pegawai_pw.nik,
@@ -44,35 +45,7 @@ class PegawaiModel extends Model
         ')
              ->join('skpd', 'skpd.id_skpd = pegawai_pw.idskpd', 'left');
 
-        if (! empty($skpdIds)) {
-            $this->whereIn('pegawai_pw.idskpd', $skpdIds);
-        } elseif ($skpdId) {
-            $this->where('pegawai_pw.idskpd', $skpdId);
-        }
-
-        if (! empty($statusAktif)) {
-            if ($statusAktif === 'nonaktif_all') {
-                $this->where('pegawai_pw.status_aktif !=', 'Aktif');
-            } else {
-                $this->where('pegawai_pw.status_aktif', $statusAktif);
-            }
-        }
-
-        if (! empty($sumberDana) && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
-            $this->where('pegawai_pw.sumber_dana', $sumberDana);
-        }
-
-        if (! empty($search)) {
-            $this->groupStart()
-                 ->like('pegawai_pw.nip', $search)
-                 ->orLike('pegawai_pw.nama', $search)
-                 ->orLike('pegawai_pw.nik', $search)
-                 ->orLike('pegawai_pw.jabatan', $search)
-                 ->orLike('pegawai_pw.upt', $search)
-                 ->orLike('pegawai_pw.satker', $search)
-                 ->orLike('pegawai_pw.no_rekening', $search)
-                 ->groupEnd();
-        }
+        $this->applyScopeFilters($this, 'pegawai_pw', $skpdId, $skpdIds, $statusAktif, $sumberDana, $statusNik, $search);
 
         return $this->orderBy('pegawai_pw.nama', 'ASC')->paginate($perPage, 'default');
     }
@@ -82,46 +55,98 @@ class PegawaiModel extends Model
         ?string $search = null,
         ?array $skpdIds = null,
         ?string $statusAktif = null,
-        ?string $sumberDana = null
+        ?string $sumberDana = null,
+        ?string $statusNik = null
     ): array {
         $builder = $this->db->table('pegawai_pw p')
             ->select('p.*, s.nama_skpd')
             ->join('skpd s', 's.id_skpd = p.idskpd', 'left');
 
-        if (! empty($skpdIds)) {
-            $builder->whereIn('p.idskpd', $skpdIds);
-        } elseif ($skpdId) {
-            $builder->where('p.idskpd', $skpdId);
-        }
-
-        if (! empty($statusAktif)) {
-            if ($statusAktif === 'nonaktif_all') {
-                $builder->where('p.status_aktif !=', 'Aktif');
-            } else {
-                $builder->where('p.status_aktif', $statusAktif);
-            }
-        }
-
-        if (! empty($sumberDana) && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
-            $builder->where('p.sumber_dana', $sumberDana);
-        }
-
-        if (! empty($search)) {
-            $builder->groupStart()
-                ->like('p.nip', $search)
-                ->orLike('p.nama', $search)
-                ->orLike('p.nik', $search)
-                ->orLike('p.jabatan', $search)
-                ->orLike('p.upt', $search)
-                ->orLike('p.satker', $search)
-                ->orLike('p.no_rekening', $search)
-                ->groupEnd();
-        }
+        $this->applyScopeFilters($builder, 'p', $skpdId, $skpdIds, $statusAktif, $sumberDana, $statusNik, $search);
 
         return $builder->orderBy('s.kode_skpd', 'ASC')
                        ->orderBy('p.nama', 'ASC')
                        ->get()
                        ->getResultArray();
+    }
+
+    /**
+     * Hitung ringkasan kelengkapan NIK sesuai cakupan SKPD & filter keaktifan/sumber dana.
+     *
+     * @return array{total: int, ada_nik: int, kosong_nik: int}
+     */
+    public function getNikStats(
+        ?int $skpdId = null,
+        ?array $skpdIds = null,
+        ?string $statusAktif = null,
+        ?string $sumberDana = null
+    ): array {
+        $builder = $this->db->table('pegawai_pw p')
+            ->select("COUNT(*) AS total, SUM(CASE WHEN p.nik IS NOT NULL AND TRIM(p.nik) != '' AND TRIM(p.nik) != '-' THEN 1 ELSE 0 END) AS ada_nik", false);
+
+        $this->applyScopeFilters($builder, 'p', $skpdId, $skpdIds, $statusAktif, $sumberDana);
+
+        $row   = $builder->get()->getRowArray() ?? [];
+        $total = (int) ($row['total'] ?? 0);
+        $ada   = (int) ($row['ada_nik'] ?? 0);
+
+        return [
+            'total'      => $total,
+            'ada_nik'    => $ada,
+            'kosong_nik' => max(0, $total - $ada),
+        ];
+    }
+
+    /**
+     * Helper filter bersama untuk daftar pegawai, ekspor Excel, dan statistik kelengkapan NIK.
+     *
+     * @param object $target Query builder / Model instance
+     */
+    private function applyScopeFilters(
+        object $target,
+        string $alias,
+        ?int $skpdId = null,
+        ?array $skpdIds = null,
+        ?string $statusAktif = null,
+        ?string $sumberDana = null,
+        ?string $statusNik = null,
+        ?string $search = null
+    ): void {
+        if (! empty($skpdIds)) {
+            $target->whereIn("{$alias}.idskpd", $skpdIds);
+        } elseif ($skpdId) {
+            $target->where("{$alias}.idskpd", $skpdId);
+        }
+
+        if (! empty($statusAktif)) {
+            if ($statusAktif === 'nonaktif_all') {
+                $target->where("{$alias}.status_aktif !=", 'Aktif');
+            } else {
+                $target->where("{$alias}.status_aktif", $statusAktif);
+            }
+        }
+
+        if (! empty($sumberDana) && in_array($sumberDana, ['APBD', 'BLUD'], true)) {
+            $target->where("{$alias}.sumber_dana", $sumberDana);
+        }
+
+        if ($statusNik === 'kosong') {
+            $target->where("({$alias}.nik IS NULL OR TRIM({$alias}.nik) = '' OR TRIM({$alias}.nik) = '-')", null, false);
+        } elseif ($statusNik === 'ada') {
+            $target->where("({$alias}.nik IS NOT NULL AND TRIM({$alias}.nik) != '' AND TRIM({$alias}.nik) != '-')", null, false);
+        }
+
+        if (! empty($search)) {
+            $target->groupStart()
+                ->like("{$alias}.nip", $search)
+                ->orLike("{$alias}.nama", $search)
+                ->orLike("{$alias}.nik", $search)
+                ->orLike("{$alias}.jabatan", $search)
+                ->orLike("{$alias}.upt", $search)
+                ->orLike("{$alias}.satker", $search)
+                ->orLike("{$alias}.no_rekening", $search)
+                ->groupEnd();
+        }
     }
 
     public function getBySkpd(int $skpdId, bool $onlyActive = true): array

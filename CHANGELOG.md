@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.32.3] - 2026-12-13
+
+### 🔍 Monitoring & Filter Kelengkapan NIK Pegawai (`/pegawai`)
+- **Statistik & Filter `Status NIK` (`PegawaiModel.php`, `PegawaiController.php`, `pegawai/index.php`)**:
+  - Menambahkan pita monitoring kelengkapan NIK di halaman `/pegawai` yang menampilkan jumlah & persentase pegawai yang belum memiliki NIK sesuai cakupan SKPD/filter, lengkap dengan tombol 1-klik **Tampilkan Belum Ada NIK** dan **Export Belum Ada NIK** (`.xls`).
+  - Menambahkan filter dropdown **Status NIK** (`Belum Ada NIK` / `Sudah Ada NIK`) yang terintegrasi penuh dengan pagination & **Export Excel**.
+  - Menampilkan baris **NIK** di bawah NIP pada setiap baris pegawai beserta indikator peringatan merah **`NIK belum diisi`** bila masih kosong.
+
+---
+
 ## [v2.32.2] - 2026-12-13
 
 ### 🪪 Upload Batch Update NIK & NPWP Pegawai (`.csv` / `.xlsx`)

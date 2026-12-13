@@ -33,7 +33,7 @@ class PortalPegawaiController extends BaseController
         $failBack   = static fn () => $fromTab ? redirect()->to('/login?tab=pegawai') : redirect()->back();
 
         if ($nip === '' || $credential === '') {
-            return $failBack()->withInput()->with('error', 'NIP PPPK-PW dan Tanggal Lahir / NIK wajib diisi.');
+            return $failBack()->withInput()->with('error', 'NIP PPPK-PW dan NIK KTP (16 digit) wajib diisi.');
         }
 
         // Verifikasi Cloudflare Turnstile jika aktif
@@ -63,23 +63,11 @@ class PortalPegawaiController extends BaseController
 
         $matched = false;
         if ($emp) {
-            $credClean = preg_replace('/[^0-9\-]/', '', $credential);
-            $tglDb     = trim((string) ($emp['tgl_lahir'] ?? '')); // YYYY-MM-DD
-            $nikDb     = preg_replace('/\s+/', '', (string) ($emp['nik'] ?? ''));
+            $credClean = preg_replace('/\D/', '', $credential);
+            $nikDb     = preg_replace('/\D/', '', (string) ($emp['nik'] ?? ''));
 
             if ($nikDb !== '' && strlen($credClean) >= 15 && hash_equals($nikDb, $credClean)) {
                 $matched = true;
-            } elseif ($tglDb !== '' && $tglDb !== '0000-00-00') {
-                $ts = strtotime($tglDb);
-                $variants = array_filter([
-                    $tglDb,
-                    $ts ? date('d-m-Y', $ts) : '',
-                    $ts ? date('dmY', $ts) : '',
-                    $ts ? date('Ymd', $ts) : '',
-                ]);
-                if (in_array($credClean, $variants, true)) {
-                    $matched = true;
-                }
             }
         }
 
@@ -91,7 +79,7 @@ class PortalPegawaiController extends BaseController
         ]);
 
         if (! $matched) {
-            return $failBack()->withInput()->with('error', 'NIP PPPK-PW atau Tanggal Lahir / NIK KTP tidak sesuai.');
+            return $failBack()->withInput()->with('error', 'NIP PPPK-PW atau NIK KTP (16 digit) tidak sesuai. Jika NIK belum tercatat, silakan hubungi Operator SKPD Anda.');
         }
 
         $this->session->regenerate(true);
@@ -110,7 +98,7 @@ class PortalPegawaiController extends BaseController
     public function dashboard()
     {
         if (! $this->session->get('portal_logged_in')) {
-            return redirect()->to('/portal-pegawai')->with('error', 'Silakan masuk menggunakan NIP dan Tanggal Lahir / NIK Anda.');
+            return redirect()->to('/portal-pegawai')->with('error', 'Silakan masuk menggunakan NIP dan NIK KTP Anda.');
         }
 
         $empId = (int) $this->session->get('portal_emp_id');

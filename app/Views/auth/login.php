@@ -757,11 +757,14 @@
             </div>
 
             <div class="field-group">
-              <label class="field-label" for="portal_cred">Tanggal Lahir atau NIK KTP</label>
+              <label class="field-label" for="portal_cred">NIK KTP (16 Digit)</label>
               <div class="input-wrap">
-                <i class="bi bi-key input-icon" aria-hidden="true"></i>
-                <input type="text" id="portal_cred" name="credential" class="field-input"
-                  placeholder="YYYY-MM-DD (mis. 1990-05-14) atau 16 digit NIK" required>
+                <i class="bi bi-shield-lock input-icon" aria-hidden="true"></i>
+                <input type="password" inputmode="numeric" maxlength="16" id="portal_cred" name="credential" class="field-input has-toggle"
+                  placeholder="Masukkan 16 digit NIK sesuai e-KTP" required>
+                <button type="button" id="toggle-portal-nik" class="pwd-toggle" aria-label="Tampilkan atau sembunyikan NIK KTP">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
               </div>
             </div>
 
@@ -838,6 +841,15 @@
           var show = pwd.type === 'password';
           pwd.type = show ? 'text' : 'password';
           eye.firstElementChild.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+      }
+      var pNik = document.getElementById('portal_cred');
+      var pEye = document.getElementById('toggle-portal-nik');
+      if (pNik && pEye) {
+        pEye.addEventListener('click', function () {
+          var show = pNik.type === 'password';
+          pNik.type = show ? 'text' : 'password';
+          pEye.firstElementChild.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
         });
       }
 

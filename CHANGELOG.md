@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.32.4] - 2026-12-13
+
+### 🔒 Pengetatan Login Portal Mandiri Pegawai (Wajib NIP + NIK 16 Digit)
+- **Nonaktifkan Autentikasi Tanggal Lahir (`PortalPegawaiController.php`, `auth/login.php`, `portal/login.php`)**:
+  - Menghapus opsi login menggunakan tanggal lahir pada Portal Mandiri Pegawai PPPK-PW (karena tanggal lahir dapat ditebak dari 8 digit awal NIP) sehingga kini wajib mencocokkan **NIP + NIK KTP 16 Digit** menggunakan perbandingan *constant-time* (`hash_equals`).
+  - Mengubah kolom input NIK menjadi bertipe `password` (*masked*, `inputmode="numeric"`, `maxlength="16"`) lengkap dengan tombol tampil/sembunyikan NIK pada halaman `/login?tab=pegawai` dan `/portal-pegawai`.
+
+---
+
 ## [v2.32.3] - 2026-12-13
 
 ### 🔍 Monitoring & Filter Kelengkapan NIK Pegawai (`/pegawai`)

@@ -2188,11 +2188,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.32.3 -->
+            <!-- Versi 2.32.4 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.32.3</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.32.4</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">13 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Pengetatan Login Portal Mandiri Pegawai</strong>: Mematikan opsi login menggunakan Tanggal Lahir (yang mudah ditebak dari 8 digit awal NIP) sehingga Portal Pegawai kini mewajibkan <strong>NIP + NIK KTP 16 Digit</strong> dengan kolom input bertipe sandi (<em>masked</em>).</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.32.3 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.32.3</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Monitoring NIK</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">13 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

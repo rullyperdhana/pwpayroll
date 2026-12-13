@@ -62,10 +62,10 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Tanggal Lahir atau NIK KTP <span style="color:var(--error);">*</span></label>
-          <input type="text" name="credential" class="form-control" placeholder="YYYY-MM-DD (mis. 1990-05-14) atau 16 digit NIK" required>
+          <label class="form-label">NIK KTP (16 Digit) <span style="color:var(--error);">*</span></label>
+          <input type="password" inputmode="numeric" maxlength="16" name="credential" class="form-control" placeholder="Masukkan 16 digit NIK sesuai e-KTP" required>
           <div style="font-size:0.74rem; color:var(--text-3); margin-top:4px;">
-            Ketik tanggal lahir format <code>YYYY-MM-DD</code> / <code>DD-MM-YYYY</code> atau 16 digit NIK KTP Anda.
+            Masukkan 16 digit NIK KTP Anda yang terdaftar pada Operator SKPD.
           </div>
         </div>
 

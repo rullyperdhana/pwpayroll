@@ -1346,6 +1346,184 @@ class PegawaiController extends BaseController
     }
 
     /**
+     * Upload & Update Batch NIK (+ Opsional NPWP = NIK) berdasarkan NIP via CSV/XLSX.
+     */
+    public function importNikNpwp()
+    {
+        if (! $this->isSuper && ($this->currentUser['role'] ?? '') !== 'admin') {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Hanya Superadmin / Admin BPKAD yang dapat memperbarui NIK & NPWP massal.');
+        }
+
+        $file = $this->request->getFile('nik_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return redirect()->to('/pegawai')->with('error', 'Harap pilih berkas CSV (.csv) atau Excel (.xlsx) yang valid.');
+        }
+
+        $ext = strtolower((string) $file->getClientExtension());
+        if (! in_array($ext, ['csv', 'xlsx'], true)) {
+            return redirect()->to('/pegawai')->with('error', 'Format berkas harus .csv (misal: daftar_nik_npwp_pegawai.csv) atau .xlsx.');
+        }
+
+        $syncNpwp     = $this->request->getPost('sync_npwp_with_nik') === '1';
+        $onlyEmptyNik = $this->request->getPost('only_empty_nik') === '1';
+
+        $tmpDir = WRITEPATH . 'uploads';
+        if (! is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0775, true);
+        }
+        $tmpName  = $file->getRandomName();
+        $file->move($tmpDir, $tmpName);
+        $fullPath = $tmpDir . DIRECTORY_SEPARATOR . $tmpName;
+
+        try {
+            @set_time_limit(180);
+            $rows = [];
+
+            if ($ext === 'xlsx') {
+                $importer = new PegawaiExcelImporter();
+                $rows     = $importer->parseXlsx($fullPath);
+            } else {
+                $fh = fopen($fullPath, 'r');
+                if (! $fh) {
+                    throw new \RuntimeException('Tidak dapat membaca berkas CSV.');
+                }
+                $firstLine = fgets($fh);
+                if ($firstLine === false) {
+                    fclose($fh);
+                    throw new \RuntimeException('Berkas CSV kosong.');
+                }
+                $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', $firstLine);
+                $delim     = (substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
+                rewind($fh);
+
+                $headerRow = fgetcsv($fh, 0, $delim);
+                if (! is_array($headerRow)) {
+                    fclose($fh);
+                    throw new \RuntimeException('Header CSV tidak valid.');
+                }
+                $headers = [];
+                foreach ($headerRow as $idx => $h) {
+                    $hClean = preg_replace('/^\xEF\xBB\xBF/', '', (string) $h);
+                    $hNorm  = strtoupper(trim(preg_replace('/[^A-Za-z0-9]+/', '_', $hClean), '_'));
+                    $headers[$idx] = $hNorm;
+                }
+
+                while (($csvRow = fgetcsv($fh, 0, $delim)) !== false) {
+                    if (! is_array($csvRow) || (count($csvRow) === 1 && trim((string) $csvRow[0]) === '')) {
+                        continue;
+                    }
+                    $assoc = [];
+                    foreach ($headers as $idx => $hKey) {
+                        if ($hKey !== '') {
+                            $assoc[$hKey] = $csvRow[$idx] ?? '';
+                        }
+                    }
+                    $rows[] = $assoc;
+                }
+                fclose($fh);
+            }
+
+            if (empty($rows)) {
+                return redirect()->to('/pegawai')->with('error', 'Berkas kosong atau tidak memiliki baris data yang dapat dibaca.');
+            }
+
+            $db      = \Config\Database::connect();
+            $dbRows  = $db->table('pegawai_pw')->select('id, nip, nik, npwp')->get()->getResultArray();
+            $byNip   = [];
+            foreach ($dbRows as $er) {
+                $k = preg_replace('/\D/', '', (string) ($er['nip'] ?? ''));
+                if ($k !== '') {
+                    $byNip[$k] = $er;
+                }
+            }
+
+            $deduped   = [];
+            $invalid   = 0;
+            foreach ($rows as $row) {
+                $nip = preg_replace('/\D/', '', (string) ($row['NIP'] ?? ($row['NIP_PPPK'] ?? '')));
+                $nik = preg_replace('/\D/', '', (string) ($row['NIK'] ?? ($row['NIK_KTP'] ?? '')));
+                if ($nip === '' || strlen($nip) < 10 || $nik === '' || strlen($nik) < 12) {
+                    $invalid++;
+                    continue;
+                }
+                $npwpCsv = preg_replace('/\D/', '', (string) ($row['NPWP'] ?? ''));
+                $deduped[$nip] = [
+                    'nip'  => $nip,
+                    'nik'  => $nik,
+                    'npwp' => $npwpCsv,
+                ];
+            }
+
+            $updates   = [];
+            $unchanged = 0;
+            $skipped   = 0;
+            $notFound  = 0;
+
+            foreach ($deduped as $nip => $item) {
+                if (! isset($byNip[$nip])) {
+                    $notFound++;
+                    continue;
+                }
+
+                $emp     = $byNip[$nip];
+                $oldNik  = preg_replace('/\D/', '', (string) ($emp['nik'] ?? ''));
+                $oldNpwp = preg_replace('/\D/', '', (string) ($emp['npwp'] ?? ''));
+
+                if ($onlyEmptyNik && $oldNik !== '') {
+                    $skipped++;
+                    continue;
+                }
+
+                $newNik  = $item['nik'];
+                $newNpwp = $syncNpwp
+                    ? $newNik
+                    : ($item['npwp'] !== '' ? $item['npwp'] : (string) ($emp['npwp'] ?? ''));
+
+                if ($oldNik === $newNik && (! $syncNpwp || $oldNpwp === $newNpwp) && ($item['npwp'] === '' || $oldNpwp === $newNpwp)) {
+                    $unchanged++;
+                    continue;
+                }
+
+                $updates[] = [
+                    'id'   => (int) $emp['id'],
+                    'nik'  => $newNik,
+                    'npwp' => $newNpwp,
+                ];
+            }
+
+            if (! empty($updates)) {
+                $db->transStart();
+                foreach (array_chunk($updates, 500) as $chunk) {
+                    $db->table('pegawai_pw')->updateBatch($chunk, 'id');
+                }
+                $db->transComplete();
+                if ($db->transStatus() === false) {
+                    throw new \RuntimeException('Transaksi database gagal saat menyimpan batch NIK/NPWP.');
+                }
+            }
+
+            $updatedCount = count($updates);
+            AuditLogger::log(
+                'IMPORT_NIK_NPWP',
+                "Upload batch NIK/NPWP ({$ext}): diperbarui={$updatedCount}, tidak_berubah={$unchanged}, dilewati={$skipped}, tidak_ditemukan={$notFound}, invalid={$invalid}",
+                'pegawai_pw'
+            );
+
+            $msg = "Update NIK &amp; NPWP selesai! <strong>{$updatedCount} pegawai diperbarui</strong>"
+                . ($unchanged > 0 ? ", {$unchanged} sudah sama" : '')
+                . ($skipped > 0 ? ", {$skipped} dilewati (NIK sudah terisi)" : '')
+                . ($notFound > 0 ? ", {$notFound} NIP tidak ditemukan di database ini" : '')
+                . ($invalid > 0 ? ", {$invalid} baris diabaikan (format NIP/NIK tidak lengkap)" : '') . '.';
+
+            return redirect()->to('/pegawai')->with('success', $msg);
+        } catch (\Throwable $e) {
+            return redirect()->to('/pegawai')->with('error', 'Gagal memproses file NIK/NPWP: ' . $e->getMessage());
+        } finally {
+            @unlink($fullPath);
+        }
+    }
+
+    /**
      * Dashboard & Laporan Analitik Kepegawaian (SDM PPPK-PW).
      */
     public function laporan()

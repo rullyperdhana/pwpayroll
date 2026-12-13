@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.32.2] - 2026-12-13
+
+### 🪪 Upload Batch Update NIK & NPWP Pegawai (`.csv` / `.xlsx`)
+- **Tombol & Modal Update NIK & NPWP di `/pegawai` (`Routes.php`, `PegawaiController::importNikNpwp()`, `pegawai/index.php`)**:
+  - Menambahkan endpoint `POST pegawai/nik-import` khusus **Superadmin & Admin BPKAD** untuk memperbarui kolom `nik` dan `npwp` secara massal berdasarkan `NIP` tanpa mengubah data gaji, SKPD, jabatan, atau rekening pegawai.
+  - Mendukung unggah berkas `.csv` (UTF-8 BOM, format teks Excel `="..."`, delimiter `,` atau `;`) maupun `.xlsx` berisi kolom `NIP`, `NIK`, dan opsional `NPWP`, dengan opsi **Samakan NPWP = NIK (16 Digit)** dan **Hanya isi yang masih kosong**.
+  - Diproses menggunakan `updateBatch()` per 500 baris dalam transaksi database sehingga aman dan cepat untuk 6.000+ pegawai, serta tercatat di `AuditLogger` (`IMPORT_NIK_NPWP`).
+
+---
+
 ## [v2.32.1] - 2026-12-12
 
 ### 🌲 Sidebar Menu Model Tree / Accordion Cerdas

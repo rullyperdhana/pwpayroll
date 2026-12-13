@@ -38,6 +38,11 @@
       <i class="bi bi-wallet2"></i> Ubah Sumber Dana Massal
     </button>
     <?php endif; ?>
+    <?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('nikImportModal').classList.add('show')">
+      <i class="bi bi-person-badge"></i> Update NIK &amp; NPWP (.csv/.xlsx)
+    </button>
+    <?php endif; ?>
     <?php if ($isSuper): ?>
     <a href="<?= site_url('pegawai/koreksi-nip') ?>" class="btn btn-outline-warning" style="font-weight:700;">
       <i class="bi bi-person-vcard"></i> Koreksi NIP
@@ -534,6 +539,47 @@
     </form>
   </div>
 </div>
+
+<?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+<!-- Modal Update Batch NIK & NPWP (.csv / .xlsx) -->
+<div class="modal-backdrop" id="nikImportModal">
+  <div class="modal-box" style="max-width:560px;">
+    <form action="<?= site_url('pegawai/nik-import') ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <span><i class="bi bi-person-badge" style="color:var(--accent);"></i> Update Batch NIK &amp; NPWP (.csv / .xlsx)</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('nikImportModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info" style="font-size:0.8rem; margin-bottom:14px;">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>Unggah berkas <code>.csv</code> (seperti <code>daftar_nik_npwp_pegawai.csv</code>) atau <code>.xlsx</code> berisi kolom <code>NIP</code>, <code>NIK</code>, (dan opsional <code>NPWP</code>). Data gaji, SKPD, jabatan, dan nomor rekening tidak akan berubah.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Pilih Berkas (.csv atau .xlsx) <span style="color:var(--error);">*</span></label>
+          <input type="file" name="nik_file" class="form-control" accept=".csv,.xlsx" required>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:0.82rem;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="sync_npwp_with_nik" value="1" checked>
+            <span>Samakan <strong>NPWP = NIK</strong> (NPWP Padan NIK 16 Digit)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="only_empty_nik" value="1">
+            <span>Hanya isi pegawai yang NIK-nya masih kosong (jangan timpa yang sudah ada)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('nikImportModal').classList.remove('show')">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Proses Update NIK &amp; NPWP</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
 
 <?php if ($isSuper): ?>
 <!-- Modal Import Pegawai Excel (.xlsx) -->

@@ -58,6 +58,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('pegawai/gaji-log/delete/(:num)', 'PegawaiController::deleteGajiLog/$1');
     $routes->get('pegawai/rekening-template', 'PegawaiController::downloadRekeningTemplate');
     $routes->post('pegawai/rekening-import', 'PegawaiController::importRekeningExcel');
+    $routes->post('pegawai/nik-import', 'PegawaiController::importNikNpwp');
     $routes->get('pegawai/sk-pensiun/(:segment)', 'PegawaiController::downloadSkPensiun/$1');
     $routes->get('pegawai/koreksi-nip', 'PegawaiController::koreksiNipIndex');
     $routes->get('pegawai/cek-realisasi/(:num)', 'PegawaiController::cekRealisasiJson/$1');

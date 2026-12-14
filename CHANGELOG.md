@@ -9,6 +9,18 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.0] - 2026-12-14
+
+### 🎯 Pembagian Cakupan SKPD Binaan untuk Peran `Verifikator` (`/users` & `/verifikasi-sp2d`)
+- **Penugasan Multi-SKPD Verifikator (`UserModel.php`, `UserController.php`, `users/index.php`)**:
+  - Menambahkan kolom `verifikator_skpd_ids` (`TEXT NULL`, migrasi otomatis) pada tabel `users`.
+  - Saat membuat atau mengedit akun **Verifikator**, Admin/Superadmin kini dapat memilih cakupan **Seluruh SKPD Pemprov Kalsel** *(default)* atau **SKPD Tertentu** menggunakan daftar centang SKPD dengan pencarian cepat (*searchable multi-SKPD checklist*).
+  - Tabel daftar pengguna otomatis menampilkan badge jumlah & ringkasan SKPD binaan Verifikator.
+- **Penegakan Cakupan SKPD Otomatis (`BaseController.php`, `AuthController.php`, `VerifikasiSp2dController.php`)**:
+  - Verifikator dengan SKPD tertentu hanya melihat, memfilter, mencetak, mengekspor, dan memverifikasi berkas SP2D milik SKPD binaannya (langsung berlaku secara *real-time* saat Admin mengubah penugasan SKPD).
+
+---
+
 ## [v2.32.4] - 2026-12-13
 
 ### 🔒 Pengetatan Login Portal Mandiri Pegawai (Wajib NIP + NIK 16 Digit)

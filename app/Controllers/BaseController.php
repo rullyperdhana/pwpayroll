@@ -55,8 +55,25 @@ abstract class BaseController extends Controller
         $this->userSkpdId = (! empty($inst) && is_numeric($inst)) ? (int) $inst : null;
 
         if ($this->session->get('logged_in')) {
-            if ($this->isSuper || $this->isVerifikator) {
+            if ($this->isSuper) {
                 $this->allowedSkpdIds = null;
+            } elseif ($this->isVerifikator) {
+                UserModel::ensureVerifikatorSkpdSchema();
+                $rawVerifSkpd = (string) ($this->session->get('verifikator_skpd_ids') ?? '');
+                try {
+                    $uid = (int) $this->session->get('user_id');
+                    if ($uid > 0) {
+                        $uRow = (new UserModel())->select('verifikator_skpd_ids')->find($uid);
+                        if (is_array($uRow)) {
+                            $rawVerifSkpd = (string) ($uRow['verifikator_skpd_ids'] ?? '');
+                            $this->session->set('verifikator_skpd_ids', $rawVerifSkpd);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // fallback to session value
+                }
+                $verifIds             = UserModel::parseSkpdIds($rawVerifSkpd);
+                $this->allowedSkpdIds = empty($verifIds) ? null : $verifIds;
             } elseif ($this->isKoordinator && $this->userSkpdId) {
                 $skpdModel            = new SkpdModel();
                 $this->allowedSkpdIds = $skpdModel->getSubtreeIds($this->userSkpdId);
@@ -115,7 +132,10 @@ abstract class BaseController extends Controller
 
     protected function canAccessSkpd(int $skpdId): bool
     {
-        if ($this->isSuper || $this->isVerifikator) {
+        if ($this->isSuper) {
+            return true;
+        }
+        if ($this->isVerifikator && $this->allowedSkpdIds === null) {
             return true;
         }
         if ($this->allowedSkpdIds !== null) {
@@ -133,10 +153,10 @@ abstract class BaseController extends Controller
     {
         $skpdModel = new SkpdModel();
         $all       = $skpdModel->getOrderedForDropdown();
-        if ($this->isSuper || $this->isVerifikator) {
+        if ($this->isSuper || ($this->isVerifikator && $this->allowedSkpdIds === null)) {
             return $all;
         }
-        if ($this->isKoordinator && ! empty($this->allowedSkpdIds)) {
+        if (($this->isKoordinator || $this->isVerifikator) && ! empty($this->allowedSkpdIds)) {
             return array_values(array_filter(
                 $all,
                 fn (array $s): bool => in_array((int) $s['id_skpd'], $this->allowedSkpdIds, true)

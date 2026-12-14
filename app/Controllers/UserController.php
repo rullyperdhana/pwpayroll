@@ -24,8 +24,13 @@ class UserController extends BaseController
             $selectedRole = 'operator';
         }
 
-        $status = trim((string) $this->request->getGet('status')) ?: null;
-        $search = trim((string) $this->request->getGet('q')) ?: null;
+        $status   = trim((string) $this->request->getGet('status')) ?: null;
+        $search   = trim((string) $this->request->getGet('q')) ?: null;
+        $skpdList = $skpdModel->getOrderedForDropdown();
+        $skpdMap  = [];
+        foreach ($skpdList as $s) {
+            $skpdMap[(int) $s['id_skpd']] = (string) ($s['nama_skpd'] ?? '');
+        }
 
         return $this->render('users/index', [
             'title'        => 'Manajemen Pengguna & Pengaturan Hak Akses Peran',
@@ -36,7 +41,8 @@ class UserController extends BaseController
             'modules'      => PermissionManager::getModules(),
             'roleMatrix'   => PermissionManager::getRolePermissions($selectedRole),
             'users'        => $userModel->getUsersWithSkpd($status, $search),
-            'skpdList'     => $skpdModel->getOrderedForDropdown(),
+            'skpdList'     => $skpdList,
+            'skpdNameMap'  => $skpdMap,
             'filterStatus' => $status,
             'search'       => $search,
         ]);
@@ -63,6 +69,7 @@ class UserController extends BaseController
     {
         PermissionManager::ensureRoleSchema();
         PasswordPolicy::ensureSchemaColumn();
+        UserModel::ensureVerifikatorSkpdSchema();
 
         $username    = trim((string) $this->request->getPost('username'));
         $email       = trim((string) $this->request->getPost('email'));
@@ -85,6 +92,19 @@ class UserController extends BaseController
             return redirect()->back()->with('error', 'Pilih SKPD / Instansi untuk akun Operator atau Koordinator SKPD Induk.');
         }
 
+        $verifSkpdCsv = null;
+        if ($validRole === 'verifikator') {
+            $verifScope = (string) $this->request->getPost('verif_scope');
+            if ($verifScope === 'selected') {
+                $postedIds = $this->request->getPost('verifikator_skpd_ids');
+                $cleanIds  = is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : [];
+                if (empty($cleanIds)) {
+                    return redirect()->back()->with('error', 'Pilih minimal 1 SKPD untuk Verifikator dengan cakupan SKPD tertentu, atau pilih Seluruh SKPD.');
+                }
+                $verifSkpdCsv = implode(',', $cleanIds);
+            }
+        }
+
         $userModel = new UserModel();
         if ($userModel->where('username', $username)->orWhere('email', $email)->first()) {
             return redirect()->back()->with('error', 'Username atau email sudah digunakan.');
@@ -97,12 +117,16 @@ class UserController extends BaseController
             'role'                    => $validRole,
             'has_custom_permissions'  => 0,
             'institution'             => in_array($validRole, ['operator', 'koordinator'], true) ? $institution : '',
+            'verifikator_skpd_ids'    => $verifSkpdCsv,
             'app_access'              => 'payroll',
             'status'                  => 'approved',
             'must_change_password'    => $mustChange,
         ], true);
 
-        AuditLogger::log('CREATE_USER', "Membuat akun baru {$username} dengan peran {$validRole}" . ($mustChange ? ' (wajib ganti password saat login pertama)' : ''), 'users', $newId);
+        $scopeLog = ($validRole === 'verifikator' && $verifSkpdCsv !== null)
+            ? ' [SKPD Verifikator: ' . count(explode(',', $verifSkpdCsv)) . ' SKPD]'
+            : '';
+        AuditLogger::log('CREATE_USER', "Membuat akun baru {$username} dengan peran {$validRole}{$scopeLog}" . ($mustChange ? ' (wajib ganti password saat login pertama)' : ''), 'users', $newId);
 
         return redirect()->to('/users')->with('success', 'Akun pengguna ' . $username . ' (' . strtoupper($validRole) . ') berhasil dibuat.');
     }
@@ -110,6 +134,7 @@ class UserController extends BaseController
     public function updateUser(int $id)
     {
         PermissionManager::ensureRoleSchema();
+        UserModel::ensureVerifikatorSkpdSchema();
         $userModel = new UserModel();
         $target    = $userModel->find($id);
         if (! $target) {
@@ -126,6 +151,19 @@ class UserController extends BaseController
             return redirect()->back()->with('error', 'Pilih SKPD / Instansi untuk akun Operator atau Koordinator.');
         }
 
+        $verifSkpdCsv = null;
+        if ($validRole === 'verifikator') {
+            $verifScope = (string) $this->request->getPost('verif_scope');
+            if ($verifScope === 'selected') {
+                $postedIds = $this->request->getPost('verifikator_skpd_ids');
+                $cleanIds  = is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : [];
+                if (empty($cleanIds)) {
+                    return redirect()->back()->with('error', 'Pilih minimal 1 SKPD untuk Verifikator dengan cakupan SKPD tertentu, atau pilih Seluruh SKPD.');
+                }
+                $verifSkpdCsv = implode(',', $cleanIds);
+            }
+        }
+
         // Email duplicate check if changed
         if ($email !== '' && $email !== $target['email']) {
             $existing = $userModel->where('email', $email)->where('id !=', $id)->first();
@@ -135,12 +173,16 @@ class UserController extends BaseController
         }
 
         $userModel->update($id, [
-            'email'       => $email ?: $target['email'],
-            'role'        => $validRole,
-            'institution' => in_array($validRole, ['operator', 'koordinator'], true) ? $institution : '',
+            'email'                => $email ?: $target['email'],
+            'role'                 => $validRole,
+            'institution'          => in_array($validRole, ['operator', 'koordinator'], true) ? $institution : '',
+            'verifikator_skpd_ids' => $verifSkpdCsv,
         ]);
 
-        AuditLogger::log('UPDATE_USER', "Memperbarui profil pengguna {$target['username']} (Peran: " . strtoupper($validRole) . ")", 'users', $id);
+        $scopeLog = ($validRole === 'verifikator')
+            ? ($verifSkpdCsv !== null ? ' · Cakupan: ' . count(explode(',', $verifSkpdCsv)) . ' SKPD tertentu' : ' · Cakupan: Seluruh SKPD')
+            : '';
+        AuditLogger::log('UPDATE_USER', "Memperbarui profil pengguna {$target['username']} (Peran: " . strtoupper($validRole) . "{$scopeLog})", 'users', $id);
 
         return redirect()->to('/users')->with('success', 'Data pengguna ' . $target['username'] . ' berhasil diperbarui.');
     }

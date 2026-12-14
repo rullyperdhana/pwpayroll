@@ -96,9 +96,27 @@
             <?php endif; ?>
           </td>
           <td>
-            <?= esc($u['nama_skpd'] ?: (in_array($u['role'], ['superadmin', 'admin', 'verifikator'], true) ? 'Seluruh SKPD Pemprov Kalsel' : '-')) ?>
-            <?php if ($u['role'] === 'koordinator'): ?>
-              <div style="font-size:0.72rem; color:var(--success); font-weight:600;">+ Seluruh UPTD / Cabang Dinas / Biro di bawahnya</div>
+            <?php if ($u['role'] === 'verifikator'):
+              $vIds = \App\Models\UserModel::parseSkpdIds($u['verifikator_skpd_ids'] ?? '');
+              if (empty($vIds)): ?>
+                <span class="badge badge-info" style="font-size:0.71rem;"><i class="bi bi-globe"></i> Seluruh SKPD Pemprov Kalsel</span>
+              <?php else:
+                $vNames = array_values(array_filter(array_map(static fn (int $sid): string => (string) ($skpdNameMap[$sid] ?? ''), $vIds)));
+                $previewNames = array_slice($vNames, 0, 2);
+                $moreCnt = max(0, count($vNames) - count($previewNames));
+              ?>
+                <span class="badge badge-warning" style="font-size:0.71rem;" title="<?= esc(implode(', ', $vNames)) ?>">
+                  <i class="bi bi-building-check"></i> <?= count($vIds) ?> SKPD Binaan
+                </span>
+                <div style="font-size:0.72rem; color:var(--text-2); margin-top:3px; max-width:260px;" title="<?= esc(implode(', ', $vNames)) ?>">
+                  <?= esc(implode(', ', $previewNames)) ?><?= $moreCnt > 0 ? ' <strong>(+' . $moreCnt . ' lainnya)</strong>' : '' ?>
+                </div>
+              <?php endif; ?>
+            <?php else: ?>
+              <?= esc($u['nama_skpd'] ?: (in_array($u['role'], ['superadmin', 'admin'], true) ? 'Seluruh SKPD Pemprov Kalsel' : '-')) ?>
+              <?php if ($u['role'] === 'koordinator'): ?>
+                <div style="font-size:0.72rem; color:var(--success); font-weight:600;">+ Seluruh UPTD / Cabang Dinas / Biro di bawahnya</div>
+              <?php endif; ?>
             <?php endif; ?>
           </td>
           <td>
@@ -139,7 +157,7 @@
 
               <!-- Edit Pengguna -->
               <button type="button" class="btn btn-sm btn-secondary" title="Edit Pengguna &amp; Peran"
-                onclick="openEditUserModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['email'], 'js') ?>', '<?= esc($u['role'], 'js') ?>', '<?= esc($u['institution'] ?? '', 'js') ?>')">
+                onclick="openEditUserModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['email'], 'js') ?>', '<?= esc($u['role'], 'js') ?>', '<?= esc($u['institution'] ?? '', 'js') ?>', '<?= esc($u['verifikator_skpd_ids'] ?? '', 'js') ?>')">
                 <i class="bi bi-pencil-square"></i>
               </button>
 
@@ -377,7 +395,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Peran (Role)</label>
-          <select name="role" id="u_role" class="form-select" onchange="syncUserRoleSkpd('u_role', 'u_skpd_wrap')">
+          <select name="role" id="u_role" class="form-select" onchange="syncUserRoleSkpd('u_role', 'u_skpd_wrap', 'u_verif_skpd_wrap')">
             <option value="operator">Operator SKPD / Sub-Unit</option>
             <option value="koordinator">Koordinator SKPD Induk (Membawahi UPTD / Biro)</option>
             <option value="verifikator">Verifikator Berkas SP2D (BPKAD)</option>
@@ -395,6 +413,35 @@
           </select>
           <div style="font-size:0.74rem; color:var(--text-3); margin-top:4px;">
             Untuk peran <strong>Koordinator SKPD Induk</strong>, pilih SKPD Induk (<code>.0000</code>) agar otomatis membawahi seluruh UPTD/Cabang Dinas/Biro di bawahnya.
+          </div>
+        </div>
+        <div class="form-group" id="u_verif_skpd_wrap" style="display:none;">
+          <label class="form-label">Cakupan SKPD yang Diverifikasi</label>
+          <div style="display:flex; flex-direction:column; gap:6px; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:8px; font-size:0.82rem;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="radio" name="verif_scope" value="all" id="u_verif_scope_all" checked onchange="toggleVerifSkpdPicker('u')">
+              <span><strong>Seluruh SKPD Pemprov Kalsel</strong> (bisa memverifikasi semua SKPD)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="radio" name="verif_scope" value="selected" id="u_verif_scope_sel" onchange="toggleVerifSkpdPicker('u')">
+              <span><strong>SKPD Tertentu</strong> (admin memilih SKPD binaan khusus verifikator ini)</span>
+            </label>
+          </div>
+          <div id="u_verif_picker" style="display:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px;">
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+              <input type="text" class="form-control" style="flex:1; min-width:160px; font-size:0.8rem; padding:6px 10px;" placeholder="Cari nama SKPD..." oninput="filterVerifSkpdList('u', this.value)">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('u', true)">Pilih Semua</button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('u', false)">Hapus</button>
+              <span class="badge badge-info" id="u_verif_count" style="font-size:0.72rem;">0 dipilih</span>
+            </div>
+            <div id="u_verif_list" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:0.79rem;">
+              <?php foreach ($skpdList as $s): ?>
+                <label class="verif-skpd-item" data-label="<?= esc(mb_strtolower($s['label_hirarki'] ?? $s['nama_skpd'])) ?>" style="display:flex; align-items:center; gap:8px; padding:3px 4px; cursor:pointer; border-radius:4px;">
+                  <input type="checkbox" name="verifikator_skpd_ids[]" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('u')">
+                  <span><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
           </div>
         </div>
       </div>
@@ -422,7 +469,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Peran (Role)</label>
-          <select name="role" id="editRole" class="form-select" onchange="syncUserRoleSkpd('editRole', 'editSkpdWrap')">
+          <select name="role" id="editRole" class="form-select" onchange="syncUserRoleSkpd('editRole', 'editSkpdWrap', 'editVerifSkpdWrap')">
             <option value="operator">Operator SKPD / Sub-Unit</option>
             <option value="koordinator">Koordinator SKPD Induk (Membawahi UPTD / Biro)</option>
             <option value="verifikator">Verifikator Berkas SP2D (BPKAD)</option>
@@ -438,6 +485,35 @@
               <option value="<?= (int) $s['id_skpd'] ?>"><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></option>
             <?php endforeach; ?>
           </select>
+        </div>
+        <div class="form-group" id="editVerifSkpdWrap" style="display:none;">
+          <label class="form-label">Cakupan SKPD yang Diverifikasi</label>
+          <div style="display:flex; flex-direction:column; gap:6px; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:8px; font-size:0.82rem;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="radio" name="verif_scope" value="all" id="e_verif_scope_all" checked onchange="toggleVerifSkpdPicker('e')">
+              <span><strong>Seluruh SKPD Pemprov Kalsel</strong> (bisa memverifikasi semua SKPD)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="radio" name="verif_scope" value="selected" id="e_verif_scope_sel" onchange="toggleVerifSkpdPicker('e')">
+              <span><strong>SKPD Tertentu</strong> (admin memilih SKPD binaan khusus verifikator ini)</span>
+            </label>
+          </div>
+          <div id="e_verif_picker" style="display:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px;">
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+              <input type="text" id="e_verif_search" class="form-control" style="flex:1; min-width:160px; font-size:0.8rem; padding:6px 10px;" placeholder="Cari nama SKPD..." oninput="filterVerifSkpdList('e', this.value)">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('e', true)">Pilih Semua</button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('e', false)">Hapus</button>
+              <span class="badge badge-info" id="e_verif_count" style="font-size:0.72rem;">0 dipilih</span>
+            </div>
+            <div id="e_verif_list" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:0.79rem;">
+              <?php foreach ($skpdList as $s): ?>
+                <label class="verif-skpd-item" data-label="<?= esc(mb_strtolower($s['label_hirarki'] ?? $s['nama_skpd'])) ?>" style="display:flex; align-items:center; gap:8px; padding:3px 4px; cursor:pointer; border-radius:4px;">
+                  <input type="checkbox" name="verifikator_skpd_ids[]" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('e')">
+                  <span><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -543,17 +619,78 @@
 
 <?= $this->section('scripts') ?>
 <script>
-function syncUserRoleSkpd(roleElemId, wrapElemId) {
+function syncUserRoleSkpd(roleElemId, wrapElemId, verifWrapId) {
   var r = document.getElementById(roleElemId).value;
   document.getElementById(wrapElemId).style.display = (r === 'operator' || r === 'koordinator') ? 'block' : 'none';
+  if (verifWrapId) {
+    var vw = document.getElementById(verifWrapId);
+    if (vw) vw.style.display = (r === 'verifikator') ? 'block' : 'none';
+  }
 }
 
-function openEditUserModal(id, username, email, role, institution) {
+function toggleVerifSkpdPicker(prefix) {
+  var isSel = document.getElementById(prefix + '_verif_scope_sel').checked;
+  var picker = document.getElementById(prefix + '_verif_picker');
+  if (picker) picker.style.display = isSel ? 'block' : 'none';
+  updateVerifSkpdCount(prefix);
+}
+
+function updateVerifSkpdCount(prefix) {
+  var list = document.getElementById(prefix + '_verif_list');
+  var badge = document.getElementById(prefix + '_verif_count');
+  if (!list || !badge) return;
+  var cnt = list.querySelectorAll('input[type="checkbox"]:checked').length;
+  badge.textContent = cnt + ' dipilih';
+}
+
+function filterVerifSkpdList(prefix, query) {
+  var list = document.getElementById(prefix + '_verif_list');
+  if (!list) return;
+  var q = (query || '').trim().toLowerCase();
+  list.querySelectorAll('.verif-skpd-item').forEach(function (lbl) {
+    var hay = lbl.getAttribute('data-label') || '';
+    lbl.style.display = (q === '' || hay.indexOf(q) !== -1) ? 'flex' : 'none';
+  });
+}
+
+function setAllVerifSkpd(prefix, checked) {
+  var list = document.getElementById(prefix + '_verif_list');
+  if (!list) return;
+  list.querySelectorAll('.verif-skpd-item').forEach(function (lbl) {
+    if (lbl.style.display !== 'none') {
+      var cb = lbl.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = checked;
+    }
+  });
+  updateVerifSkpdCount(prefix);
+}
+
+function openEditUserModal(id, username, email, role, institution, verifSkpdCsv) {
   document.getElementById('editUsernameLabel').textContent = username;
   document.getElementById('editEmail').value = email;
   document.getElementById('editRole').value = role;
   document.getElementById('editInstitution').value = institution;
-  syncUserRoleSkpd('editRole', 'editSkpdWrap');
+  syncUserRoleSkpd('editRole', 'editSkpdWrap', 'editVerifSkpdWrap');
+
+  var ids = (verifSkpdCsv || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  var list = document.getElementById('e_verif_list');
+  var searchEl = document.getElementById('e_verif_search');
+  if (searchEl) {
+    searchEl.value = '';
+    filterVerifSkpdList('e', '');
+  }
+  if (list) {
+    list.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      cb.checked = ids.indexOf(cb.value) !== -1;
+    });
+  }
+  if (ids.length > 0) {
+    document.getElementById('e_verif_scope_sel').checked = true;
+  } else {
+    document.getElementById('e_verif_scope_all').checked = true;
+  }
+  toggleVerifSkpdPicker('e');
+
   document.getElementById('editUserForm').action = '<?= site_url('users/update/') ?>' + id;
   document.getElementById('editUserModal').classList.add('show');
 }

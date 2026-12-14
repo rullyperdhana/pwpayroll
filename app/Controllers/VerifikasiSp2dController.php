@@ -588,7 +588,11 @@ class VerifikasiSp2dController extends BaseController
         if (! $target) {
             return redirect()->to('/verifikasi-sp2d')->with('error', 'Data usulan gaji tidak ditemukan.');
         }
-        if ((int) $target['skpd_id'] > 0 && ! $this->canAccessSkpd((int) $target['skpd_id'])) {
+        if ($this->allowedSkpdIds !== null) {
+            if ((int) $target['skpd_id'] <= 0 || ! $this->canAccessSkpd((int) $target['skpd_id'])) {
+                return redirect()->to('/verifikasi-sp2d')->with('error', 'Data usulan di luar kewenangan SKPD Anda.');
+            }
+        } elseif ((int) $target['skpd_id'] > 0 && ! $this->canAccessSkpd((int) $target['skpd_id'])) {
             return redirect()->to('/verifikasi-sp2d')->with('error', 'Data usulan di luar kewenangan SKPD Anda.');
         }
 
@@ -881,10 +885,10 @@ class VerifikasiSp2dController extends BaseController
             $month = null;
         }
 
-        if ($this->isSuper || $this->isVerifikator) {
+        if ($this->isSuper || ($this->isVerifikator && $this->allowedSkpdIds === null)) {
             $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
             $skpdIds = null;
-        } elseif ($this->isKoordinator) {
+        } elseif ($this->isKoordinator || ($this->isVerifikator && ! empty($this->allowedSkpdIds))) {
             $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '') ? (int) $this->request->getGet('skpd_id') : null;
             $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
             $skpdIds = $skpdId ? null : $this->allowedSkpdIds;

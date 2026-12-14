@@ -195,8 +195,20 @@ class AuthController extends BaseController
      */
     private function completeUserLogin(array $user, int $loginYear, string $method = 'local')
     {
-        $namaSkpd = 'Pemerintah Provinsi Kalimantan Selatan';
-        if (! empty($user['institution']) && is_numeric($user['institution'])) {
+        UserModel::ensureVerifikatorSkpdSchema();
+        $namaSkpd      = 'Pemerintah Provinsi Kalimantan Selatan';
+        $verifSkpdRaw  = (string) ($user['verifikator_skpd_ids'] ?? '');
+        if (($user['role'] ?? '') === 'verifikator') {
+            $vIds = UserModel::parseSkpdIds($verifSkpdRaw);
+            if (count($vIds) === 1) {
+                $skpd = (new SkpdModel())->find($vIds[0]);
+                $namaSkpd = $skpd ? (string) $skpd['nama_skpd'] : '1 SKPD Binaan Verifikator';
+            } elseif (count($vIds) > 1) {
+                $namaSkpd = count($vIds) . ' SKPD Binaan Verifikator';
+            } else {
+                $namaSkpd = 'Seluruh SKPD Pemprov Kalsel';
+            }
+        } elseif (! empty($user['institution']) && is_numeric($user['institution'])) {
             $skpdModel = new SkpdModel();
             $skpd      = $skpdModel->find((int) $user['institution']);
             if ($skpd) {
@@ -238,6 +250,7 @@ class AuthController extends BaseController
             'email'                => $user['email'],
             'role'                 => $user['role'],
             'institution'          => $user['institution'],
+            'verifikator_skpd_ids' => $verifSkpdRaw,
             'nama_skpd'            => $namaSkpd,
             'profile_photo'        => $user['profile_photo'],
             'login_year'           => $loginYear,

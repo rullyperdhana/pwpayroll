@@ -259,9 +259,31 @@ class PegawaiController extends BaseController
         $jkFromNip = TaxCalculator::resolveGenderFromNip($nip);
         $jkFinal   = $jkFromNip ?? $jkPosted;
 
-        $tkIjazah  = trim((string) $this->request->getPost('tk_ijazah'));
-        $golruPost = strtoupper(trim((string) $this->request->getPost('golru')));
-        $golruFinal= $golruPost !== '' ? $golruPost : (TaxCalculator::resolveGolruFromIjazah($tkIjazah) ?? 'V');
+        $tkIjazah     = trim((string) $this->request->getPost('tk_ijazah'));
+        $golruPost    = strtoupper(trim((string) $this->request->getPost('golru')));
+        $golruFinal   = $golruPost !== '' ? $golruPost : (TaxCalculator::resolveGolruFromIjazah($tkIjazah) ?? 'V');
+        $tempatLahir  = trim((string) $this->request->getPost('tempat_lahir'));
+        $tglLahir     = $this->request->getPost('tgl_lahir') ?: null;
+        $jabatan      = trim((string) $this->request->getPost('jabatan'));
+        $upt          = trim((string) $this->request->getPost('upt'));
+        $satker       = trim((string) $this->request->getPost('satker'));
+        $nmPendidikan = trim((string) $this->request->getPost('nm_pendidikan'));
+
+        // Kebijakan Otorisasi Edit Pegawai: 9 data pokok & unit kerja berikut hanya dapat diubah oleh Superadmin
+        if ($existing && ! $isSuperadminOnly) {
+            $nama         = (string) ($existing['nama'] ?? $nama);
+            $tempatLahir  = (string) ($existing['tempat_lahir'] ?? '');
+            $tglLahir     = ($existing['tgl_lahir'] ?? '') !== '' ? $existing['tgl_lahir'] : null;
+            $sumberDana   = in_array((string) ($existing['sumber_dana'] ?? ''), ['APBD', 'BLUD'], true)
+                ? (string) $existing['sumber_dana']
+                : $sumberDana;
+            $golruFinal   = (string) ($existing['golru'] ?? $golruFinal);
+            $jabatan      = (string) ($existing['jabatan'] ?? '');
+            $upt          = (string) ($existing['upt'] ?? '');
+            $satker       = (string) ($existing['satker'] ?? '');
+            $tkIjazah     = (string) ($existing['tk_ijazah'] ?? '');
+            $nmPendidikan = (string) ($existing['nm_pendidikan'] ?? '');
+        }
 
         $isAdmin     = $this->isSuper || (($this->currentUser['role'] ?? '') === 'admin');
         $refGajiId   = (int) ($this->request->getPost('ref_gaji_id') ?: 0);
@@ -362,8 +384,8 @@ class PegawaiController extends BaseController
             'idskpd'        => $idskpd,
             'nip'           => $nip,
             'nama'          => $nama,
-            'tempat_lahir'  => trim((string) $this->request->getPost('tempat_lahir')),
-            'tgl_lahir'     => $this->request->getPost('tgl_lahir') ?: null,
+            'tempat_lahir'  => $tempatLahir,
+            'tgl_lahir'     => $tglLahir,
             'usia_bup'      => ($rawBup >= 40 && $rawBup <= 75) ? $rawBup : null,
             'jk'            => $jkFinal,
             'status'        => trim((string) $this->request->getPost('status')) ?: 'PPPK Paruh Waktu',
@@ -371,17 +393,17 @@ class PegawaiController extends BaseController
             'nik'           => trim((string) $this->request->getPost('nik')),
             'golru'         => $golruFinal,
             'tmt_golru'     => $this->request->getPost('tmt_golru') ?: null,
-            'jabatan'       => trim((string) $this->request->getPost('jabatan')),
+            'jabatan'       => $jabatan,
             'eselon'        => trim((string) $this->request->getPost('eselon')),
             'jenis_jabatan' => trim((string) $this->request->getPost('jenis_jabatan')),
             'tmt_jabatan'   => $this->request->getPost('tmt_jabatan') ?: null,
             'skpd'          => $namaSkpd,
-            'upt'           => trim((string) $this->request->getPost('upt')),
-            'satker'        => trim((string) $this->request->getPost('satker')),
+            'upt'           => $upt,
+            'satker'        => $satker,
             'mk_thn'        => trim((string) $this->request->getPost('mk_thn')) ?: '0',
             'mk_bln'        => trim((string) $this->request->getPost('mk_bln')) ?: '0',
             'tk_ijazah'     => $tkIjazah,
-            'nm_pendidikan' => trim((string) $this->request->getPost('nm_pendidikan')),
+            'nm_pendidikan' => $nmPendidikan,
             'th_lulus'      => trim((string) $this->request->getPost('th_lulus')),
             'keterangan'    => trim((string) $this->request->getPost('keterangan')),
             'no_rekening'   => trim((string) $this->request->getPost('no_rekening')) ?: null,
@@ -619,8 +641,10 @@ class PegawaiController extends BaseController
      */
     public function updateSumberDanaBulk()
     {
-        if (! $this->can('edit', 'pegawai') && ! $this->isSuper && ! $this->isKoordinator) {
-            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin untuk mengubah data pegawai secara massal.');
+        $isSuperadminOnly = ((string) $this->session->get('role') === 'superadmin')
+            || (($this->currentUser['role'] ?? '') === 'superadmin');
+        if (! $isSuperadminOnly) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Perubahan Sumber Dana Massal hanya dapat dilakukan oleh Superadmin.');
         }
 
         $targetSkpdId = (int) ($this->request->getPost('skpd_id') ?: 0);

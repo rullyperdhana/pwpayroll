@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.10] - 2026-12-14
+
+### 🔐 Penguncian Edit Data Pokok & Unit Kerja Pegawai (Khusus Superadmin)
+- **Penguncian 9 Atribut Utama Saat Edit Pegawai (`app/Views/pegawai/form.php`, `app/Controllers/PegawaiController.php`)**:
+  - Membatasi hak ubah (*edit*) untuk 9 atribut pegawai terdaftar hanya bagi peran `superadmin`: **Nama Lengkap (Beserta Gelar)**, **Tempat Lahir**, **Tanggal Lahir**, **Sumber Dana**, **Golongan / Ruang**, **Nama Jabatan**, **UPT / Bidang / Cabang Dinas**, **Satuan Kerja (Satker)**, serta **Tingkat Ijazah & Pendidikan**.
+  - Peran non-`superadmin` (`admin`, `koordinator`, `operator`) tetap dapat mengisi atribut tersebut saat **tambah pegawai baru**, namun saat mengubah data pegawai terdaftar seluruh kolom terkunci (`readonly`/`disabled`) dan nilainya tetap dipertahankan secara ketat di sisi server (`PegawaiController::save()`).
+- **Pembatasan Ubah Sumber Dana Massal (`app/Views/pegawai/index.php`, `app/Controllers/PegawaiController.php`)**:
+  - Menyembunyikan tombol **Ubah Sumber Dana Massal** dan membatasi aksi `PegawaiController::updateSumberDanaBulk()` khusus untuk `superadmin`.
+
+---
+
 ## [v2.33.9] - 2026-12-14
 
 ### 🧾 Input Opsional Potongan Pajak Manual pada Form Pegawai

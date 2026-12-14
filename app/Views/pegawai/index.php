@@ -55,7 +55,7 @@
       <i class="bi bi-bank2"></i> Update Rekening (Excel)
     </button>
     <?php endif; ?>
-    <?php if (($isSuper || $isKoordinator) && $canAction('edit', 'pegawai')): ?>
+    <?php if (($currentUser['role'] ?? '') === 'superadmin'): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.add('show')">
       <i class="bi bi-wallet2"></i> Ubah Sumber Dana Massal
     </button>

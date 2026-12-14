@@ -169,8 +169,17 @@
   <input type="hidden" name="id" value="<?= (int) ($p['id'] ?? 0) ?>">
 
   <div class="card">
-    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      <i class="bi bi-person-vcard"></i> 1. Identitas &amp; Unit Kerja Pegawai
+    <?php
+      $isSuperadminOnly = (($currentUser['role'] ?? '') === 'superadmin');
+      $lockMasterEdit   = ! empty($p['id']) && ! $isSuperadminOnly;
+    ?>
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span><i class="bi bi-person-vcard"></i> 1. Identitas &amp; Unit Kerja Pegawai</span>
+      <?php if ($lockMasterEdit): ?>
+        <span style="font-size:0.74rem; font-weight:600; color:var(--warning); background:rgba(245, 158, 11, 0.12); padding:3px 9px; border-radius:999px;">
+          <i class="bi bi-shield-lock-fill"></i> Identitas Pokok &amp; Unit Kerja Terkunci (Khusus Superadmin)
+        </span>
+      <?php endif; ?>
     </h3>
 
     <?php if (! empty($canFilterSkpd)): ?>
@@ -217,8 +226,8 @@
         <?php endif; ?>
       </div>
       <div class="form-group">
-        <label class="form-label">Nama Lengkap (Beserta Gelar) <span style="color:var(--error);">*</span></label>
-        <input type="text" name="nama" id="f_nama" class="form-control" required value="<?= esc(old('nama', $p['nama'] ?? '')) ?>" placeholder="Nama lengkap pegawai">
+        <label class="form-label">Nama Lengkap (Beserta Gelar) <span style="color:var(--error);">*</span> <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <input type="text" name="nama" id="f_nama" class="form-control" required <?= $lockMasterEdit ? 'readonly style="background:var(--field); cursor:not-allowed;" title="Nama Lengkap hanya dapat diubah oleh Superadmin"' : '' ?> value="<?= esc(old('nama', $p['nama'] ?? '')) ?>" placeholder="Nama lengkap pegawai">
       </div>
       <div class="form-group">
         <label class="form-label">NIK KTP</label>
@@ -228,12 +237,12 @@
 
     <div class="grid-4">
       <div class="form-group">
-        <label class="form-label">Tempat Lahir</label>
-        <input type="text" name="tempat_lahir" class="form-control" value="<?= esc(old('tempat_lahir', $p['tempat_lahir'] ?? '')) ?>" placeholder="Kota/Kabupaten tempat lahir">
+        <label class="form-label">Tempat Lahir <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <input type="text" name="tempat_lahir" class="form-control" <?= $lockMasterEdit ? 'readonly style="background:var(--field); cursor:not-allowed;" title="Tempat Lahir hanya dapat diubah oleh Superadmin"' : '' ?> value="<?= esc(old('tempat_lahir', $p['tempat_lahir'] ?? '')) ?>" placeholder="Kota/Kabupaten tempat lahir">
       </div>
       <div class="form-group">
-        <label class="form-label">Tanggal Lahir</label>
-        <input type="date" name="tgl_lahir" id="f_tgl_lahir" class="form-control" value="<?= esc(old('tgl_lahir', $p['tgl_lahir'] ?? '')) ?>">
+        <label class="form-label">Tanggal Lahir <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <input type="date" name="tgl_lahir" id="f_tgl_lahir" class="form-control" <?= $lockMasterEdit ? 'readonly style="background:var(--field); cursor:not-allowed;" title="Tanggal Lahir hanya dapat diubah oleh Superadmin"' : '' ?> value="<?= esc(old('tgl_lahir', $p['tgl_lahir'] ?? '')) ?>">
       </div>
       <div class="form-group">
         <label class="form-label">Usia BUP (Tahun)</label>
@@ -266,8 +275,7 @@
         <?php
           $origStatus     = (string) ($p['status_aktif'] ?? 'Aktif');
           $stAkt          = old('status_aktif', $origStatus);
-          $isSuperadmin   = (($currentUser['role'] ?? '') === 'superadmin');
-          $lockReactivate = ! empty($p['id']) && $origStatus !== 'Aktif' && ! $isSuperadmin;
+          $lockReactivate = ! empty($p['id']) && $origStatus !== 'Aktif' && ! $isSuperadminOnly;
           $stBadgeClass   = $origStatus === 'Aktif' ? 'badge-success' : ($origStatus === 'Pensiun/BUP' ? 'badge-danger' : 'badge-warning');
         ?>
         <?php if (! empty($p['id'])): ?>
@@ -301,16 +309,22 @@
         <?php endif; ?>
       </div>
       <div class="form-group">
-        <label class="form-label">Sumber Dana <span style="color:var(--error);">*</span></label>
+        <label class="form-label">Sumber Dana <span style="color:var(--error);">*</span> <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
         <?php $sdVal = old('sumber_dana', $p['sumber_dana'] ?? 'APBD'); ?>
-        <select name="sumber_dana" id="f_sumber_dana" class="form-select" style="font-weight:700;">
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="sumber_dana" value="<?= esc($sdVal) ?>">
+        <?php endif; ?>
+        <select name="<?= $lockMasterEdit ? '_sumber_dana_ro' : 'sumber_dana' ?>" id="f_sumber_dana" class="form-select" <?= $lockMasterEdit ? 'disabled' : '' ?> style="font-weight:700; <?= $lockMasterEdit ? 'background:var(--field); cursor:not-allowed;' : '' ?>">
           <option value="APBD" <?= $sdVal === 'APBD' ? 'selected' : '' ?>>APBD (Kas Daerah)</option>
           <option value="BLUD" <?= $sdVal === 'BLUD' ? 'selected' : '' ?>>BLUD (Layanan RSUD)</option>
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Golongan / Ruang <span style="color:var(--error);">*</span></label>
-        <select name="golru" id="f_golru" class="form-select" required>
+        <label class="form-label">Golongan / Ruang <span style="color:var(--error);">*</span> <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="golru" value="<?= esc($curGolru) ?>">
+        <?php endif; ?>
+        <select name="<?= $lockMasterEdit ? '_golru_ro' : 'golru' ?>" id="f_golru" class="form-select" <?= $lockMasterEdit ? 'disabled style="background:var(--field); cursor:not-allowed;"' : 'required' ?>>
           <?php foreach ($golruOptions as $gCode => $gLabel): ?>
             <option value="<?= esc($gCode) ?>" <?= strcasecmp($curGolru, $gCode) === 0 ? 'selected' : '' ?>>
               <?= esc($gLabel) ?>
@@ -337,8 +351,11 @@
 
     <div class="grid-3">
       <div class="form-group">
-        <label class="form-label">Nama Jabatan <span style="color:var(--error);">*</span></label>
-        <select name="jabatan" id="f_jabatan" class="form-select searchable-select" data-search-placeholder="Ketik nama jabatan untuk mencari..." required>
+        <label class="form-label">Nama Jabatan <span style="color:var(--error);">*</span> <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="jabatan" value="<?= esc($p['jabatan'] ?? $curJabatan) ?>">
+        <?php endif; ?>
+        <select name="<?= $lockMasterEdit ? '_jabatan_ro' : 'jabatan' ?>" id="f_jabatan" class="form-select searchable-select" data-search-placeholder="Ketik nama jabatan untuk mencari..." <?= $lockMasterEdit ? 'disabled' : 'required' ?>>
           <option value="">-- Pilih Nama Jabatan --</option>
           <?php foreach ($jabatanList as $jb): ?>
             <option value="<?= esc($jb) ?>" <?= strcasecmp($curJabatan, $jb) === 0 ? 'selected' : '' ?>><?= esc($jb) ?></option>
@@ -354,8 +371,11 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">UPT / Bidang / Cabang Dinas</label>
-        <select name="upt" id="f_upt" class="form-select searchable-select" data-search-placeholder="Ketik nama UPT / Bidang / Sekolah...">
+        <label class="form-label">UPT / Bidang / Cabang Dinas <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="upt" value="<?= esc($p['upt'] ?? $curUpt) ?>">
+        <?php endif; ?>
+        <select name="<?= $lockMasterEdit ? '_upt_ro' : 'upt' ?>" id="f_upt" class="form-select searchable-select" data-search-placeholder="Ketik nama UPT / Bidang / Sekolah..." <?= $lockMasterEdit ? 'disabled' : '' ?>>
           <option value="">-- Induk SKPD / Tanpa UPT Khusus --</option>
           <?php foreach ($uptList as $up): ?>
             <option value="<?= esc($up) ?>" <?= strcasecmp($curUpt, $up) === 0 ? 'selected' : '' ?>><?= esc($up) ?></option>
@@ -366,8 +386,11 @@
 
     <div class="grid-3">
       <div class="form-group">
-        <label class="form-label">Satuan Kerja (Satker)</label>
-        <select name="satker" id="f_satker" class="form-select searchable-select" data-search-placeholder="Ketik nama Sub Bagian / Seksi / Satker...">
+        <label class="form-label">Satuan Kerja (Satker) <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="satker" value="<?= esc($p['satker'] ?? $curSatker) ?>">
+        <?php endif; ?>
+        <select name="<?= $lockMasterEdit ? '_satker_ro' : 'satker' ?>" id="f_satker" class="form-select searchable-select" data-search-placeholder="Ketik nama Sub Bagian / Seksi / Satker..." <?= $lockMasterEdit ? 'disabled' : '' ?>>
           <option value="">-- Pilih Satuan Kerja (Satker) --</option>
           <?php foreach ($satkerList as $sk): ?>
             <option value="<?= esc($sk) ?>" <?= strcasecmp($curSatker, $sk) === 0 ? 'selected' : '' ?>><?= esc($sk) ?></option>
@@ -375,15 +398,19 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Tingkat Ijazah &amp; Pendidikan</label>
+        <label class="form-label">Tingkat Ijazah &amp; Pendidikan <?= $lockMasterEdit ? '<i class="bi bi-lock-fill" style="color:var(--warning); font-size:0.75rem;" title="Hanya dapat diubah oleh Superadmin"></i>' : '' ?></label>
+        <?php if ($lockMasterEdit): ?>
+          <input type="hidden" name="tk_ijazah" value="<?= esc($p['tk_ijazah'] ?? $curIjazah) ?>">
+          <input type="hidden" name="nm_pendidikan" value="<?= esc($p['nm_pendidikan'] ?? $curPend) ?>">
+        <?php endif; ?>
         <div style="display:grid; grid-template-columns:135px 1fr; gap:8px;">
-          <select name="tk_ijazah" id="f_tk_ijazah" class="form-select" title="Tingkat Ijazah">
+          <select name="<?= $lockMasterEdit ? '_tk_ijazah_ro' : 'tk_ijazah' ?>" id="f_tk_ijazah" class="form-select" title="Tingkat Ijazah" <?= $lockMasterEdit ? 'disabled style="background:var(--field); cursor:not-allowed;"' : '' ?>>
             <option value="">-- Ijazah --</option>
             <?php foreach ($ijazahOptions as $ijCode => $ijLbl): ?>
               <option value="<?= esc($ijCode) ?>" <?= strcasecmp($curIjazah, $ijCode) === 0 ? 'selected' : '' ?>><?= esc($ijCode) ?></option>
             <?php endforeach; ?>
           </select>
-          <select name="nm_pendidikan" id="f_nm_pendidikan" class="form-select searchable-select" data-search-placeholder="Ketik jurusan pendidikan...">
+          <select name="<?= $lockMasterEdit ? '_nm_pendidikan_ro' : 'nm_pendidikan' ?>" id="f_nm_pendidikan" class="form-select searchable-select" data-search-placeholder="Ketik jurusan pendidikan..." <?= $lockMasterEdit ? 'disabled' : '' ?>>
             <option value="">-- Pilih Jurusan Pendidikan --</option>
             <?php foreach ($pendidikanList as $pd): ?>
               <option value="<?= esc($pd) ?>" <?= strcasecmp($curPend, $pd) === 0 ? 'selected' : '' ?>><?= esc($pd) ?></option>
@@ -1179,8 +1206,16 @@
         }
       }
 
+      if (selectEl.disabled) {
+        trigger.disabled = true;
+        trigger.style.background = 'var(--field)';
+        trigger.style.cursor = 'not-allowed';
+        trigger.style.opacity = '0.85';
+      }
+
       trigger.addEventListener('click', function (e) {
         e.stopPropagation();
+        if (selectEl.disabled) return;
         var isOpen = wrapper.classList.contains('open');
         document.querySelectorAll('.ss-wrapper.open').forEach(function (w) {
           w.classList.remove('open');
@@ -1230,7 +1265,7 @@
     var sdEl   = document.getElementById('f_sumber_dana');
 
     function rebuildScopedSelect(selectEl, scopedArr, allArr, emptyLabel) {
-      if (!selectEl) return;
+      if (!selectEl || selectEl.disabled) return;
       var curVal = selectEl.value;
       selectEl.innerHTML = '';
 
@@ -1297,7 +1332,7 @@
     function onSkpdChange(isInitial) {
       if (!skpdEl) return;
       var sid = parseInt(skpdEl.value, 10) || 0;
-      if (!isInitial && skpdEl.tagName === 'SELECT' && sdEl) {
+      if (!isInitial && skpdEl.tagName === 'SELECT' && sdEl && !sdEl.disabled) {
         var selOpt = skpdEl.options[skpdEl.selectedIndex];
         var skpdSd = selOpt ? selOpt.getAttribute('data-sumber-dana') : '';
         if (skpdSd === 'APBD' || skpdSd === 'BLUD') {
@@ -1344,7 +1379,7 @@
       }
 
       // Isi Tanggal Lahir otomatis dari 8 digit awal NIP jika masih kosong
-      if (digits.length >= 8 && tglLahirEl && !tglLahirEl.value) {
+      if (digits.length >= 8 && tglLahirEl && !tglLahirEl.value && !tglLahirEl.readOnly && !tglLahirEl.disabled) {
         var y = parseInt(digits.substring(0, 4), 10);
         var m = parseInt(digits.substring(4, 6), 10);
         var d = parseInt(digits.substring(6, 8), 10);
@@ -1388,12 +1423,14 @@
 
     if (ijazahEl && golruEl) {
       ijazahEl.addEventListener('change', function () {
+        if (ijazahEl.disabled || golruEl.disabled) return;
         var mappedGol = ijazahToGolruMap[this.value];
         if (mappedGol) {
           golruEl.value = mappedGol;
         }
       });
       golruEl.addEventListener('change', function () {
+        if (ijazahEl.disabled || golruEl.disabled) return;
         var curIj = ijazahEl.value;
         var currentMapped = ijazahToGolruMap[curIj];
         if (currentMapped !== this.value && golruToDefaultIjazahMap[this.value]) {

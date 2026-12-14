@@ -72,6 +72,9 @@
     </button>
     <?php endif; ?>
     <?php if ($canAction('export', 'pegawai')): ?>
+    <a href="<?= site_url('pegawai/print') . ($exportQuery ? '?' . $exportQuery : '') ?>" target="_blank" class="btn btn-outline-primary">
+      <i class="bi bi-printer"></i> Cetak Daftar (A4)
+    </a>
     <a href="<?= site_url('pegawai/export') . ($exportQuery ? '?' . $exportQuery : '') ?>" class="btn btn-success">
       <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>

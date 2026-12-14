@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.5] - 2026-12-14
+
+### 🖨️ Fitur Cetak Daftar Data Pegawai A4 Landscape (`/pegawai/print`)
+- **Cetak Daftar Nominatif Data Pegawai (`PegawaiController::printList`, `app/Views/pegawai/print.php`, `app/Views/pegawai/index.php`)**:
+  - Menambahkan tombol **Cetak Daftar (A4)** pada halaman Data Pegawai (`/pegawai`) yang mengikuti seluruh filter aktif (SKPD / pohon sub-unit, Status Keaktifan, Sumber Dana, Status NIK, dan kata kunci pencarian) serta menghormati izin RBAC `export` pada modul `pegawai`.
+  - Menyediakan lembar cetak resmi format **A4 Landscape** lengkap dengan Kop Surat SKPD, ringkasan filter aktif, tabel nominatif pegawai (NIP, NIK, SKPD/Unit, Jabatan/Gol/PTKP, Sumber Dana, Rekening Bank, Gaji Pokok, Potongan, Gaji Bersih), baris total keseluruhan, dan blok tanda tangan Kepala SKPD serta Bendahara.
+
+---
+
 ## [v2.33.4] - 2026-12-14
 
 ### 🧹 Kategori Pembersihan Log Riwayat Mutasi Terpisah (`/settings?tab=system`)

@@ -982,6 +982,72 @@ class PegawaiController extends BaseController
             ->setBody(view('pegawai/export_excel', ['rows' => $rows]));
     }
 
+    /**
+     * Cetak Daftar Data Pegawai PPPK-PW (Format A4 Landscape) sesuai filter aktif.
+     */
+    public function printList()
+    {
+        if (! $this->canAccess('pegawai') || ! $this->can('export', 'pegawai')) {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak daftar pegawai.');
+        }
+
+        $pegawaiModel = new PegawaiModel();
+        $skpdModel    = new SkpdModel();
+        $search       = trim((string) $this->request->getGet('q'));
+        $scope        = trim((string) $this->request->getGet('scope'));
+        $statusAktif  = trim((string) $this->request->getGet('status_aktif')) ?: null;
+        $sumberDana   = trim((string) $this->request->getGet('sumber_dana')) ?: null;
+        $statusNik    = trim((string) $this->request->getGet('status_nik')) ?: null;
+        if (! in_array($statusNik, ['kosong', 'ada'], true)) {
+            $statusNik = null;
+        }
+
+        if ($this->isSuper || ($this->isVerifikator && $this->allowedSkpdIds === null)) {
+            $skpdId  = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
+                ? (int) $this->request->getGet('skpd_id')
+                : null;
+            $skpdIds = ($skpdId && $scope === 'tree') ? $skpdModel->getSubtreeIds($skpdId) : null;
+        } elseif ($this->isKoordinator || $this->isVerifikator) {
+            $reqSkpd = ($this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== '')
+                ? (int) $this->request->getGet('skpd_id')
+                : null;
+            $skpdId  = ($reqSkpd && $this->canAccessSkpd($reqSkpd)) ? $reqSkpd : null;
+            $skpdIds = $skpdId ? (($scope === 'tree') ? $skpdModel->getSubtreeIds($reqSkpd) : null) : $this->allowedSkpdIds;
+        } else {
+            $skpdId  = $this->userSkpdId;
+            $skpdIds = null;
+        }
+
+        $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana, $statusNik);
+
+        if ($skpdId && $skpdId > 0) {
+            $skpdRow   = $skpdModel->find($skpdId);
+            $skpdLabel = (string) ($skpdRow['nama_skpd'] ?? 'SKPD #' . $skpdId);
+            if ($scope === 'tree') {
+                $skpdLabel .= ' (+ Sub-Unit)';
+            }
+        } elseif (! empty($this->allowedSkpdIds)) {
+            $skpdLabel = 'SKPD dalam Kewenangan (' . count($this->allowedSkpdIds) . ' Unit)';
+        } else {
+            $skpdLabel = 'Seluruh SKPD Pemprov Kalimantan Selatan';
+        }
+
+        $reportSetting = (new ReportSettingModel())->getBySkpd($skpdId ?: ($this->userSkpdId ?: 0));
+
+        AuditLogger::log('PRINT_PEGAWAI', 'Mencetak Daftar Data Pegawai PPPK-PW (' . count($rows) . ' pegawai)', 'pegawai_pw');
+
+        return view('pegawai/print', [
+            'rows'             => $rows,
+            'reportSetting'    => $reportSetting,
+            'skpdLabel'        => $skpdLabel,
+            'filterStatus'     => $statusAktif ?? '',
+            'filterSumberDana' => $sumberDana ?? '',
+            'filterStatusNik'  => $statusNik ?? '',
+            'search'           => $search,
+            'activeYear'       => $this->activeYear,
+        ]);
+    }
+
     public function importExcel()
     {
         if (! $this->isSuper) {

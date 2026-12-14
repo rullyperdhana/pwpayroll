@@ -368,7 +368,7 @@
 <!-- Modal Buat User Baru -->
 <div class="modal-backdrop" id="createUserModal">
   <div class="modal-box">
-    <form action="<?= site_url('users/store') ?>" method="post">
+    <form action="<?= site_url('users/store') ?>" method="post" onsubmit="updateVerifSkpdCount('u')">
       <?= csrf_field() ?>
       <div class="modal-header">
         <span>Buat Akun Pengguna Baru</span>
@@ -428,6 +428,7 @@
             </label>
           </div>
           <div id="u_verif_picker" style="display:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px;">
+            <input type="hidden" name="verifikator_skpd_csv" id="u_verif_csv" value="">
             <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
               <input type="text" class="form-control" style="flex:1; min-width:160px; font-size:0.8rem; padding:6px 10px;" placeholder="Cari nama SKPD..." oninput="filterVerifSkpdList('u', this.value)">
               <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('u', true)">Pilih Semua</button>
@@ -437,7 +438,7 @@
             <div id="u_verif_list" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:0.79rem;">
               <?php foreach ($skpdList as $s): ?>
                 <label class="verif-skpd-item" data-label="<?= esc(mb_strtolower($s['label_hirarki'] ?? $s['nama_skpd'])) ?>" style="display:flex; align-items:center; gap:8px; padding:3px 4px; cursor:pointer; border-radius:4px;">
-                  <input type="checkbox" name="verifikator_skpd_ids[]" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('u')">
+                  <input type="checkbox" class="js-verif-skpd-cb" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('u')">
                   <span><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></span>
                 </label>
               <?php endforeach; ?>
@@ -456,7 +457,7 @@
 <!-- Modal Edit User -->
 <div class="modal-backdrop" id="editUserModal">
   <div class="modal-box">
-    <form action="" method="post" id="editUserForm">
+    <form action="" method="post" id="editUserForm" onsubmit="updateVerifSkpdCount('e')">
       <?= csrf_field() ?>
       <div class="modal-header">
         <span>Edit Pengguna: <strong id="editUsernameLabel"></strong></span>
@@ -499,6 +500,7 @@
             </label>
           </div>
           <div id="e_verif_picker" style="display:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px;">
+            <input type="hidden" name="verifikator_skpd_csv" id="e_verif_csv" value="">
             <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
               <input type="text" id="e_verif_search" class="form-control" style="flex:1; min-width:160px; font-size:0.8rem; padding:6px 10px;" placeholder="Cari nama SKPD..." oninput="filterVerifSkpdList('e', this.value)">
               <button type="button" class="btn btn-sm btn-secondary" onclick="setAllVerifSkpd('e', true)">Pilih Semua</button>
@@ -508,7 +510,7 @@
             <div id="e_verif_list" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:0.79rem;">
               <?php foreach ($skpdList as $s): ?>
                 <label class="verif-skpd-item" data-label="<?= esc(mb_strtolower($s['label_hirarki'] ?? $s['nama_skpd'])) ?>" style="display:flex; align-items:center; gap:8px; padding:3px 4px; cursor:pointer; border-radius:4px;">
-                  <input type="checkbox" name="verifikator_skpd_ids[]" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('e')">
+                  <input type="checkbox" class="js-verif-skpd-cb" value="<?= (int) $s['id_skpd'] ?>" onchange="updateVerifSkpdCount('e')">
                   <span><?= esc($s['label_hirarki'] ?? $s['nama_skpd']) ?></span>
                 </label>
               <?php endforeach; ?>
@@ -638,9 +640,13 @@ function toggleVerifSkpdPicker(prefix) {
 function updateVerifSkpdCount(prefix) {
   var list = document.getElementById(prefix + '_verif_list');
   var badge = document.getElementById(prefix + '_verif_count');
-  if (!list || !badge) return;
-  var cnt = list.querySelectorAll('input[type="checkbox"]:checked').length;
-  badge.textContent = cnt + ' dipilih';
+  var csvEl = document.getElementById(prefix + '_verif_csv');
+  if (!list) return;
+  var checked = list.querySelectorAll('input[type="checkbox"]:checked');
+  var vals = [];
+  checked.forEach(function (cb) { vals.push(cb.value); });
+  if (badge) badge.textContent = vals.length + ' dipilih';
+  if (csvEl) csvEl.value = vals.join(',');
 }
 
 function filterVerifSkpdList(prefix, query) {
@@ -691,13 +697,13 @@ function openEditUserModal(id, username, email, role, institution, verifSkpdCsv)
   }
   toggleVerifSkpdPicker('e');
 
-  document.getElementById('editUserForm').action = '<?= site_url('users/update/') ?>' + id;
+  document.getElementById('editUserForm').action = '<?= rtrim(site_url('users/update'), '/') ?>/' + id;
   document.getElementById('editUserModal').classList.add('show');
 }
 
 function openResetModal(id, username) {
   document.getElementById('resetUsername').textContent = username;
-  document.getElementById('resetPwdForm').action = '<?= site_url('users/reset-password/') ?>' + id;
+  document.getElementById('resetPwdForm').action = '<?= rtrim(site_url('users/reset-password'), '/') ?>/' + id;
   document.getElementById('resetPwdModal').classList.add('show');
 }
 

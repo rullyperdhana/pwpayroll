@@ -9,6 +9,16 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.1] - 2026-12-14
+
+### 🛡️ Perbaikan Validasi CSRF & Payload Penentuan SKPD Verifikator (`The action you requested is not allowed`)
+- **CSRF Berbasis Sesi (`app/Config/Security.php`)**:
+  - Mengubah penyimpanan token CSRF dari `cookie` menjadi `session` (*Synchronizer Token Pattern*, `$regenerate = false`) sehingga bebas dari bentrok cookie ganda di belakang reverse proxy/Cloudflare maupun kadaluwarsa token saat membuka beberapa tab sekaligus.
+- **Kompresi Payload Pilihan SKPD Verifikator (`app/Views/users/index.php`, `app/Controllers/UserController.php`)**:
+  - Menggabungkan pilihan multi-SKPD Verifikator ke dalam 1 field ringkas `verifikator_skpd_csv` saat submit form sehingga tidak memicu pembatasan array POST pada WAF/server.
+
+---
+
 ## [v2.33.0] - 2026-12-14
 
 ### 🎯 Pembagian Cakupan SKPD Binaan untuk Peran `Verifikator` (`/users` & `/verifikasi-sp2d`)

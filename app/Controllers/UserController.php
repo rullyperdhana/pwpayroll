@@ -96,8 +96,11 @@ class UserController extends BaseController
         if ($validRole === 'verifikator') {
             $verifScope = (string) $this->request->getPost('verif_scope');
             if ($verifScope === 'selected') {
+                $rawCsv    = trim((string) $this->request->getPost('verifikator_skpd_csv'));
                 $postedIds = $this->request->getPost('verifikator_skpd_ids');
-                $cleanIds  = is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : [];
+                $cleanIds  = $rawCsv !== ''
+                    ? UserModel::parseSkpdIds($rawCsv)
+                    : (is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : []);
                 if (empty($cleanIds)) {
                     return redirect()->back()->with('error', 'Pilih minimal 1 SKPD untuk Verifikator dengan cakupan SKPD tertentu, atau pilih Seluruh SKPD.');
                 }
@@ -155,8 +158,11 @@ class UserController extends BaseController
         if ($validRole === 'verifikator') {
             $verifScope = (string) $this->request->getPost('verif_scope');
             if ($verifScope === 'selected') {
+                $rawCsv    = trim((string) $this->request->getPost('verifikator_skpd_csv'));
                 $postedIds = $this->request->getPost('verifikator_skpd_ids');
-                $cleanIds  = is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : [];
+                $cleanIds  = $rawCsv !== ''
+                    ? UserModel::parseSkpdIds($rawCsv)
+                    : (is_array($postedIds) ? UserModel::parseSkpdIds(implode(',', array_map('strval', $postedIds))) : []);
                 if (empty($cleanIds)) {
                     return redirect()->back()->with('error', 'Pilih minimal 1 SKPD untuk Verifikator dengan cakupan SKPD tertentu, atau pilih Seluruh SKPD.');
                 }

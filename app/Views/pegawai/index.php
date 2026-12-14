@@ -45,10 +45,12 @@
       <i class="bi bi-arrow-left-right"></i> Riwayat Mutasi & BUP
     </a>
     <?php endif; ?>
-    <?php if ($canAction('edit', 'pegawai')): ?>
+    <?php if (($currentUser['role'] ?? '') === 'superadmin'): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.add('show')">
       <i class="bi bi-calculator"></i> Hitung Pajak TER Massal
     </button>
+    <?php endif; ?>
+    <?php if ($canAction('edit', 'pegawai')): ?>
     <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('rekeningExcelModal').classList.add('show')">
       <i class="bi bi-bank2"></i> Update Rekening (Excel)
     </button>

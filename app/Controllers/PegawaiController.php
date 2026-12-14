@@ -550,6 +550,10 @@ class PegawaiController extends BaseController
      */
     public function recalculateTaxBulk()
     {
+        if (($this->currentUser['role'] ?? '') !== 'superadmin') {
+            return redirect()->to('/pegawai')->with('error', 'Akses ditolak: Hitung Pajak TER Massal hanya dapat dijalankan oleh Superadmin.');
+        }
+
         $targetSkpdId = (int) ($this->request->getPost('skpd_id') ?: 0);
         $includeIwp   = $this->request->getPost('recalc_iwp') === '1';
 

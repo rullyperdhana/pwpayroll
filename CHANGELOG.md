@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.8] - 2026-12-14
+
+### 🔒 Pembatasan Tombol & Aksi Hitung Pajak TER Massal (Khusus Superadmin)
+- **Hanya Superadmin (`app/Views/pegawai/index.php`, `app/Controllers/PegawaiController.php`)**:
+  - Menyembunyikan tombol **Hitung Pajak TER Massal** bagi seluruh peran selain `superadmin` (termasuk `admin`, `koordinator`, `operator`, dan `verifikator`).
+  - Menambahkan validasi peran `superadmin` pada `PegawaiController::recalculateTaxBulk()` agar aksi hitung pajak massal hanya dapat dieksekusi oleh Superadmin.
+
+---
+
 ## [v2.33.7] - 2026-12-14
 
 ### 🖨️ Pilihan Cetak Per UPTD / Satker, Jabatan & Sumber Dana (`/pegawai/print`)

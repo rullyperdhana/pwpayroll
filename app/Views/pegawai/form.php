@@ -611,6 +611,17 @@
       </div>
     </div>
 
+    <?php
+      $autoTaxCheck = \App\Libraries\TaxCalculator::calculateComponents(
+          (float) ($p['gapok'] ?? 0),
+          (float) ($p['tunjangan'] ?? 0),
+          (string) ($p['status_ptkp'] ?? 'TK/0'),
+          (float) ($p['potongan'] ?? 0)
+      );
+      $savedPajakNum    = (float) ($p['pajak'] ?? 0);
+      $isExistingManual = ! empty($p['id']) && abs($savedPajakNum - (float) ($autoTaxCheck['pajak'] ?? 0)) >= 1;
+      $pajakManualInit  = old('pajak_manual', $isExistingManual ? number_format($savedPajakNum, 0, ',', '.') : '');
+    ?>
     <!-- Ringkasan Otomatis (Read-Only) Mengikuti Tabel Referensi Standar Gaji -->
     <div id="wrap_auto_gaji_summary" style="display:block; background:var(--field); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -638,6 +649,18 @@
         </div>
       </div>
       <div id="sum_iwp_hint" style="font-size:0.73rem; color:var(--primary); font-weight:600; margin-top:8px;"></div>
+      <div class="form-group" style="margin-top:12px; margin-bottom:0; padding-top:12px; border-top:1px dashed var(--border);">
+        <label class="form-label" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span><i class="bi bi-pencil-square" style="color:var(--accent);"></i> Potongan Pajak Manual (PPh 21) <span style="font-weight:400; color:var(--text-3);">(Opsional)</span></span>
+          <span id="pajakModeBadge" class="badge <?= $isExistingManual ? 'badge-warning' : 'badge-info' ?>" style="font-size:0.68rem;">
+            <?= $isExistingManual ? 'Input Manual' : 'Otomatis PPh 21 TER' ?>
+          </span>
+        </label>
+        <input type="text" inputmode="numeric" name="pajak_manual" id="f_pajak_manual" class="form-control rupiah-input" value="<?= esc($pajakManualInit) ?>" placeholder="Kosongkan untuk otomatis PPh 21 TER — isi nominal (Rp) jika ingin input pajak manual">
+        <div style="font-size:0.72rem; color:var(--text-3); margin-top:3px;">
+          Biarkan <strong>kosong</strong> agar sistem menghitung otomatis sesuai PPh 21 TER (PP 58/2023). Isi angka jika pegawai dikenakan potongan pajak secara manual (langsung memotong estimasi gaji bersih dan terbawa ke daftar gaji).
+        </div>
+      </div>
     </div>
 
     <!-- Nilai tersembunyi untuk kalkulasi & sinkronisasi referensi (divalidasi penuh di server) -->
@@ -1395,11 +1418,13 @@
     }
 
     // 5. Kalkulasi Komponen Gaji & Ketentuan IWP BPJS 1% Berdasarkan UMR (Rp 3.725.000 -> Rp 37.250)
-    var gapokEl = document.getElementById('f_gapok');
-    var tunjEl  = document.getElementById('f_tunjangan');
-    var pajakEl = document.getElementById('f_pajak');
-    var iwpEl   = document.getElementById('f_iwp');
-    var potEl   = document.getElementById('f_potongan');
+    var gapokEl       = document.getElementById('f_gapok');
+    var tunjEl        = document.getElementById('f_tunjangan');
+    var pajakEl       = document.getElementById('f_pajak');
+    var pajakManualEl = document.getElementById('f_pajak_manual');
+    var pajakModeBadge = document.getElementById('pajakModeBadge');
+    var iwpEl         = document.getElementById('f_iwp');
+    var potEl         = document.getElementById('f_potongan');
     var iwpHint = document.getElementById('iwpRuleHint');
 
     function calcStandardIwp(bruto) {
@@ -1431,7 +1456,15 @@
         window.setRupiahValue(iwpEl, calcStandardIwp(bruto));
       }
 
-      var pjk = window.parseAngkaId(pajakEl.value);
+      var rawManual = pajakManualEl ? String(pajakManualEl.value || '').trim() : '';
+      var isManualPajak = rawManual !== '';
+      var pjk = isManualPajak
+        ? Math.max(0, window.parseAngkaId(rawManual))
+        : window.parseAngkaId(pajakEl.value);
+      if (pajakModeBadge) {
+        pajakModeBadge.textContent = isManualPajak ? 'Input Manual' : 'Otomatis PPh 21 TER';
+        pajakModeBadge.className = 'badge ' + (isManualPajak ? 'badge-warning' : 'badge-info');
+      }
       var iwp = window.parseAngkaId(iwpEl.value);
       var pot = window.parseAngkaId(potEl.value);
       var net = bruto - (pjk + iwp + pot);
@@ -1457,10 +1490,16 @@
     gapokEl.addEventListener('input', function () { recalc(true); });
     tunjEl.addEventListener('input', function () { recalc(true); });
     pajakEl.addEventListener('input', function () { recalc(false); });
+    if (pajakManualEl) {
+      pajakManualEl.addEventListener('input', function () { recalc(false); });
+    }
     iwpEl.addEventListener('input', function () { recalc(false); });
     potEl.addEventListener('input', function () { recalc(false); });
 
     document.getElementById('btnAutoTax').addEventListener('click', function () {
+      if (pajakManualEl) {
+        pajakManualEl.value = '';
+      }
       var gp   = window.parseAngkaId(gapokEl.value);
       var tj   = window.parseAngkaId(tunjEl.value);
       var ptkp = document.getElementById('f_ptkp').value || 'TK/0';

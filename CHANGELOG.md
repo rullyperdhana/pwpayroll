@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.9] - 2026-12-14
+
+### 🧾 Input Opsional Potongan Pajak Manual pada Form Pegawai
+- **Kolom Potongan Pajak Manual (`app/Views/pegawai/form.php`, `app/Controllers/PegawaiController.php`)**:
+  - Menambahkan kolom opsional **Potongan Pajak Manual (PPh 21)** pada form tambah/ubah pegawai (`/pegawai/create` & `/pegawai/edit/{id}`).
+  - Jika dibiarkan **kosong**, sistem otomatis menghitung PPh 21 sesuai aturan TER (PP 58/2023). Jika diisi angka nominal, nilai potongan pajak manual akan menggantikan kalkulasi TER dan langsung tercermin pada estimasi gaji bersih serta daftar pembayaran gaji.
+
+---
+
 ## [v2.33.8] - 2026-12-14
 
 ### 🔒 Pembatasan Tombol & Aksi Hitung Pajak TER Massal (Khusus Superadmin)

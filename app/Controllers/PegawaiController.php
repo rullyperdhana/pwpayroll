@@ -297,6 +297,16 @@ class PegawaiController extends BaseController
             $iwpVal   = (float) ($taxCalc['iwp'] ?? 0);
         }
 
+        // Override potongan pajak secara manual apabila kolom Potongan Pajak Manual diisi
+        $pajakManualRaw = trim((string) ($this->request->getPost('pajak_manual') ?? ''));
+        if ($pajakManualRaw !== '') {
+            $manualDigits = preg_replace('/[^\d]/', '', $pajakManualRaw);
+            if ($manualDigits !== '') {
+                $manualPajak = (float) $manualDigits;
+                $pajakVal    = max(0.0, min($manualPajak, $gapokVal + $tunjVal));
+            }
+        }
+
         $tmtGajiPost = trim((string) $this->request->getPost('tmt_gaji'));
         $isGajiChanged = false;
         if ($id > 0 && $existing) {

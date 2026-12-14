@@ -8,6 +8,7 @@ use App\Libraries\TaxCalculator;
 use App\Models\MutasiModel;
 use App\Models\NipChangeLogModel;
 use App\Models\PegawaiModel;
+use App\Models\ReportSettingModel;
 use App\Models\SkpdModel;
 use ZipArchive;
 
@@ -973,6 +974,7 @@ class PegawaiController extends BaseController
             $skpdIds = null;
         }
 
+        @set_time_limit(120);
         $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana, $statusNik);
 
         $filename = 'Data_Pegawai_PPPK_PW_' . date('Ymd_His') . '.xls';
@@ -1018,6 +1020,7 @@ class PegawaiController extends BaseController
             $skpdIds = null;
         }
 
+        @set_time_limit(120);
         $rows = $pegawaiModel->getAllForExport($skpdId, $search, $skpdIds, $statusAktif, $sumberDana, $statusNik);
 
         if ($skpdId && $skpdId > 0) {

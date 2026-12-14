@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.6] - 2026-12-14
+
+### 🛠️ Perbaikan Error Cetak Daftar Pegawai (`/pegawai/print`)
+- **Import `ReportSettingModel` & Timeout Guard (`PegawaiController.php`)**:
+  - Menambahkan `use App\Models\ReportSettingModel;` pada `PegawaiController.php` untuk mengatasi error fatal `Class "App\Controllers\ReportSettingModel" not found` saat mengakses `/pegawai/print`.
+  - Menambahkan `@set_time_limit(120)` pada `PegawaiController::printList()` untuk mencegah *request timeout* saat mencetak seluruh data pegawai tanpa filter.
+
+---
+
 ## [v2.33.5] - 2026-12-14
 
 ### 🖨️ Fitur Cetak Daftar Data Pegawai A4 Landscape (`/pegawai/print`)

@@ -558,7 +558,7 @@ if (! function_exists('render_print_daftar_filter_bar')) {
      *
      * @param array<string, mixed> $prep Hasil prepare_print_daftar_groups()
      */
-    function render_print_daftar_filter_bar(array $prep): string
+    function render_print_daftar_filter_bar(array $prep, array $preserveParams = []): string
     {
         $escape = static function ($v): string {
             return function_exists('esc') ? esc($v) : htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -573,6 +573,11 @@ if (! function_exists('render_print_daftar_filter_bar')) {
         $selStyle = 'padding:5px 8px; border:1px solid #C7D2FE; border-radius:6px; background:#fff; color:#1E293B; font-size:12px; font-weight:600; max-width:210px;';
 
         $html  = '<form method="get" action="' . $escape($actionUrl) . '" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; padding-top:8px; margin-top:8px; border-top:1px dashed #C7D2FE;">';
+        foreach ($preserveParams as $pKey => $pVal) {
+            if ($pVal !== '' && $pVal !== null) {
+                $html .= '<input type="hidden" name="' . $escape($pKey) . '" value="' . $escape($pVal) . '">';
+            }
+        }
 
         $html .= '<label style="font-size:11.5px; font-weight:700; color:#3730A3;">Mode:</label>';
         $html .= '<select name="mode" onchange="this.form.submit()" style="' . $selStyle . '">';
@@ -617,7 +622,8 @@ if (! function_exists('render_print_daftar_filter_bar')) {
         $html .= '</span>';
 
         if ($hasFilter) {
-            $html .= '<a href="' . $escape($actionUrl) . '" style="padding:4px 10px; background:#fff; border:1px solid #C7D2FE; border-radius:6px; color:#4338CA; font-size:11.5px; font-weight:700; text-decoration:none;">Reset</a>';
+            $resetUrl = $actionUrl . (! empty($preserveParams) ? '?' . http_build_query($preserveParams) : '');
+            $html .= '<a href="' . $escape($resetUrl) . '" style="padding:4px 10px; background:#fff; border:1px solid #C7D2FE; border-radius:6px; color:#4338CA; font-size:11.5px; font-weight:700; text-decoration:none;">Reset</a>';
         }
 
         $html .= '</form>';

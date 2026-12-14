@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.7] - 2026-12-14
+
+### 🖨️ Pilihan Cetak Per UPTD / Satker, Jabatan & Sumber Dana (`/pegawai/print`)
+- **Filter & Pemisahan Halaman Otomatis Per UPTD (`app/Helpers/payroll_helper.php`, `app/Views/pegawai/print.php`)**:
+  - Menambahkan bilah filter interaktif pada pratinjau cetak `/pegawai/print` untuk memilih **Mode** (*Pisah Halaman per UPTD* atau *Gabungan Semua*), memilih **UPTD / Unit Kerja** tertentu (termasuk *Induk SKPD (Tanpa UPT)* maupun `satker`), **Sumber Dana**, dan **Jabatan** tanpa menghilangkan filter utama dari halaman `/pegawai`.
+  - Memperluas `render_print_daftar_filter_bar()` dengan parameter opsional `$preserveParams` untuk mempertahankan parameter filter SKPD Induk / Status / NIK / Pencarian saat mengganti opsi cetak.
+
+---
+
 ## [v2.33.6] - 2026-12-14
 
 ### 🛠️ Perbaikan Error Cetak Daftar Pegawai (`/pegawai/print`)

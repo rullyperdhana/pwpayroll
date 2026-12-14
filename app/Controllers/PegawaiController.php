@@ -1580,6 +1580,9 @@ class PegawaiController extends BaseController
         if (! $this->canAccess('laporan-pegawai') && ! $this->canAccess('pegawai')) {
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
         }
+        if (! $this->can('export', 'laporan-pegawai')) {
+            return redirect()->to('/pegawai/laporan')->with('error', 'Akses ditolak: Anda tidak memiliki izin mencetak Laporan SDM.');
+        }
 
         $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''
             ? (int) $this->request->getGet('skpd_id')
@@ -1614,6 +1617,9 @@ class PegawaiController extends BaseController
     {
         if (! $this->canAccess('laporan-pegawai') && ! $this->canAccess('pegawai')) {
             return redirect()->to('/dashboard')->with('error', 'Akses ditolak.');
+        }
+        if (! $this->can('export', 'laporan-pegawai')) {
+            return redirect()->to('/pegawai/laporan')->with('error', 'Akses ditolak: Anda tidak memiliki izin mengekspor Laporan SDM.');
         }
 
         $skpdId = $this->request->getGet('skpd_id') !== null && $this->request->getGet('skpd_id') !== ''

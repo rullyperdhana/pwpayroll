@@ -35,7 +35,9 @@
       <strong>Early Warning BUP:</strong> Terdapat <strong><?= count($bupWarnings) ?> pegawai aktif</strong> yang memasuki Batas Usia Pensiun (BUP) pada/sebelum TA <?= (int) $activeYear ?>. Pastikan verifikasi penghentian gaji agar bebas TGR.
     </span>
   </div>
+  <?php if ($canAccess('mutasi')): ?>
   <a href="<?= site_url('mutasi') ?>" class="btn btn-sm btn-secondary">Lihat Daftar BUP</a>
+  <?php endif; ?>
 </div>
 <?php endif; ?>
 
@@ -54,13 +56,17 @@
             (<strong><?= rupiah($totalAllReal) ?></strong>).
           </p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <?php if ($canAction('create', 'payment')): ?>
             <a href="<?= site_url('payment/create') ?>" class="btn btn-primary btn-sm" style="padding:8px 16px;">
               <i class="bi bi-plus-circle"></i> Buat Pembayaran Gaji
             </a>
+            <?php endif; ?>
+            <?php if ($canAccess('payment')): ?>
             <a href="<?= site_url('payment') ?>" class="btn btn-outline-primary btn-sm" style="padding:8px 16px;">
               Lihat Daftar Gaji
             </a>
-            <?php if (! empty($canVerify)): ?>
+            <?php endif; ?>
+            <?php if ($canAccess('monitoring')): ?>
             <a href="<?= site_url('monitoring') ?>" class="btn btn-secondary btn-sm" style="padding:8px 14px;">
               <i class="bi bi-calendar2-check"></i> Matriks Kepatuhan
             </a>
@@ -138,7 +144,9 @@
               <h3 style="font-size:1.05rem; font-weight:700; color:var(--text); margin:0;">Realisasi Gaji Bulanan</h3>
               <div style="font-size:0.76rem; color:var(--text-3);">Grafik pencairan per bulan (dalam Juta Rupiah) — TA <?= (int) $activeYear ?></div>
             </div>
+            <?php if ($canAccess('executive-dashboard')): ?>
             <a href="<?= site_url('executive-dashboard') ?>" class="btn btn-sm btn-secondary">Executive BI</a>
+            <?php endif; ?>
           </div>
           <div id="sneatMonthlyBarChart" style="width:100%; height:265px;"></div>
         </div>
@@ -224,18 +232,26 @@
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--border-soft);">
+        <?php if ($canAction('create', 'payment')): ?>
         <a href="<?= site_url('payment/create') ?>" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
           <i class="bi bi-cash-stack" style="color:var(--accent);"></i> Input Gaji
         </a>
+        <?php endif; ?>
+        <?php if ($canAccess('thr')): ?>
         <a href="<?= site_url('thr') ?>" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
           <i class="bi bi-stars" style="color:var(--warning);"></i> THR
         </a>
+        <?php endif; ?>
+        <?php if ($canAccess('gaji13')): ?>
         <a href="<?= site_url('gaji13') ?>" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
           <i class="bi bi-gift" style="color:#0097B8;"></i> Gaji-13
         </a>
+        <?php endif; ?>
+        <?php if ($canAccess('mutasi')): ?>
         <a href="<?= site_url('mutasi') ?>" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
           <i class="bi bi-arrow-left-right" style="color:var(--success);"></i> Mutasi &amp; BUP
         </a>
+        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -251,7 +267,9 @@
           <h3 style="font-size:1rem; font-weight:700; margin:0; color:var(--text);">Komposisi Sumber Dana</h3>
           <div style="font-size:0.76rem; color:var(--text-3);">Distribusi Pegawai &amp; Belanja APBD vs BLUD</div>
         </div>
+        <?php if ($canAccess('pegawai/laporan') || $canAccess('laporan-pegawai')): ?>
         <a href="<?= site_url('pegawai/laporan') ?>" class="btn btn-sm btn-secondary">Laporan SDM</a>
+        <?php endif; ?>
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
@@ -309,7 +327,9 @@
           <h3 style="font-size:1rem; font-weight:700; margin:0; color:var(--text);">Unit Kerja Terbesar</h3>
           <div style="font-size:0.76rem; color:var(--text-3);">Estimasi belanja gaji pokok per bulan</div>
         </div>
+        <?php if ($canAccess('skpd')): ?>
         <a href="<?= site_url('skpd') ?>" class="btn btn-sm btn-secondary">SKPD</a>
+        <?php endif; ?>
       </div>
 
       <?php if ($isSuper && ! empty($topSkpd)): ?>
@@ -363,7 +383,9 @@
           <h3 style="font-size:1rem; font-weight:700; margin:0; color:var(--text);">Ringkasan Pencairan</h3>
           <div style="font-size:0.76rem; color:var(--text-3);">Status SP2D &amp; daftar gaji terbaru</div>
         </div>
+        <?php if ($canAccess('payment')): ?>
         <a href="<?= site_url('payment') ?>" class="btn btn-sm btn-secondary">Semua</a>
+        <?php endif; ?>
       </div>
 
       <?php if (! empty($recentPayments)): ?>
@@ -409,7 +431,9 @@
       <h3 style="font-size:1rem; font-weight:700; margin:0; color:var(--text);">Transaksi Pembayaran Gaji Terbaru (TA <?= (int) $activeYear ?>)</h3>
       <div style="font-size:0.78rem; color:var(--text-3);">10 daftar pembayaran gaji terakhir yang tercatat di sistem</div>
     </div>
+    <?php if ($canAccess('payment')): ?>
     <a href="<?= site_url('payment') ?>" class="btn btn-sm btn-secondary">Semua Pembayaran</a>
+    <?php endif; ?>
   </div>
 
   <div class="table-responsive">

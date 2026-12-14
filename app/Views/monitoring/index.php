@@ -30,8 +30,12 @@
     </p>
   </div>
   <div style="display:flex; gap:8px;">
+    <?php if ($canAccess('payment')): ?>
     <a href="<?= site_url('payment') ?>" class="btn btn-secondary"><i class="bi bi-cash-stack"></i> Daftar Pembayaran</a>
+    <?php endif; ?>
+    <?php if ($canAction('create', 'payment')): ?>
     <a href="<?= site_url('payment/create') ?>" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Input Gaji</a>
+    <?php endif; ?>
   </div>
 </div>
 

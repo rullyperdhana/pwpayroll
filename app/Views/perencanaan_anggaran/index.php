@@ -28,11 +28,14 @@
   </div>
 
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if ($canAction('create', 'perencanaan-anggaran') || $canAction('edit', 'perencanaan-anggaran')): ?>
     <!-- Tombol Simpan Skenario -->
     <button type="button" class="btn btn-primary" onclick="openSaveModal()">
       <i class="bi bi-floppy-fill"></i> Simpan Skenario
     </button>
+    <?php endif; ?>
 
+    <?php if ($canAction('export', 'perencanaan-anggaran')): ?>
     <!-- Tombol Cetak Dokumen A4 -->
     <a href="<?= site_url('perencanaan-anggaran/print?' . http_build_query(array_merge($filter, ['scenario_id' => $activeScenario['id'] ?? 0, 'mode' => 'rka']))) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-printer-fill"></i> Cetak Kertas Kerja (A4)
@@ -65,6 +68,7 @@
         </a>
       </div>
     </div>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -1362,9 +1366,11 @@
       <span>
         Menampilkan pratinjau <strong><?= count($detailPegawai) ?></strong> dari total <strong><?= number_format($total_pegawai_count, 0, ',', '.') ?></strong> pegawai aktif di database untuk verifikasi nominal flat riil perorangan.
       </span>
+      <?php if ($canAction('export', 'perencanaan-anggaran')): ?>
       <a href="<?= site_url('perencanaan-anggaran/export?' . http_build_query(array_merge($filter, ['mode' => 'byname']))) ?>" class="btn btn-sm btn-success" style="font-weight:700; white-space:nowrap;">
         <i class="bi bi-file-earmark-spreadsheet-fill"></i> Ekspor Semua By Name (<?= number_format($total_pegawai_count, 0, ',', '.') ?> Pegawai — CSV)
       </a>
+      <?php endif; ?>
     </div>
     <div class="table-responsive">
       <table class="table" style="margin:0;">
@@ -1458,9 +1464,11 @@
                     <a href="<?= site_url('perencanaan-anggaran?year=' . $sc['tahun_anggaran'] . '&scenario_id=' . $sc['id']) ?>" class="btn btn-xs btn-primary" title="Buka Skenario">
                       <i class="bi bi-folder2-open"></i> Buka
                     </a>
+                    <?php if ($canAction('export', 'perencanaan-anggaran')): ?>
                     <a href="<?= site_url('perencanaan-anggaran/print?year=' . $sc['tahun_anggaran'] . '&scenario_id=' . $sc['id'] . '&mode=rka') ?>" target="_blank" class="btn btn-xs btn-secondary" title="Cetak Kertas Kerja">
                       <i class="bi bi-printer"></i>
                     </a>
+                    <?php endif; ?>
                   </div>
                 </td>
               </tr>

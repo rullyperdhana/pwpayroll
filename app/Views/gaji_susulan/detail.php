@@ -8,6 +8,7 @@
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('gaji-susulan') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <?php if ($canAction('export', 'gaji-susulan')): ?>
     <a href="<?= site_url('gaji-susulan/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Daftar Gaji
     </a>
@@ -17,6 +18,7 @@
     <a href="<?= site_url('gaji-susulan/print-kwitansi/' . $header['id']) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-receipt"></i> Cetak Kwitansi
     </a>
+    <?php endif; ?>
   </div>
 </div>
 

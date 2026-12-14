@@ -13,9 +13,11 @@
     <h1 class="page-title">Modul Pembayaran Gaji Ke-13</h1>
     <p class="page-desc">Rekapitulasi pencairan Gaji Ke-13 PPPK Paruh Waktu — Tahun Anggaran <?= (int) $activeYear ?></p>
   </div>
+  <?php if ($canAction('create', 'gaji13')): ?>
   <a href="<?= site_url('gaji13/create') ?>" class="btn btn-primary">
     <i class="bi bi-plus-circle"></i> Proses Gaji Ke-13 Baru
   </a>
+  <?php endif; ?>
 </div>
 
 <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));">
@@ -122,12 +124,16 @@
             <td class="text-center">
               <div style="display:inline-flex; gap:5px;">
                 <a href="<?= site_url('gaji13/detail/' . $row['id']) ?>" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> Detail</a>
+                <?php if ($canAction('export', 'gaji13')): ?>
                 <a href="<?= site_url('gaji13/print-daftar/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar"><i class="bi bi-printer"></i></a>
                 <a href="<?= site_url('gaji13/print-rekap/' . $row['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Rekap (Kulit Gaji)"><i class="bi bi-file-earmark-text"></i></a>
+                <?php endif; ?>
+                <?php if (($row['workflow_status'] ?? 'draft') !== 'sp2d' && $canAction('delete', 'gaji13')): ?>
                 <form action="<?= site_url('gaji13/delete/' . $row['id']) ?>" method="post" onsubmit="return confirm('Hapus pembayaran Gaji Ke-13 ini?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                 </form>
+                <?php endif; ?>
               </div>
             </td>
           </tr>

@@ -6,9 +6,11 @@
     <h1 class="page-title">RKA Sub-Kegiatan & Pagu Anggaran (TA <?= (int) $activeYear ?>)</h1>
     <p class="page-desc">Pengaturan Sub-Kegiatan RKA, Pejabat PPTK pengampu, dan monitoring realisasi anggaran</p>
   </div>
+  <?php if ($canAction('create', 'rka')): ?>
   <button type="button" class="btn btn-primary" onclick="openRkaModal()">
     <i class="bi bi-plus-circle"></i> Tambah RKA Sub-Kegiatan
   </button>
+  <?php endif; ?>
 </div>
 
 <div class="card">
@@ -93,16 +95,28 @@
             </td>
             <td class="text-right" style="font-weight:600; color:<?= $sisa < 0 ? 'var(--error)' : 'var(--text)' ?>;"><?= rupiah($sisa) ?></td>
             <td class="text-center">
+              <?php
+                $rkaCanEdit   = $canAction('edit', 'rka');
+                $rkaCanDelete = $canAction('delete', 'rka');
+              ?>
+              <?php if (! $rkaCanEdit && ! $rkaCanDelete): ?>
+                <span style="font-size:0.75rem; color:var(--text-3);">—</span>
+              <?php else: ?>
               <div style="display:inline-flex; gap:5px;">
+                <?php if ($rkaCanEdit): ?>
                 <button type="button" class="btn btn-sm btn-secondary"
                   onclick='openRkaModal(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="bi bi-pencil"></i>
                 </button>
+                <?php endif; ?>
+                <?php if ($rkaCanDelete): ?>
                 <form action="<?= site_url('rka/delete/' . $r['id']) ?>" method="post" onsubmit="return confirm('Hapus RKA Sub-Kegiatan ini?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                 </form>
+                <?php endif; ?>
               </div>
+              <?php endif; ?>
             </td>
           </tr>
           <?php endforeach; ?>

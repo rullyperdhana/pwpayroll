@@ -662,7 +662,9 @@
 
     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
       <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary">Batal</a>
+      <?php if ((! empty($p['id']) && $canAction('edit', 'pegawai')) || (empty($p['id']) && $canAction('create', 'pegawai'))): ?>
       <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Data Pegawai</button>
+      <?php endif; ?>
     </div>
   </div>
 

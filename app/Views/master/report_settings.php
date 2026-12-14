@@ -164,9 +164,11 @@
           </div>
         </div>
 
+        <?php if ($canAction('edit', 'report-settings')): ?>
         <div style="display:flex; justify-content:flex-end; margin-top:8px;">
           <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan Pengaturan Cetak</button>
         </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>

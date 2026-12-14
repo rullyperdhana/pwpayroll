@@ -9,6 +9,17 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.3] - 2026-12-14
+
+### 🔐 Sinkronisasi Tampilan Tombol Aksi dengan Matriks Hak Akses (RBAC UI Guards)
+- **Penyembunyian Tombol Otomatis Berdasarkan Hak Akses (`app/Views/**`)**:
+  - Membungkus seluruh tombol dan form aksi (`create`, `edit`, `delete`, `export`, `verify`, `mutasi`) di modul Kepegawaian (`pegawai/index.php`, `form.php`, `mutasi.php`, `laporan.php`), Penggajian (`payment/*`, `thr/*`, `gaji13/*`, `gaji_susulan/*`, `verifikasi_sp2d/index.php`), Master & Anggaran (`master/rka.php`, `pptk.php`, `report_settings.php`, `skpd.php`, `perencanaan_anggaran/index.php`), Eksekutif & Monitoring (`dashboard/index.php`, `monitoring/index.php`, `rekon_iwp/index.php`, `executive/index.php`), serta Administrasi (`users/index.php`, `settings/index.php`) menggunakan pengecekan `$canAction(...)` / `$canAccess(...)`.
+  - Pengguna (seperti `operator`, `koordinator`, `verifikator`, maupun akun dengan izin kustom) tidak akan lagi melihat tombol untuk aksi yang tidak diizinkan bagi perannya (misal tombol Hapus Pegawai, Tambah/Ubah/Hapus RKA bagi Operator, atau tombol Tambah/Hapus pada Verifikator).
+- **Penyelarasan Backend Export Laporan SDM (`app/Controllers/PegawaiController.php`)**:
+  - Menambahkan validasi `$this->can('export', 'laporan-pegawai')` pada `printLaporan()` dan `exportLaporanExcel()` agar konsisten dengan hak akses tombol ekspor pada tampilan.
+
+---
+
 ## [v2.33.2] - 2026-12-14
 
 ### 🛠️ Perbaikan Re-Aktivasi Pegawai BUP oleh Superadmin & Reset Dummy Verifikasi SP2D

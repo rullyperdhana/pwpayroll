@@ -160,9 +160,11 @@
     <?php if (! empty($canVerify)): ?>
       <a href="<?= site_url('monitoring') ?>" class="btn btn-secondary"><i class="bi bi-calendar2-check"></i> Matriks Kepatuhan</a>
     <?php endif; ?>
+    <?php if ($canAction('create', 'payment')): ?>
     <a href="<?= site_url('payment/create') ?>" class="btn btn-primary">
       <i class="bi bi-plus-circle"></i> Buat Pembayaran
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -323,9 +325,11 @@
       <a href="<?= $detailUrl ?>" class="btn btn-sm <?= $allSp2d ? 'btn-success' : ($isEmpty ? 'btn-secondary' : 'btn-primary') ?>" style="flex:1; justify-content:center;">
         <i class="bi bi-eye"></i> Lihat Detail
       </a>
+      <?php if ($canAction('create', 'payment')): ?>
       <a href="<?= $createUrl ?>" class="tl-btn-add" title="Buat Pembayaran Gaji Bulan <?= bulan_indo($m) ?>">
         <i class="bi bi-plus-lg"></i>
       </a>
+      <?php endif; ?>
     </div>
   </div>
   <?php endfor; ?>
@@ -400,6 +404,7 @@
                 <a href="<?= site_url('payment/detail/' . $p['id']) ?>" class="btn btn-sm btn-primary" title="Lihat Rincian & SP2D">
                   <i class="bi bi-eye"></i> Rincian
                 </a>
+                <?php if ($canAction('export', 'payment')): ?>
                 <a href="<?= site_url('payment/export-bank/' . $p['id']) ?>" class="btn btn-sm btn-success" title="Unduh File CMS Payroll Bank Kalsel">
                   <i class="bi bi-bank"></i> CMS
                 </a>
@@ -412,7 +417,8 @@
                 <a href="<?= site_url('payment/print-checklist/' . $p['id']) ?>" target="_blank" class="btn btn-sm btn-secondary" style="color:var(--success);" title="Cetak Ceklist Kelengkapan Berkas">
                   <i class="bi bi-check2-square"></i>
                 </a>
-                <?php if (($p['workflow_status'] ?? 'draft') !== 'sp2d'): ?>
+                <?php endif; ?>
+                <?php if (($p['workflow_status'] ?? 'draft') !== 'sp2d' && $canAction('delete', 'payment')): ?>
                 <form action="<?= site_url('payment/delete/' . $p['id']) ?>" method="post" onsubmit="return confirm('Hapus daftar pembayaran gaji bulan <?= bulan_indo((int) $p['month']) ?> ini?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>

@@ -157,12 +157,14 @@
     <a href="<?= site_url('skpd/export-excel') . (! empty($search) ? '?q=' . urlencode($search) : '') ?>" class="btn btn-success">
       <i class="bi bi-file-earmark-excel-fill"></i> Export Excel
     </a>
+    <?php if ($canAction('create', 'skpd')): ?>
     <button type="button" class="btn btn-secondary" onclick="openSkpdModal(null, 0, '')">
       <i class="bi bi-diagram-3"></i> Tambah Sub-Unit / UPTD
     </button>
     <button type="button" class="btn btn-primary" onclick="openSkpdModal(null, 1, '')">
       <i class="bi bi-plus-circle"></i> Tambah SKPD Induk
     </button>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -371,22 +373,37 @@
 
             <!-- Actions -->
             <td class="text-center">
+              <?php
+                $skpdCanCreate = $canAction('create', 'skpd');
+                $skpdCanEdit   = $canAction('edit', 'skpd');
+                $skpdCanDelete = $canAction('delete', 'skpd');
+              ?>
+              <?php if (! $skpdCanCreate && ! $skpdCanEdit && ! $skpdCanDelete): ?>
+                <span style="font-size:0.75rem; color:var(--text-3);">—</span>
+              <?php else: ?>
               <div style="display:inline-flex; gap:5px;">
+                <?php if ($skpdCanCreate): ?>
                 <button type="button" class="btn btn-sm btn-secondary"
                   title="Tambah Sub-Unit / UPTD / Biro di bawah <?= esc($parent['nama_skpd']) ?>"
                   onclick='openSkpdModal(null, 0, <?= json_encode($pPrefix, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="bi bi-node-plus"></i>
                 </button>
+                <?php endif; ?>
+                <?php if ($skpdCanEdit): ?>
                 <button type="button" class="btn btn-sm btn-secondary" title="Ubah SKPD Induk"
                   onclick='openSkpdModal(<?= json_encode($parentEditPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="bi bi-pencil"></i>
                 </button>
+                <?php endif; ?>
+                <?php if ($skpdCanDelete): ?>
                 <form action="<?= site_url('skpd/delete/' . $parentId) ?>" method="post"
                   onsubmit="return confirm('Hapus SKPD Induk <?= esc(addslashes($parent['nama_skpd'])) ?>?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger" title="Hapus SKPD"><i class="bi bi-trash"></i></button>
                 </form>
+                <?php endif; ?>
               </div>
+              <?php endif; ?>
             </td>
           </tr>
 
@@ -492,15 +509,22 @@
                       </button>
                     <?php endif; ?>
                   <?php endif; ?>
+                  <?php if ($canAction('edit', 'skpd')): ?>
                   <button type="button" class="btn btn-sm btn-secondary" title="Ubah Sub-Unit"
                     onclick='openSkpdModal(<?= json_encode($childEditPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                     <i class="bi bi-pencil"></i>
                   </button>
+                  <?php endif; ?>
+                  <?php if ($canAction('delete', 'skpd')): ?>
                   <form action="<?= site_url('skpd/delete/' . $childId) ?>" method="post"
                     onsubmit="return confirm('Hapus Sub-Unit <?= esc(addslashes($child['nama_skpd'])) ?>?');" style="margin:0;">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-sm btn-danger" title="Hapus Sub-Unit"><i class="bi bi-trash"></i></button>
                   </form>
+                  <?php endif; ?>
+                  <?php if (empty($isSuper) && ! $canAction('edit', 'skpd') && ! $canAction('delete', 'skpd')): ?>
+                    <span style="font-size:0.75rem; color:var(--text-3);">—</span>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>

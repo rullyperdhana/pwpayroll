@@ -20,6 +20,7 @@
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('payment') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Daftar Gaji</a>
+    <?php if ($canAction('export', 'payment')): ?>
     <a href="<?= site_url('payment/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Cetak Daftar Gaji
     </a>
@@ -41,6 +42,7 @@
     <a href="<?= site_url('payment/export/' . $header['id']) ?>" class="btn btn-secondary">
       <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -111,6 +113,7 @@
     </div>
   </div>
 
+  <?php $canWfPay = $isAdminBpkad ? $canAction('verify', 'payment') : ($canAction('verify', 'payment') || $canAction('create', 'payment')); ?>
   <form action="<?= site_url('payment/workflow/' . $header['id']) ?>" method="post">
     <?= csrf_field() ?>
 
@@ -135,9 +138,11 @@
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <?php if ($canWfPay): ?>
         <button type="submit" class="btn btn-primary">
           <i class="bi bi-check2-circle"></i> Simpan Status &amp; Data SP2D BPKAD
         </button>
+        <?php endif; ?>
       </div>
 
     <?php else: ?>
@@ -209,7 +214,7 @@
         </div>
       </div>
 
-      <?php if (! in_array($wf, ['verified', 'spm', 'sp2d'], true)): ?>
+      <?php if ($canWfPay && ! in_array($wf, ['verified', 'spm', 'sp2d'], true)): ?>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
           <small class="text-muted"><i class="bi bi-info-circle"></i> Pastikan seluruh data pegawai dan nominal telah sesuai. Setelah diverifikasi, status akan terkunci dan hanya Admin/Superadmin yang dapat membuka kembali.</small>
           <button type="submit" class="btn btn-success">
@@ -336,9 +341,11 @@
           <td class="text-right"><?= rupiah($d['potongan']) ?></td>
           <td class="text-right" style="font-weight:800; color:var(--success);"><?= rupiah($d['total_amount']) ?></td>
           <td class="text-center">
+            <?php if ($canAction('export', 'payment')): ?>
             <a href="<?= site_url('payment/print-slip/' . $header['id'] . '/' . $d['employee_id']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Slip Gaji Ber-QR Code">
               <i class="bi bi-qr-code"></i> Slip
             </a>
+            <?php else: ?>—<?php endif; ?>
           </td>
         </tr>
         <?php endforeach; ?>

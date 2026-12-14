@@ -24,9 +24,11 @@
       </select>
     </form>
 
+    <?php if ($canAction('export', 'executive-dashboard')): ?>
     <a href="<?= site_url('executive-dashboard/print?year=' . $year . (! empty($sumberDana) ? '&sumber_dana=' . urlencode($sumberDana) : '')) ?>" target="_blank" class="btn btn-outline-primary" style="font-weight:700;">
       <i class="bi bi-printer-fill"></i> Cetak Ringkasan Eksekutif A4
     </a>
+    <?php endif; ?>
   </div>
 </div>
 

@@ -12,6 +12,7 @@
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('gaji13') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <?php if ($canAction('export', 'gaji13')): ?>
     <a href="<?= site_url('gaji13/print-daftar/' . $header['id']) ?>" target="_blank" class="btn btn-primary">
       <i class="bi bi-printer"></i> Cetak Daftar Gaji Ke-13
     </a>
@@ -24,6 +25,7 @@
     <a href="<?= site_url('gaji13/export-bank/' . $header['id']) ?>" class="btn btn-success">
       <i class="bi bi-bank"></i> Export CMS Bank Kalsel
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -73,6 +75,7 @@
     <span style="font-size:0.75rem; color:var(--text-3);">Status: <?= workflow_badge($wf) ?></span>
   </div>
 
+  <?php $canWfG13 = $isAdminBpkad ? $canAction('verify', 'gaji13') : ($canAction('verify', 'gaji13') || $canAction('create', 'gaji13')); ?>
   <form action="<?= site_url('gaji13/workflow/' . $header['id']) ?>" method="post">
     <?= csrf_field() ?>
 
@@ -94,7 +97,9 @@
           <label class="form-label">Tanggal SP2D</label>
           <input type="date" name="tgl_sp2d" class="form-control" value="<?= esc($header['tgl_sp2d'] ?? '') ?>">
         </div>
+        <?php if ($canWfG13): ?>
         <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Simpan SP2D</button>
+        <?php endif; ?>
       </div>
 
     <?php else: ?>
@@ -143,7 +148,7 @@
           </div>
         </div>
 
-        <?php if (! in_array($wf, ['verified', 'spm', 'sp2d'], true)): ?>
+        <?php if ($canWfG13 && ! in_array($wf, ['verified', 'spm', 'sp2d'], true)): ?>
         <div style="align-self:flex-end;">
           <button type="submit" class="btn btn-success">
             <i class="bi bi-check2-circle"></i> Verifikasi Daftar (Sudah Benar)

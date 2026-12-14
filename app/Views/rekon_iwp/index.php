@@ -23,6 +23,7 @@
       Rekonsiliasi iuran <strong>BPJS Kesehatan</strong> (IWP 1% Pegawai + BPJS 4% Pemda) serta <strong>JKK <?= esc($jkkLbl) ?> &amp; JKM <?= esc($jkmLbl) ?></strong> (100% beban Pemda) dipisah per bulan pembayaran dan jenis gaji.
     </p>
   </div>
+  <?php if ($canAction('export', 'rekon-iwp')): ?>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <a href="<?= site_url('rekon-iwp/print?' . http_build_query($filter)) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-printer"></i> Cetak Rekon BPJS (A4)
@@ -37,6 +38,7 @@
       <i class="bi bi-diagram-3"></i> CSV per Jabatan
     </a>
   </div>
+  <?php endif; ?>
 </div>
 
 <!-- Info Regulasi & Referensi UMR Aktif -->

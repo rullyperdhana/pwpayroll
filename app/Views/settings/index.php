@@ -293,9 +293,11 @@ $curTab = $activeTab ?? 'policy';
         <button type="button" class="btn btn-secondary" onclick="switchSettingsTab('manual')">
             <i class="bi bi-book-half" style="color:var(--accent);"></i> Buka Buku Manual &amp; SOP
         </button>
+        <?php if ($canAction('export', 'settings')): ?>
         <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success">
             <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup (.sql)
         </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -612,11 +614,13 @@ $curTab = $activeTab ?? 'policy';
                         <div>&bull; Total Iuran 5% BPJS Kesehatan: <strong id="prev_bpjs5">Rp
                                 <?= number_format($minIwp1 + $minBpjs4, 0, ',', '.') ?></strong></div>
                     </div>
+                    <?php if ($canAction('edit', 'settings')): ?>
                     <button type="submit" formaction="<?= site_url('settings/sync-bpjs-iwp') ?>" class="btn btn-success"
                         style="width:100%; justify-content:center; font-weight:700;"
                         onclick="return confirm('Simpan nilai UMP/UMR terbaru dan sinkronkan ulang potongan IWP BPJS 1% seluruh pegawai aktif sekarang?');">
                         <i class="bi bi-arrow-repeat"></i> Simpan UMR &amp; Sinkronkan IWP Seluruh Pegawai Aktif
                     </button>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Pendaftaran Akun Operator SKPD -->
@@ -643,10 +647,12 @@ $curTab = $activeTab ?? 'policy';
                     </div>
                 </div>
 
+                <?php if ($canAction('edit', 'settings')): ?>
                 <button type="submit" class="btn btn-primary"
                     style="padding:11px 22px; font-size:0.95rem; font-weight:700; width:100%; justify-content:center;">
                     <i class="bi bi-check2-circle"></i> Simpan Kebijakan &amp; Parameter Gaji
                 </button>
+                <?php endif; ?>
             </div>
         </div>
     </form>
@@ -709,11 +715,13 @@ $curTab = $activeTab ?? 'policy';
                 </label>
             </div>
 
+            <?php if ($canAction('edit', 'settings')): ?>
             <div style="display:flex; gap:10px;">
                 <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 20px;">
                     <i class="bi bi-check2-circle"></i> Simpan Pengaturan Branding &amp; Halaman Login
                 </button>
             </div>
+            <?php endif; ?>
         </div>
 
         <!-- Kustomisasi Konten Halaman Login (Poin 5: Kartu Highlights & Papan Pengumuman BPKAD) -->
@@ -962,11 +970,13 @@ $curTab = $activeTab ?? 'policy';
                 </div>
             </div>
 
+            <?php if ($canAction('edit', 'settings')): ?>
             <div style="display:flex; justify-content:flex-end; margin-top:10px;">
                 <button type="submit" class="btn btn-primary" style="font-weight:700; padding:10px 22px;">
                     <i class="bi bi-check2-circle"></i> Simpan Konten &amp; Keamanan Login
                 </button>
             </div>
+            <?php endif; ?>
         </div>
     </form>
 </div>
@@ -1065,10 +1075,12 @@ $curTab = $activeTab ?? 'policy';
                         </div>
                     </div>
 
+                    <?php if ($canAction('edit', 'settings')): ?>
                     <button type="submit" class="btn btn-primary"
                         style="width:100%; font-weight:700; padding:10px 18px; justify-content:center;">
                         <i class="bi bi-check2-circle"></i> Simpan Konfigurasi WhatsApp Gateway
                     </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>
@@ -1094,10 +1106,12 @@ $curTab = $activeTab ?? 'policy';
                         <input type="text" name="test_phone" class="form-control"
                             placeholder="Contoh: 08123456789 atau 628123456789" required>
                     </div>
+                    <?php if ($canAction('edit', 'settings')): ?>
                     <button type="submit" class="btn"
                         style="background:#059669; color:#fff; font-weight:700; padding:10px 18px; width:100%; justify-content:center;">
                         <i class="bi bi-send-fill"></i> Kirim Pesan Tes WhatsApp Sekarang
                     </button>
+                    <?php endif; ?>
                 </form>
             </div>
         </div>
@@ -1695,10 +1709,12 @@ $curTab = $activeTab ?? 'policy';
                 <code>INSERT INTO</code>) dalam format berkas standar SQL (<code>.sql</code>). <strong>Sangat disarankan
                     mengunduh backup terlebih dahulu sebelum melakukan penghapusan data dummy di bawah.</strong>
             </p>
+            <?php if ($canAction('export', 'settings')): ?>
             <a href="<?= site_url('settings/backup-db') ?>" class="btn btn-success"
                 style="width:100%; justify-content:center; font-weight:700; padding:11px 18px;">
                 <i class="bi bi-cloud-arrow-down-fill"></i> Download Full Backup Database (.sql)
             </a>
+            <?php endif; ?>
 
             <?php if (!empty($isSuper)): ?>
                 <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
@@ -2211,11 +2227,24 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.33.2 -->
+            <!-- Versi 2.33.3 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.2</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.3</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Sinkronisasi Tampilan Tombol Aksi dengan Matriks Hak Akses (RBAC UI Guards)</strong>: Menyembunyikan seluruh tombol aksi (<em>Tambah, Ubah, Hapus, Mutasi, Ekspor/Cetak, Verifikasi SP2D, Simpan Pengaturan, Backup</em>) secara otomatis pada seluruh modul apabila peran atau kustomisasi hak akses pengguna tidak mengizinkannya (contoh: tombol Hapus pada Data Pegawai, tombol Tambah/Edit/Hapus RKA, atau tombol Tambah/Verifikasi pada Verifikator tidak akan muncul bagi pengguna tanpa izin).</li>
+                    <li><strong>Penyelarasan Backend Export Laporan SDM (<code>PegawaiController</code>)</strong>: Menambahkan pengecekan hak akses <code>export</code> pada rute cetak &amp; ekspor Excel Laporan SDM (<code>laporan-pegawai</code>) agar konsisten dengan visibilitas tombol di tampilan.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.33.2 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.2</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix BUP &amp; Reset</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">

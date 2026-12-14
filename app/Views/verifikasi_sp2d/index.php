@@ -363,12 +363,14 @@
         <i class="bi bi-plus-circle"></i> Input Satuan
       </button>
     <?php endif; ?>
+    <?php if ($canAction('export', 'verifikasi-sp2d')): ?>
     <a href="<?= site_url('verifikasi-sp2d/print' . $qsSuffix) ?>" target="_blank" class="btn btn-secondary">
       <i class="bi bi-printer"></i> Cetak Rekap A4
     </a>
     <a href="<?= site_url('verifikasi-sp2d/export' . $qsSuffix) ?>" class="btn btn-success">
       <i class="bi bi-file-earmark-spreadsheet"></i> Ekspor CSV
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -686,13 +688,14 @@ foreach ($skpdGroups as &$grpRef) {
 }
 unset($grpRef);
 
-$renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBaseline): void {
+$renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBaseline, $canAction): void {
     $r               = $it['row'];
     $stInfo          = $it['stInfo'];
     $isTppRow        = $it['isTppRow'];
     $hasRekapSpm     = $it['hasRekapSpm'];
     $modalPayload    = $it['modalPayload'];
     $baselinePayload = $it['baselinePayload'];
+    $payModKey       = $r['payment_type'] === 'thr' ? 'thr' : ($r['payment_type'] === 'gaji13' ? 'gaji13' : ($r['payment_type'] === 'gaji_susulan' ? 'gaji-susulan' : 'payment'));
 ?>
             <td>
               <div><span class="badge badge-info" style="font-size:0.7rem;"><?= esc($r['type_label']) ?></span></div>
@@ -789,9 +792,11 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
                   <a href="<?= esc($r['detail_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Lihat Detail Gaji">
                     <i class="bi bi-eye"></i>
                   </a>
+                  <?php if ($canAction('export', $payModKey)): ?>
                   <a href="<?= esc($r['print_daftar_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji">
                     <i class="bi bi-printer"></i>
                   </a>
+                  <?php endif; ?>
                 <?php elseif (! empty($isAdminBaseline) && $baselinePayload): ?>
                   <button type="button" class="btn btn-sm btn-secondary" title="Edit Nilai Dasar" onclick='openBaselineModal(<?= json_encode($baselinePayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                     <i class="bi bi-pencil-square"></i>
@@ -1206,13 +1211,17 @@ $renderDetailCols = static function (array $it) use ($canEditVerif, $isAdminBase
                       <i class="bi bi-clipboard2-check"></i> Ceklist &amp; Verifikasi
                     </button>
                   <?php endif; ?>
-                  <?php if (empty($r['is_external'])): ?>
+                  <?php if (empty($r['is_external'])):
+                    $mPayModKey = $r['payment_type'] === 'thr' ? 'thr' : ($r['payment_type'] === 'gaji13' ? 'gaji13' : ($r['payment_type'] === 'gaji_susulan' ? 'gaji-susulan' : 'payment'));
+                  ?>
                     <a href="<?= esc($r['detail_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Lihat Detail Gaji">
                       <i class="bi bi-eye"></i> Detail
                     </a>
+                    <?php if ($canAction('export', $mPayModKey)): ?>
                     <a href="<?= esc($r['print_daftar_url']) ?>" target="_blank" class="btn btn-sm btn-secondary" title="Cetak Daftar Gaji">
                       <i class="bi bi-printer"></i>
                     </a>
+                    <?php endif; ?>
                   <?php elseif (! empty($isAdminBaseline) && $baselinePayload): ?>
                     <button type="button" class="btn btn-sm btn-secondary" title="Edit Nilai Dasar" onclick='openBaselineModal(<?= json_encode($baselinePayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                       <i class="bi bi-pencil-square"></i> Edit

@@ -6,7 +6,7 @@
     <h1 class="page-title">Manajemen Pengguna &amp; Hak Akses Peran</h1>
     <p class="page-desc">Kelola akun pengguna, persetujuan operator SKPD, serta konfigurasi hak akses modul dan aksi per Peran (Role)</p>
   </div>
-  <?php if ($activeTab === 'users'): ?>
+  <?php if ($activeTab === 'users' && $canAction('create', 'users')): ?>
   <button type="button" class="btn btn-primary" onclick="document.getElementById('createUserModal').classList.add('show')">
     <i class="bi bi-person-plus"></i> Buat Pengguna Baru
   </button>
@@ -138,43 +138,49 @@
             <?php endif; ?>
           </td>
           <td class="text-center">
+            <?php
+              $usrCanEdit   = $canAction('edit', 'users');
+              $usrCanDelete = $canAction('delete', 'users');
+            ?>
             <div style="display:inline-flex; gap:5px; flex-wrap:wrap; justify-content:center;">
-              <?php if ($u['status'] !== 'approved'): ?>
-                <form action="<?= site_url('users/status/' . $u['id']) ?>" method="post" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="status" value="approved">
-                  <button type="submit" class="btn btn-sm btn-success" title="Setujui Akun"><i class="bi bi-check-lg"></i> Setujui</button>
-                </form>
-              <?php endif; ?>
+              <?php if ($usrCanEdit): ?>
+                <?php if ($u['status'] !== 'approved'): ?>
+                  <form action="<?= site_url('users/status/' . $u['id']) ?>" method="post" style="margin:0;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="status" value="approved">
+                    <button type="submit" class="btn btn-sm btn-success" title="Setujui Akun"><i class="bi bi-check-lg"></i> Setujui</button>
+                  </form>
+                <?php endif; ?>
 
-              <?php if ($u['status'] === 'pending'): ?>
-                <form action="<?= site_url('users/status/' . $u['id']) ?>" method="post" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="status" value="rejected">
-                  <button type="submit" class="btn btn-sm btn-danger" title="Tolak"><i class="bi bi-x-lg"></i></button>
-                </form>
-              <?php endif; ?>
+                <?php if ($u['status'] === 'pending'): ?>
+                  <form action="<?= site_url('users/status/' . $u['id']) ?>" method="post" style="margin:0;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="status" value="rejected">
+                    <button type="submit" class="btn btn-sm btn-danger" title="Tolak"><i class="bi bi-x-lg"></i></button>
+                  </form>
+                <?php endif; ?>
 
-              <!-- Edit Pengguna -->
-              <button type="button" class="btn btn-sm btn-secondary" title="Edit Pengguna &amp; Peran"
-                onclick="openEditUserModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['email'], 'js') ?>', '<?= esc($u['role'], 'js') ?>', '<?= esc($u['institution'] ?? '', 'js') ?>', '<?= esc($u['verifikator_skpd_ids'] ?? '', 'js') ?>')">
-                <i class="bi bi-pencil-square"></i>
-              </button>
+                <!-- Edit Pengguna -->
+                <button type="button" class="btn btn-sm btn-secondary" title="Edit Pengguna &amp; Peran"
+                  onclick="openEditUserModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['email'], 'js') ?>', '<?= esc($u['role'], 'js') ?>', '<?= esc($u['institution'] ?? '', 'js') ?>', '<?= esc($u['verifikator_skpd_ids'] ?? '', 'js') ?>')">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
 
-              <!-- Tombol Atur Hak Akses User -->
-              <?php if ($u['role'] !== 'superadmin'): ?>
-                <button type="button" class="btn btn-sm btn-info" title="Atur Hak Akses Spesifik Pengguna Ini"
-                  onclick="openUserPermModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['role'], 'js') ?>')">
-                  <i class="bi bi-sliders"></i> Hak Akses
+                <!-- Tombol Atur Hak Akses User -->
+                <?php if ($u['role'] !== 'superadmin'): ?>
+                  <button type="button" class="btn btn-sm btn-info" title="Atur Hak Akses Spesifik Pengguna Ini"
+                    onclick="openUserPermModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>', '<?= esc($u['role'], 'js') ?>')">
+                    <i class="bi bi-sliders"></i> Hak Akses
+                  </button>
+                <?php endif; ?>
+
+                <button type="button" class="btn btn-sm btn-secondary" title="Reset Kata Sandi"
+                  onclick="openResetModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>')">
+                  <i class="bi bi-key"></i>
                 </button>
               <?php endif; ?>
 
-              <button type="button" class="btn btn-sm btn-secondary" title="Reset Kata Sandi"
-                onclick="openResetModal(<?= (int) $u['id'] ?>, '<?= esc($u['username'], 'js') ?>')">
-                <i class="bi bi-key"></i>
-              </button>
-
-              <?php if ((int) $u['id'] !== (int) ($currentUser['id'] ?? 0)): ?>
+              <?php if ($usrCanDelete && (int) $u['id'] !== (int) ($currentUser['id'] ?? 0)): ?>
                 <form action="<?= site_url('users/delete/' . $u['id']) ?>" method="post" onsubmit="return confirm('Hapus akun <?= esc($u['username'], 'js') ?>?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>

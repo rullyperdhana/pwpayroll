@@ -35,24 +35,30 @@
     </p>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if ($canAccess('laporan-pegawai')): ?>
     <a href="<?= site_url('pegawai/laporan') ?>" class="btn btn-outline-primary" style="font-weight:700;">
       <i class="bi bi-bar-chart-line-fill"></i> Dashboard &amp; Laporan SDM
     </a>
+    <?php endif; ?>
+    <?php if ($canAccess('mutasi')): ?>
     <a href="<?= site_url('mutasi') ?>" class="btn btn-secondary">
       <i class="bi bi-arrow-left-right"></i> Riwayat Mutasi & BUP
     </a>
+    <?php endif; ?>
+    <?php if ($canAction('edit', 'pegawai')): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('recalcTaxModal').classList.add('show')">
       <i class="bi bi-calculator"></i> Hitung Pajak TER Massal
     </button>
     <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('rekeningExcelModal').classList.add('show')">
       <i class="bi bi-bank2"></i> Update Rekening (Excel)
     </button>
-    <?php if ($isSuper || $isKoordinator): ?>
+    <?php endif; ?>
+    <?php if (($isSuper || $isKoordinator) && $canAction('edit', 'pegawai')): ?>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkSumberDanaModal').classList.add('show')">
       <i class="bi bi-wallet2"></i> Ubah Sumber Dana Massal
     </button>
     <?php endif; ?>
-    <?php if ($isSuper || ($currentUser['role'] ?? '') === 'admin'): ?>
+    <?php if (($isSuper || ($currentUser['role'] ?? '') === 'admin') && $canAction('edit', 'pegawai')): ?>
     <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('nikImportModal').classList.add('show')">
       <i class="bi bi-person-badge"></i> Update NIK &amp; NPWP (.csv/.xlsx)
     </button>
@@ -65,12 +71,16 @@
       <i class="bi bi-file-earmark-arrow-up"></i> Import Excel (.xlsx)
     </button>
     <?php endif; ?>
+    <?php if ($canAction('export', 'pegawai')): ?>
     <a href="<?= site_url('pegawai/export') . ($exportQuery ? '?' . $exportQuery : '') ?>" class="btn btn-success">
       <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
+    <?php endif; ?>
+    <?php if ($canAction('create', 'pegawai')): ?>
     <a href="<?= site_url('pegawai/create') ?>" class="btn btn-primary">
       <i class="bi bi-person-plus"></i> Tambah Pegawai
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -96,9 +106,11 @@
               <i class="bi bi-funnel-fill"></i> Tampilkan Belum Ada NIK (<?= number_format($nikKosong, 0, ',', '.') ?>)
             </a>
           <?php endif; ?>
+          <?php if ($canAction('export', 'pegawai')): ?>
           <a href="<?= site_url('pegawai/export?' . $qsNikKosong) ?>" class="btn btn-sm btn-success">
             <i class="bi bi-file-earmark-excel"></i> Export Belum Ada NIK
           </a>
+          <?php endif; ?>
         </div>
       </div>
     <?php else: ?>
@@ -308,10 +320,17 @@
             </td>
             <td class="text-right" style="font-weight:700; color:var(--success);"><?= rupiah($net) ?></td>
             <td class="text-center">
+              <?php
+                $rowCanMutasi = $canAction('create', 'mutasi') || $canAction('edit', 'pegawai');
+                $rowCanEdit   = $canAction('edit', 'pegawai');
+                $rowCanDelete = $canAction('delete', 'pegawai');
+              ?>
               <?php if ($stAkt === 'Pensiun/BUP' && ! $isSuper): ?>
                 <span class="badge" style="background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; font-size:0.72rem; padding:4px 8px;" title="Data pegawai berstatus Pensiun/BUP terkunci. Hanya Admin / Superadmin yang dapat mengubah.">
                   <i class="bi bi-lock-fill"></i> Terkunci (Pensiun)
                 </span>
+              <?php elseif (! $isSuper && ! $rowCanMutasi && ! $rowCanEdit && ! $rowCanDelete): ?>
+                <span style="font-size:0.75rem; color:var(--text-3);" title="Mode baca saja">—</span>
               <?php else: ?>
               <div style="display:inline-flex; gap:5px;">
                 <?php if ($isSuper): ?>
@@ -320,17 +339,23 @@
                     <i class="bi bi-person-vcard"></i>
                   </button>
                 <?php endif; ?>
-                <button type="button" class="btn btn-sm btn-secondary" title="Mutasi SKPD / Ubah Status Keaktifan"
-                  onclick='openMutasiModal(<?= json_encode($mutPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                  <i class="bi bi-arrow-left-right"></i>
-                </button>
-                <a href="<?= site_url('pegawai/edit/' . $p['id']) ?>" class="btn btn-sm btn-secondary" title="Ubah Data & Rekening">
-                  <i class="bi bi-pencil"></i>
-                </a>
-                <form action="<?= site_url('pegawai/delete/' . $p['id']) ?>" method="post" onsubmit="return confirm('Hapus pegawai <?= esc($p['nama'], 'js') ?>?');" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>
-                </form>
+                <?php if ($rowCanMutasi): ?>
+                  <button type="button" class="btn btn-sm btn-secondary" title="Mutasi SKPD / Ubah Status Keaktifan"
+                    onclick='openMutasiModal(<?= json_encode($mutPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                    <i class="bi bi-arrow-left-right"></i>
+                  </button>
+                <?php endif; ?>
+                <?php if ($rowCanEdit): ?>
+                  <a href="<?= site_url('pegawai/edit/' . $p['id']) ?>" class="btn btn-sm btn-secondary" title="Ubah Data & Rekening">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                <?php endif; ?>
+                <?php if ($rowCanDelete): ?>
+                  <form action="<?= site_url('pegawai/delete/' . $p['id']) ?>" method="post" onsubmit="return confirm('Hapus pegawai <?= esc($p['nama'], 'js') ?>?');" style="margin:0;">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                  </form>
+                <?php endif; ?>
               </div>
               <?php endif; ?>
             </td>

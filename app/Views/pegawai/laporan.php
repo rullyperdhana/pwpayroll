@@ -57,15 +57,19 @@
       </select>
     </form>
 
+    <?php if ($canAction('export', 'laporan-pegawai')): ?>
     <a href="<?= site_url('pegawai/laporan/print' . $filterParam) ?>" target="_blank" class="btn btn-outline-primary" style="font-weight:700;">
       <i class="bi bi-printer-fill"></i> Cetak Profil SDM A4
     </a>
     <a href="<?= site_url('pegawai/laporan/export-excel' . $filterParam) ?>" class="btn btn-success" style="font-weight:700;">
       <i class="bi bi-file-earmark-excel-fill"></i> Ekspor Excel (.xls)
     </a>
+    <?php endif; ?>
+    <?php if ($canAccess('pegawai')): ?>
     <a href="<?= site_url('pegawai') ?>" class="btn btn-secondary">
       <i class="bi bi-person-lines-fill"></i> Master Pegawai
     </a>
+    <?php endif; ?>
   </div>
 </div>
 

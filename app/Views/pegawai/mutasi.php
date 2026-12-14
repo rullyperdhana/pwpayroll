@@ -48,6 +48,7 @@
           <td style="font-weight:700; color:var(--error);"><?= tgl_indo($bw['tgl_bup']) ?></td>
           <td class="text-right"><?= rupiah($bw['gapok']) ?></td>
           <td class="text-center">
+            <?php if ($canAction('create', 'mutasi') || $canAction('edit', 'pegawai')): ?>
             <?php
               $bwPayload = [
                   'id'           => (int) $bw['id'],
@@ -63,6 +64,9 @@
             <button type="button" class="btn btn-sm btn-warning" onclick='openMutasiModal(<?= json_encode($bwPayload, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' style="display:inline-flex; align-items:center; gap:4px;">
               <i class="bi bi-file-earmark-arrow-up-fill"></i> Tetapkan Pensiun &amp; SK
             </button>
+            <?php else: ?>
+            <span style="font-size:0.75rem; color:var(--text-3);">—</span>
+            <?php endif; ?>
           </td>
         </tr>
         <?php endforeach; ?>

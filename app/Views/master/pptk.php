@@ -6,9 +6,11 @@
     <h1 class="page-title">Master Pejabat PPTK (TA <?= (int) $activeYear ?>)</h1>
     <p class="page-desc">Daftar Pejabat Pelaksana Teknis Kegiatan pengampu anggaran gaji PPPK Paruh Waktu</p>
   </div>
+  <?php if ($canAction('create', 'pptk')): ?>
   <button type="button" class="btn btn-primary" onclick="openPptkModal()">
     <i class="bi bi-person-plus"></i> Tambah Pejabat PPTK
   </button>
+  <?php endif; ?>
 </div>
 
 <div class="card">
@@ -69,16 +71,28 @@
             <td style="font-weight:600;"><?= esc($row['nama_skpd']) ?></td>
             <td class="text-center"><span class="badge badge-info"><?= (int) $row['tahun'] ?></span></td>
             <td class="text-center">
+              <?php
+                $pptkCanEdit   = $canAction('edit', 'pptk');
+                $pptkCanDelete = $canAction('delete', 'pptk');
+              ?>
+              <?php if (! $pptkCanEdit && ! $pptkCanDelete): ?>
+                <span style="font-size:0.75rem; color:var(--text-3);">—</span>
+              <?php else: ?>
               <div style="display:inline-flex; gap:5px;">
+                <?php if ($pptkCanEdit): ?>
                 <button type="button" class="btn btn-sm btn-secondary"
                   onclick='openPptkModal(<?= json_encode($row, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                   <i class="bi bi-pencil"></i>
                 </button>
+                <?php endif; ?>
+                <?php if ($pptkCanDelete): ?>
                 <form action="<?= site_url('pptk/delete/' . $row['id']) ?>" method="post" onsubmit="return confirm('Hapus pejabat PPTK ini?');" style="margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                 </form>
+                <?php endif; ?>
               </div>
+              <?php endif; ?>
             </td>
           </tr>
           <?php endforeach; ?>

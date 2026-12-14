@@ -793,10 +793,12 @@ function openMutasiModal(p) {
   document.getElementById('mut_ke_skpd').value = p.idskpd || '';
   document.getElementById('mut_jenis').value = 'Perubahan Status';
   
-  if (p.status_aktif === 'Pensiun/BUP') {
-    document.getElementById('mut_status').value = 'Pensiun/BUP';
+  var mutStatusEl = document.getElementById('mut_status');
+  var hasAktifOpt = !!mutStatusEl.querySelector('option[value="Aktif"]');
+  if (p.status_aktif && p.status_aktif !== 'Aktif' && hasAktifOpt) {
+    mutStatusEl.value = 'Aktif';
   } else {
-    document.getElementById('mut_status').value = 'Pensiun/BUP';
+    mutStatusEl.value = 'Pensiun/BUP';
   }
 
   document.getElementById('mut_no_sk_pensiun').value = p.no_sk_pensiun || '';

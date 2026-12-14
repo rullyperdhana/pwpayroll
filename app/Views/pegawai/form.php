@@ -957,7 +957,7 @@
             <option value="Mengundurkan Diri">Mengundurkan Diri / Putus Kontrak</option>
             <option value="Nonaktif">Nonaktif Sementara</option>
             <?php if (($currentUser['role'] ?? '') === 'superadmin'): ?>
-              <option value="Aktif">Aktif Kembali (Khusus Superadmin)</option>
+              <option value="Aktif" <?= (($p['status_aktif'] ?? 'Aktif') !== 'Aktif') ? 'selected' : '' ?>>Aktif Kembali (Khusus Superadmin)</option>
             <?php endif; ?>
           </select>
         </div>

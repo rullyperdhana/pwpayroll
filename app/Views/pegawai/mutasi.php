@@ -324,7 +324,13 @@ function openMutasiModal(p) {
   document.getElementById('mut_info').textContent = 'SKPD: ' + (p.nama_skpd || '-') + ' · Status: ' + (p.status_aktif || 'Aktif');
   document.getElementById('mut_ke_skpd').value = p.idskpd || '';
   document.getElementById('mut_jenis').value = 'Perubahan Status';
-  document.getElementById('mut_status').value = 'Pensiun/BUP';
+  var mutStatusEl = document.getElementById('mut_status');
+  var hasAktifOpt = !!mutStatusEl.querySelector('option[value="Aktif"]');
+  if (p.status_aktif && p.status_aktif !== 'Aktif' && hasAktifOpt) {
+    mutStatusEl.value = 'Aktif';
+  } else {
+    mutStatusEl.value = 'Pensiun/BUP';
+  }
 
   document.getElementById('mut_no_sk_pensiun').value = p.no_sk_pensiun || '';
   document.getElementById('mut_tgl_sk_pensiun').value = p.tgl_sk_pensiun || '';

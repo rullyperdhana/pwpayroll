@@ -23,6 +23,7 @@ abstract class BaseController extends Controller
     protected bool $isKoordinator = false;
     protected bool $canVerify = false;
     protected ?int $userSkpdId = null;
+    protected array $currentUser = [];
 
     /** @var list<int>|null null means unrestricted (superadmin/admin), array of IDs for koordinator/operator */
     protected ?array $allowedSkpdIds = null;
@@ -53,6 +54,16 @@ abstract class BaseController extends Controller
 
         $inst = $this->session->get('institution');
         $this->userSkpdId = (! empty($inst) && is_numeric($inst)) ? (int) $inst : null;
+        $this->currentUser = [
+            'id'            => (int) $this->session->get('user_id'),
+            'username'      => $this->session->get('username'),
+            'nama_lengkap'  => $this->session->get('username'),
+            'email'         => $this->session->get('email'),
+            'role'          => $role,
+            'institution'   => $this->userSkpdId,
+            'nama_skpd'     => $this->session->get('nama_skpd'),
+            'profile_photo' => $this->session->get('profile_photo'),
+        ];
 
         if ($this->session->get('logged_in')) {
             if ($this->isSuper) {

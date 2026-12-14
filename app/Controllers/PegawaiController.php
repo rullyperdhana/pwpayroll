@@ -205,7 +205,7 @@ class PegawaiController extends BaseController
             }
         }
         $statusAktif      = trim((string) ($this->request->getPost('status_aktif') ?: 'Aktif'));
-        $isSuperadminOnly = (($this->currentUser['role'] ?? '') === 'superadmin');
+        $isSuperadminOnly = ((string) $this->session->get('role') === 'superadmin') || (($this->currentUser['role'] ?? '') === 'superadmin');
 
         // Keamanan Status Keaktifan: Hanya Superadmin yang berwenang mengaktifkan kembali pegawai non-Aktif
         if ($existing && ($existing['status_aktif'] ?? 'Aktif') !== 'Aktif' && $statusAktif === 'Aktif' && ! $isSuperadminOnly) {
@@ -380,12 +380,12 @@ class PegawaiController extends BaseController
             'no_bpjs'       => trim((string) $this->request->getPost('no_bpjs')) ?: null,
             'no_hp'         => trim((string) $this->request->getPost('no_hp')) ?: null,
             'status_ptkp'   => trim((string) ($this->request->getPost('status_ptkp') ?: 'TK/0')),
-            'status_aktif'  => $statusAktif,
-            'sumber_dana'   => $sumberDana,
-            'tgl_nonaktif'  => $tglNonaktif,
-            'no_sk_pensiun' => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($existing['no_sk_pensiun'] ?? null),
-            'tgl_sk_pensiun'=> $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($existing['tgl_sk_pensiun'] ?? null),
-            'tmt_pensiun'   => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($existing['tmt_pensiun'] ?? null),
+            'status_aktif'    => $statusAktif,
+            'sumber_dana'     => $sumberDana,
+            'tgl_nonaktif'    => $tglNonaktif,
+            'no_sk_pensiun'   => $statusAktif === 'Pensiun/BUP' ? $noSkPensiun : ($statusAktif === 'Aktif' ? null : ($existing['no_sk_pensiun'] ?? null)),
+            'tgl_sk_pensiun'  => $statusAktif === 'Pensiun/BUP' ? $tglSkPensiun : ($statusAktif === 'Aktif' ? null : ($existing['tgl_sk_pensiun'] ?? null)),
+            'tmt_pensiun'     => $statusAktif === 'Pensiun/BUP' ? ($tmtPensiun ?: $tglNonaktif) : ($statusAktif === 'Aktif' ? null : ($existing['tmt_pensiun'] ?? null)),
             'ref_gaji_id'   => $refGajiId > 0 ? $refGajiId : null,
             'metode_gaji'   => 'standar',
             'no_sk_gaji'    => null,
@@ -745,7 +745,7 @@ class PegawaiController extends BaseController
 
         $dariSkpdId       = (int) $peg['idskpd'];
         $statusSebelum    = (string) ($peg['status_aktif'] ?? 'Aktif');
-        $isSuperadminOnly = (($this->currentUser['role'] ?? '') === 'superadmin');
+        $isSuperadminOnly = ((string) $this->session->get('role') === 'superadmin') || (($this->currentUser['role'] ?? '') === 'superadmin');
         $skpdModel        = new SkpdModel();
 
         // Kunci Pegawai Pensiun/BUP: Operator/Koordinator tidak dapat mengubah data/status pegawai yang sudah Pensiun/BUP
@@ -816,6 +816,11 @@ class PegawaiController extends BaseController
                 if ($fileSkName) {
                     $updateData['file_sk_pensiun'] = $fileSkName;
                 }
+            } elseif ($statusBaru === 'Aktif') {
+                $updateData['no_sk_pensiun']   = null;
+                $updateData['tgl_sk_pensiun']  = null;
+                $updateData['tmt_pensiun']     = null;
+                $updateData['file_sk_pensiun'] = null;
             }
         }
 

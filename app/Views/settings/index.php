@@ -1809,7 +1809,31 @@ $curTab = $activeTab ?? 'policy';
                                 (<?= (int) ($cs['payroll_transactions']['payment'] ?? 0) ?>), THR
                                 (<?= (int) ($cs['payroll_transactions']['thr'] ?? 0) ?>), Gaji Ke-13
                                 (<?= (int) ($cs['payroll_transactions']['gaji13'] ?? 0) ?>), Gaji Susulan
-                                (<?= (int) ($cs['payroll_transactions']['susulan'] ?? 0) ?>), dan Log WA.
+                                (<?= (int) ($cs['payroll_transactions']['susulan'] ?? 0) ?>), Log WA, serta ceklist SP2D PPPK-PW terkait.
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- Kategori 1b: Verifikasi & Ceklist Berkas SP2D (/verifikasi-sp2d) -->
+                    <label
+                        style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+                        <input type="checkbox" name="categories[]" value="verifikasi_sp2d" class="chk-cleaner"
+                            style="margin-top:3px; transform:scale(1.15);">
+                        <div style="flex:1;">
+                            <div
+                                style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                                <strong style="font-size:0.9rem; color:var(--text);">Verifikasi &amp; Ceklist Berkas SP2D
+                                    (<code>/verifikasi-sp2d</code>)</strong>
+                                <span class="badge badge-info" style="font-size:0.72rem;">
+                                    <?= number_format((int) ($cs['verifikasi_sp2d']['total'] ?? 0), 0, ',', '.') ?>
+                                    Rekord
+                                </span>
+                            </div>
+                            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+                                Menghapus seluruh hasil Ceklist Verifikator &amp; Rekap SPM PPPK-PW
+                                (<?= (int) ($cs['verifikasi_sp2d']['pppk_pw'] ?? 0) ?>) serta Upload Nilai Dasar eksternal
+                                PNS, PPPK Penuh, KD/WKD &amp; TPP
+                                (<?= (int) ($cs['verifikasi_sp2d']['external'] ?? 0) ?>).
                             </div>
                         </div>
                     </label>
@@ -1900,8 +1924,7 @@ $curTab = $activeTab ?? 'policy';
                             </div>
                             <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
                                 Menghapus akun pengguna dummy berstatus Operator &amp; Koordinator SKPD. <strong>Akun
-                                    Superadmin &amp;
-                                    Admin tetap aman dipertahankan.</strong>
+                                    Superadmin, Admin &amp; Verifikator BPKAD tetap aman dipertahankan.</strong>
                             </div>
                         </div>
                     </label>
@@ -2188,11 +2211,24 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.33.1 -->
+            <!-- Versi 2.33.2 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.1</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.2</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Perbaikan Aktifkan Kembali Pegawai BUP oleh Superadmin</strong>: Memperbaiki inisialisasi <code>$this->currentUser</code> pada <code>BaseController</code> sehingga Superadmin dapat mengubah kembali status pegawai <code>Pensiun/BUP</code> menjadi <code>Aktif</code> (sekaligus membersihkan atribut SK/TMT pensiun lama).</li>
+                    <li><strong>Pembersihan Data Dummy Verifikasi SP2D (<code>/verifikasi-sp2d</code>)</strong>: Menambahkan kategori <strong>Verifikasi &amp; Ceklist Berkas SP2D</strong> pada menu Pembersihan &amp; Reset Data Uji Coba / Dummy (<code>/settings?tab=system</code>) serta melindungi akun Verifikator BPKAD dari penghapusan akun operator dummy.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.33.1 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.1</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">Fix CSRF</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
@@ -3308,9 +3344,9 @@ $curTab = $activeTab ?? 'policy';
         var chkFiles = document.getElementById('chk_clean_files');
         boxes.forEach(function (cb) {
             if (mode === 'transactions') {
-                cb.checked = (cb.value === 'payroll_transactions');
+                cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'verifikasi_sp2d');
             } else if (mode === 'employees') {
-                cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'employees_data');
+                cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'verifikasi_sp2d' || cb.value === 'employees_data');
             } else if (mode === 'full') {
                 cb.checked = true;
             }

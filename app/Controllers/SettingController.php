@@ -611,10 +611,17 @@ class SettingController extends BaseController
         if ($db->tableExists('users')) {
             $portalUsers = (int) $db->table('users')->like('username', 'portal:', 'after')->countAllResults();
             $opUsers     = (int) $db->table('users')
-                ->whereNotIn('role', ['superadmin', 'admin'])
+                ->whereNotIn('role', ['superadmin', 'admin', 'verifikator'])
                 ->notLike('username', 'portal:', 'after')
                 ->countAllResults();
         }
+
+        $verifTotal    = $cnt('tb_verifikasi_sp2d');
+        $verifExternal = 0;
+        if ($db->tableExists('tb_verifikasi_sp2d') && $db->fieldExists('kategori', 'tb_verifikasi_sp2d')) {
+            $verifExternal = (int) $db->table('tb_verifikasi_sp2d')->where('kategori !=', 'pppk_pw')->countAllResults();
+        }
+        $verifPppkPw = max(0, $verifTotal - $verifExternal);
 
         return [
             'payroll_transactions' => [
@@ -629,6 +636,11 @@ class SettingController extends BaseController
                 'wa_logs'      => $cnt('wa_notification_logs'),
                 'total'        => $cnt('tb_payment') + $cnt('tb_thr') + $cnt('tb_gaji13') + $cnt('tb_gaji_susulan'),
                 'total_detail' => $cnt('tb_payment_detail') + $cnt('tb_thr_detail') + $cnt('tb_gaji13_detail') + $cnt('tb_gaji_susulan_detail'),
+            ],
+            'verifikasi_sp2d' => [
+                'total'    => $verifTotal,
+                'pppk_pw'  => $verifPppkPw,
+                'external' => $verifExternal,
             ],
             'budget_planning' => [
                 'perencanaan' => $cnt('tb_perencanaan_anggaran'),
@@ -724,7 +736,23 @@ class SettingController extends BaseController
                     'tb_gaji_susulan',
                     'wa_notification_logs',
                 ]);
+                // Bersihkan juga baris ceklist SP2D PPPK-PW yang terkait ke daftar gaji yang dihapus
+                if ($db->tableExists('tb_verifikasi_sp2d') && ! in_array('verifikasi_sp2d', $categories, true)) {
+                    if ($db->fieldExists('kategori', 'tb_verifikasi_sp2d')) {
+                        $db->table('tb_verifikasi_sp2d')->where('kategori', 'pppk_pw')->delete();
+                    } else {
+                        $db->table('tb_verifikasi_sp2d')->where('payment_id >', 0)->delete();
+                    }
+                }
                 $cleanedList[] = 'Transaksi Penggajian (Gaji Bulanan, THR, Gaji-13, Susulan & Log WA)';
+            }
+
+            // 1b. Verifikasi & Ceklist Berkas SP2D (Termasuk Nilai Dasar PNS, PPPK, KD/WKD & TPP)
+            if (in_array('verifikasi_sp2d', $categories, true)) {
+                $truncateSafe([
+                    'tb_verifikasi_sp2d',
+                ]);
+                $cleanedList[] = 'Verifikasi & Ceklist Berkas SP2D (PPPK-PW, Nilai Dasar PNS/PPPK/KD-WKD/TPP & Rekap SPM)';
             }
 
             // 2. Perencanaan Anggaran & Pagu RKA
@@ -767,7 +795,7 @@ class SettingController extends BaseController
                 $currentUserId = (int) $this->session->get('user_id');
                 $opRows = $db->table('users')
                     ->select('id')
-                    ->whereNotIn('role', ['superadmin', 'admin'])
+                    ->whereNotIn('role', ['superadmin', 'admin', 'verifikator'])
                     ->notLike('username', 'portal:', 'after')
                     ->where('id !=', $currentUserId)
                     ->get()

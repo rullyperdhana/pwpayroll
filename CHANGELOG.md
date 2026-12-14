@@ -9,6 +9,18 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.2] - 2026-12-14
+
+### 🛠️ Perbaikan Re-Aktivasi Pegawai BUP oleh Superadmin & Reset Dummy Verifikasi SP2D
+- **Re-Aktivasi Pegawai `Pensiun/BUP` → `Aktif` oleh Superadmin (`BaseController.php`, `PegawaiController.php`, `pegawai/index.php`, `mutasi.php`, `form.php`)**:
+  - Memperbaiki properti `$this->currentUser` yang belum diinisialisasi pada `BaseController` sehingga pengecekan role `superadmin` pada `processMutasi()` dan `save()` kini berjalan akurat.
+  - Saat Superadmin mengaktifkan kembali pegawai `Pensiun/BUP` ke `Aktif`, atribut `tgl_nonaktif`, `no_sk_pensiun`, `tgl_sk_pensiun`, `tmt_pensiun`, dan `file_sk_pensiun` pada profil aktif otomatis dibersihkan (riwayat tetap tersimpan di `riwayat_mutasi_pegawai`), serta opsi **Aktif Kembali** otomatis terpilih saat modal dibuka pada pegawai non-aktif.
+- **Pembersihan & Reset Data Uji Coba `/verifikasi-sp2d` (`SettingController.php`, `settings/index.php`)**:
+  - Menambahkan kategori **Verifikasi & Ceklist Berkas SP2D (`/verifikasi-sp2d`)** pada menu *Pembersihan & Reset Data Uji Coba / Dummy* (`/settings?tab=system`) untuk mengosongkan `tb_verifikasi_sp2d` (ceklist PPPK-PW & nilai dasar eksternal PNS/PPPK/KD-WKD/TPP), terintegrasi dengan tombol preset transaksi/penuh.
+  - Melindungi akun berperan `verifikator` agar tidak ikut terhapus saat membersihkan akun operator SKPD dummy.
+
+---
+
 ## [v2.33.1] - 2026-12-14
 
 ### 🛡️ Perbaikan Validasi CSRF & Payload Penentuan SKPD Verifikator (`The action you requested is not allowed`)

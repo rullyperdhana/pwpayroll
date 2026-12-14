@@ -656,6 +656,9 @@ class SettingController extends BaseController
                 'portal_user' => $portalUsers,
                 'total'       => $cnt('pegawai_pw'),
             ],
+            'mutasi_logs' => [
+                'total' => $cnt('riwayat_mutasi_pegawai'),
+            ],
             'signatories_settings' => [
                 'pptk'   => $cnt('pptk_settings'),
                 'report' => $cnt('report_settings'),
@@ -779,6 +782,14 @@ class SettingController extends BaseController
                     $db->table('users')->like('username', 'portal:', 'after')->delete();
                 }
                 $cleanedList[] = 'Master Data Pegawai, Riwayat Mutasi, Koreksi NIP, Rekening & Akun Portal Pegawai';
+            }
+
+            // 3b. Log Riwayat Mutasi & Perubahan Status Pegawai (Tanpa Menghapus Master Pegawai)
+            if (in_array('mutasi_logs', $categories, true) && ! in_array('employees_data', $categories, true)) {
+                $truncateSafe([
+                    'riwayat_mutasi_pegawai',
+                ]);
+                $cleanedList[] = 'Log Riwayat Mutasi & Perubahan Status Pegawai (Master Pegawai Tetap Utuh)';
             }
 
             // 4. Pejabat Penandatangan & PPTK

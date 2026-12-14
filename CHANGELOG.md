@@ -9,6 +9,15 @@ Format penomoran versi mengacu pada prinsip **[Semantic Versioning 2.0.0](https:
 
 ---
 
+## [v2.33.4] - 2026-12-14
+
+### 🧹 Kategori Pembersihan Log Riwayat Mutasi Terpisah (`/settings?tab=system`)
+- **Pembersihan Log Mutasi Tanpa Menghapus Master Pegawai (`SettingController.php`, `settings/index.php`)**:
+  - Menambahkan kategori terpisah **Log Riwayat Mutasi & Perubahan Status (`/mutasi`)** (`mutasi_logs`) pada menu *Pembersihan & Reset Data Uji Coba / Dummy* (`/settings?tab=system`).
+  - Memungkinkan Superadmin mengosongkan `riwayat_mutasi_pegawai` secara aman tanpa menyentuh `pegawai_pw`, dengan proteksi validasi **Kode Otorisasi Keamanan dinamis**.
+
+---
+
 ## [v2.33.3] - 2026-12-14
 
 ### 🔐 Sinkronisasi Tampilan Tombol Aksi dengan Matriks Hak Akses (RBAC UI Guards)

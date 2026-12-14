@@ -1900,6 +1900,27 @@ $curTab = $activeTab ?? 'policy';
                         </div>
                     </label>
 
+                    <!-- Kategori 3b: Log Riwayat Mutasi & Perubahan Status (Terpisah) -->
+                    <label
+                        style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+                        <input type="checkbox" name="categories[]" value="mutasi_logs" class="chk-cleaner"
+                            style="margin-top:3px; transform:scale(1.15);">
+                        <div style="flex:1;">
+                            <div
+                                style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                                <strong style="font-size:0.9rem; color:var(--text);">Log Riwayat Mutasi &amp; Perubahan Status
+                                    (<code>/mutasi</code>)</strong>
+                                <span class="badge badge-info" style="font-size:0.72rem;">
+                                    <?= number_format((int) ($cs['mutasi_logs']['total'] ?? 0), 0, ',', '.') ?> Riwayat
+                                </span>
+                            </div>
+                            <div style="font-size:0.77rem; color:var(--text-3); line-height:1.45;">
+                                Mengosongkan catatan Log Riwayat Mutasi &amp; Perubahan Status Pegawai
+                                (<code>riwayat_mutasi_pegawai</code>) secara terpisah tanpa menghapus Master Data Pegawai.
+                            </div>
+                        </div>
+                    </label>
+
                     <!-- Kategori 4: Pejabat Penandatangan & PPTK -->
                     <label
                         style="display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
@@ -2227,11 +2248,23 @@ $curTab = $activeTab ?? 'policy';
         </div>
 
         <div style="padding:24px; overflow-y:auto; flex:1; font-size:0.88rem; line-height:1.6;">
-            <!-- Versi 2.33.3 -->
+            <!-- Versi 2.33.4 -->
             <div style="margin-bottom:24px; border-left:3px solid var(--accent); padding-left:14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.3</strong>
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.4</strong>
                     <span class="badge badge-success" style="font-size:0.7rem;">Rilis Terbaru</span>
+                    <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
+                </div>
+                <ul style="margin:0 0 0 16px; padding:0;">
+                    <li><strong>Kategori Pembersihan Log Riwayat Mutasi Terpisah (<code>/settings?tab=system</code>)</strong>: Menambahkan opsi kategori terpisah <strong>Log Riwayat Mutasi &amp; Perubahan Status (<code>/mutasi</code>)</strong> pada fitur Pembersihan &amp; Reset Data Uji Coba / Dummy (terlindungi validasi Kode Otorisasi Keamanan dinamis khusus Superadmin) sehingga catatan mutasi pada <code>riwayat_mutasi_pegawai</code> dapat dikosongkan tanpa menghapus Master Data Pegawai.</li>
+                </ul>
+            </div>
+
+            <!-- Versi 2.33.3 -->
+            <div style="margin-bottom:24px; border-left:3px solid var(--text-3); padding-left:14px; opacity:.95;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong style="font-size:1rem; color:var(--text);">Versi 2.33.3</strong>
+                    <span class="badge" style="font-size:0.7rem; background:var(--field); color:var(--text-2); border:1px solid var(--border);">RBAC UI Guards</span>
                     <span style="font-size:0.75rem; color:var(--text-3); margin-left:auto;">14 Desember 2026</span>
                 </div>
                 <ul style="margin:0 0 0 16px; padding:0;">
@@ -3375,7 +3408,7 @@ $curTab = $activeTab ?? 'policy';
             if (mode === 'transactions') {
                 cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'verifikasi_sp2d');
             } else if (mode === 'employees') {
-                cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'verifikasi_sp2d' || cb.value === 'employees_data');
+                cb.checked = (cb.value === 'payroll_transactions' || cb.value === 'verifikasi_sp2d' || cb.value === 'employees_data' || cb.value === 'mutasi_logs');
             } else if (mode === 'full') {
                 cb.checked = true;
             }
